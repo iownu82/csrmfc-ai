@@ -1,0 +1,14 @@
+[project]
+name = "bis3-fips-scanner"
+version = "0.1.0"
+description = "BIS3 FIPS 140-3 compliance scanner for AWS GovCloud"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+markers = [
+    "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
+]
