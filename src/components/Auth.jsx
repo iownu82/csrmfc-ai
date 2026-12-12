@@ -45,7 +45,7 @@ const SUPABASE_CONFIGURED = !!(
 );
 
 // ─── Context ──────────────────────────────────────────────────────────────────
-export const AuthContext = createContext({ user:null, member:null, org:null, isDemo:true });
+export const AuthContext = createContext({ user:null, member:null, org:null, isDemo:!SUPABASE_CONFIGURED });
 export const useAuth = () => useContext(AuthContext);
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
@@ -143,7 +143,11 @@ export function AuthProvider({ children }) {
     setPhase('banner');
   };
 
-  const ctx = { user, member, org, role:member?.role, isDemo:true, signOut:doSignOut, sessionId:sid.current };
+  // isDemo is true when: no Supabase config (env never had it), OR no user is signed in yet,
+  // OR the current session was started via a demo-login button (demo user id).
+  // False only when the env has Supabase AND a real (non-demo) user is authenticated.
+  const isDemo = !SUPABASE_CONFIGURED || !user || user.id === 'demo';
+  const ctx = { user, member, org, role:member?.role, isDemo, signOut:doSignOut, sessionId:sid.current };
 
   if (phase==='init')    return <LoadingScreen />;
   if (phase==='banner')  return <Banner onAccept={acceptBanner} />;
