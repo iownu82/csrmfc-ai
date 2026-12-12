@@ -22,6 +22,12 @@ export const DEFAULT_FEEDS = [
   { id:'thhn',        cat:'intel', tag:'research', label:'The Hacker News',   url:'https://feeds.feedburner.com/TheHackersNews',              enabled:true },
   { id:'darkread',    cat:'intel', tag:'research', label:'Dark Reading',      url:'https://www.darkreading.com/rss.xml',                      enabled:true },
   { id:'cso',         cat:'intel', tag:'research', label:'CSO Online',        url:'https://www.csoonline.com/feed/',                          enabled:true },
+  // Breaking federal cyber + audit news — added 2026-12-12 for hot-off-the-press DHS OIG / GAO / CDM-style stories
+  { id:'bleep',       cat:'intel', tag:'research', label:'BleepingComputer',          url:'https://www.bleepingcomputer.com/feed/',                                    enabled:true },
+  { id:'therecord',   cat:'intel', tag:'research', label:'The Record (Recorded Future)', url:'https://therecord.media/feed/',                                          enabled:true },
+  { id:'cyberscoop',  cat:'intel', tag:'research', label:'CyberScoop',                 url:'https://cyberscoop.com/feed/',                                             enabled:true },
+  { id:'fednn',       cat:'intel', tag:'gov',      label:'Federal News Network Cyber', url:'https://federalnewsnetwork.com/category/technology-main/cybersecurity/feed/', enabled:true },
+  { id:'secweek',     cat:'intel', tag:'research', label:'SecurityWeek',               url:'https://feeds.feedburner.com/securityweek',                                enabled:true },
   // Vendor Intelligence (always monitored)
   { id:'cisco',       cat:'intel', tag:'vendor', label:'Cisco Talos',        url:'https://blog.talosintelligence.com/rss/',                   enabled:true },
   { id:'msft',        cat:'intel', tag:'vendor', label:'Microsoft Security', url:'https://www.microsoft.com/en-us/security/blog/feed/',       enabled:true },
