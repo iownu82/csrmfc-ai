@@ -289,6 +289,7 @@ function LoginForm({ onLogin, err }) {
     <Screen>
       <Card>
         <Logo />
+        {!SUPABASE_CONFIGURED && (
         <div style={{ background:'rgba(0,80,160,0.1)', border:'1px solid #003366',
           borderRadius:4, padding:12, marginBottom:16, textAlign:'center' }}>
           <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:8 }}>DEMO MODE</div>
@@ -314,9 +315,10 @@ function LoginForm({ onLogin, err }) {
             </button>
           </div>
         </div>
+        )}
         <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:16 }}>
           <div style={{ flex:1, height:1, background:'var(--border)' }}/>
-          <span style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:2 }}>OR ENTER CREDENTIALS</span>
+          <span style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:2 }}>{SUPABASE_CONFIGURED ? 'SIGN IN' : 'OR ENTER CREDENTIALS'}</span>
           <div style={{ flex:1, height:1, background:'var(--border)' }}/>
         </div>
         <ErrMsg msg={err} />
