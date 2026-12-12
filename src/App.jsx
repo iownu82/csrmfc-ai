@@ -27,7 +27,7 @@ import ApprovedHardware from "./components/ApprovedHardware.jsx";
 import ApprovedSoftware from "./components/ApprovedSoftware.jsx";
 import AdminConsole from "./components/AdminConsole.jsx";
 import UpdatesFeed from "./components/UpdatesFeed.jsx";
-import CSRMFCAIAdvisor from './components/CSRMFC AIAI.jsx';
+import CSRMFCAIAdvisor from './components/RiskRadarAI.jsx';
 import STIGEvidence from './components/STIGEvidence.jsx';
 import STIGAlerts from './components/STIGAlerts.jsx';
 
