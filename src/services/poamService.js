@@ -28,6 +28,28 @@ function sanitizeItem(item) {
   return safe;
 }
 
+
+// Extract actor fields from a full-context actor object ({member, org, role})
+// or fall back gracefully for legacy callers passing just a member or a string.
+function extractActor(actor) {
+  if (!actor) return { actorId: 'demo', actorRole: 'unknown', orgId: 'demo' };
+  if (typeof actor === 'string') return { actorId: actor, actorRole: 'unknown', orgId: 'demo' };
+  // Full context object { user, member, org, role }
+  if (actor.member !== undefined || actor.user !== undefined) {
+    return {
+      actorId:   actor.user?.email || actor.member?.email || actor.member?.display_name || 'demo',
+      actorRole: actor.role || actor.member?.role || 'unknown',
+      orgId:     actor.org?.slug || actor.org?.id || 'demo',
+    };
+  }
+  // Legacy: actor is a bare member object
+  return {
+    actorId:   actor.email || 'demo',
+    actorRole: actor.role  || 'unknown',
+    orgId:     'demo',
+  };
+}
+
 export function validatePOAM(item) {
   const errors = [];
   if (!item.weakness || !item.weakness.trim()) errors.push('Weakness name is required');
@@ -54,14 +76,14 @@ export function getAllPOAMs() {
 }
 
 export async function createPOAM(item, actor) {
-  const actorId = (actor && actor.email) ? actor.email : (actor || 'demo');
+  const { actorId, actorRole, orgId } = extractActor(actor);
   const errors = validatePOAM(item);
   if (errors.length) return { success: false, errors };
   const safe = sanitizeItem(item);
   const items = load();
   const newItem = Object.assign({}, safe, {
     id: 'poam_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
-    orgId: 'demo',
+    orgId: orgId,
     poamNumber: 'POAM-' + String(items.length + 1).padStart(4, '0'),
     status: 'Ongoing',
     createdAt: new Date().toISOString(),
@@ -73,14 +95,14 @@ export async function createPOAM(item, actor) {
   });
   items.push(newItem);
   save(items);
-  await auditLog('POAM_CREATED', { actorId, orgId: 'demo', targetId: newItem.id,
+  await auditLog('POAM_CREATED', { actorId, actorRole, orgId, targetId: newItem.id,
     details: { poamNumber: newItem.poamNumber, weakness: newItem.weakness.slice(0,80), cat: newItem.cat }
   });
   return { success: true, item: newItem };
 }
 
 export async function updatePOAM(id, changes, actor) {
-  const actorId = (actor && actor.email) ? actor.email : (actor || 'demo');
+  const { actorId, actorRole, orgId } = extractActor(actor);
   const items = load();
   const idx = items.findIndex(p => p.id === id);
   if (idx === -1) return { success: false, errors: ['POAM not found'] };
@@ -92,7 +114,7 @@ export async function updatePOAM(id, changes, actor) {
     overdue: new Date(safe.scheduledDate || items[idx].scheduledDate) < new Date(),
   });
   save(items);
-  await auditLog('POAM_UPDATED', { actorId, orgId: 'demo', targetId: id,
+  await auditLog('POAM_UPDATED', { actorId, actorRole, orgId, targetId: id,
     details: { fields: Object.keys(changes) }
   });
   return { success: true, item: items[idx] };

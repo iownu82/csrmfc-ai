@@ -6,10 +6,10 @@ const mono = { fontFamily:"'Courier New',monospace" };
 
 // Nessus severity → RiskRadar CAT level
 function sevToCAT(sev) {
-  if(sev>=4) return 'CAT I';
-  if(sev===3) return 'CAT I';
-  if(sev===2) return 'CAT II';
-  if(sev===1) return 'CAT III';
+  if(sev>=4) return 'CAT I';    // Nessus Critical  -> CAT I (per DISA)
+  if(sev===3) return 'CAT II';   // Nessus High      -> CAT II (per DISA)
+  if(sev===2) return 'CAT III';  // Nessus Medium    -> CAT III (per DISA)
+  if(sev===1) return 'CAT III';  // Nessus Low       -> CAT III (per DISA)
   return null; // sev=0 is informational — skip
 }
 
@@ -43,21 +43,74 @@ function parseNessus(xmlText) {
   return findings;
 }
 
-// Map Nessus plugin family → NIST control
+// Map Nessus finding → NIST SP 800-53 Rev 5 control(s)
+// Keyword-based mapping on plugin name (most specific) + family fallback.
+// Returns the PRIMARY control; `smartMapControls` returns the full list for description injection.
+const KEYWORD_MAP = [
+  // Identification & Authentication (IA)
+  { re:/\bNLA\b|network level auth/i,              ctrls:['IA-2','SC-8'] },
+  { re:/\bNTLM\b/i,                                 ctrls:['IA-2','SC-13'] },
+  { re:/kerberos.*pre-?auth|AS-?REP/i,               ctrls:['IA-2','AC-7'] },
+  { re:/LDAP.*sign|LDAP.*channel bind/i,             ctrls:['IA-2','SC-8'] },
+  { re:/password length|password complexity|password policy/i, ctrls:['IA-5'] },
+  { re:/account lockout|lockout threshold/i,         ctrls:['AC-7'] },
+  { re:/default cred|default password|weak password/i, ctrls:['IA-5','AC-6'] },
+  // System & Communications Protection (SC)
+  { re:/FIPS\s*(mode|140|algorithm|compliant)/i,     ctrls:['SC-13'] },
+  { re:/SSL.*cipher|TLS.*cipher|weak cipher|SWEET32|3DES|RC4/i, ctrls:['SC-8','SC-13'] },
+  { re:/SSL cert|TLS cert|certificate (cannot|untrust|self-sign|expired)/i, ctrls:['SC-12','SC-17'] },
+  { re:/DNS cache|DNS poison|DNSSEC/i,               ctrls:['SC-20','SC-21'] },
+  { re:/firewall.*(not enabled|disabled)/i,          ctrls:['SC-7','CM-7'] },
+  { re:/SSH.*(weak|key exchange|KEX|algorithm)/i,    ctrls:['SC-8','SC-13'] },
+  { re:/SSH.*root login|PermitRootLogin/i,           ctrls:['AC-6','IA-2'] },
+  // Configuration Management (CM)
+  { re:/SMB\s*v?\s*1|SMBv1/i,                       ctrls:['CM-7','SI-2'] },
+  { re:/PowerShell.*v?2|legacy PowerShell/i,         ctrls:['CM-7','AU-12'] },
+  { re:/guest account|anonymous access/i,            ctrls:['AC-2','CM-7'] },
+  { re:/unauth.*RPC|RPC.*client/i,                   ctrls:['CM-7','AC-3'] },
+  { re:/session lock|screen lock|screensaver/i,      ctrls:['AC-11'] },
+  { re:/noexec|nodev|nosuid|mount option/i,          ctrls:['CM-6','SC-39'] },
+  // Audit & Accountability (AU)
+  { re:/audit.*(daemon|policy|events|logging|log)/i, ctrls:['AU-2','AU-12'] },
+  { re:/audit.*retention/i,                          ctrls:['AU-11'] },
+  { re:/audit.*(protection|WORM)/i,                  ctrls:['AU-9'] },
+  // Access Control (AC)
+  { re:/AD CS|ESC\d|certificate services/i,          ctrls:['AC-6','SC-12'] },
+  { re:/remote desktop|RDP/i,                        ctrls:['AC-17','IA-2'] },
+  { re:/least privilege|admin.*(elev|priv)/i,        ctrls:['AC-6'] },
+  // System & Information Integrity (SI)
+  { re:/CVE-\d{4}-\d{4,7}|\bRCE\b|remote code exec|privilege escalat/i, ctrls:['SI-2'] },
+  { re:/malware|backdoor|trojan|ransom/i,            ctrls:['SI-3'] },
+];
+
+function smartMapControls(finding) {
+  const hay = (finding.pluginName||'') + ' ' + (finding.desc||'');
+  const hits = [];
+  for (const row of KEYWORD_MAP) if (row.re.test(hay)) hits.push(...row.ctrls);
+  const uniq = [...new Set(hits)];
+  if (uniq.length) return uniq;
+  // Fallback to plugin family
+  const fam = finding.pluginFam || '';
+  if (/Windows|Unix|Linux/i.test(fam)) return ['CM-6'];
+  if (/Firewall/i.test(fam))           return ['SC-7'];
+  if (/DNS/i.test(fam))                return ['SC-20'];
+  if (/Web Server|SMTP/i.test(fam))    return ['SC-8'];
+  if (/Database/i.test(fam))           return ['SC-28'];
+  if (/Backdoor|Malware/i.test(fam))   return ['SI-3'];
+  if (/Patch/i.test(fam))              return ['SI-2'];
+  if (/Settings|Misc/i.test(fam))      return ['CM-6'];
+  return ['SI-2']; // last resort
+}
+
 function familyToControl(fam) {
-  const m = {
-    'Windows':'CM-6','Unix':'CM-6','Firewalls':'SC-7','DNS':'SC-20',
-    'Web Servers':'SC-8','Databases':'SC-28','SMTP':'SC-8',
-    'Backdoors':'SI-3','Malware':'SI-3','Patch Management':'SI-2',
-    'Misc.':'CM-6','Service detection':'CM-7','Settings':'CM-6',
-  };
-  for(const[k,v] of Object.entries(m)) if(fam.includes(k)) return v;
-  return 'SI-2';
+  // Legacy entry point retained for callers expecting a single string.
+  // New callers should use smartMapControls(finding) for full control list.
+  return smartMapControls({pluginFam: fam})[0];
 }
 
 export default function NessusImporter() {
-  const { member } = useAuth();
-  const actor = member || 'demo';
+  const { user, member, org, role } = useAuth();
+  const actor = { user, member, org, role };
   const fileRef = useRef();
   const [findings,   setFindings]   = useState([]);
   const [fileName,   setFileName]   = useState('');
@@ -101,12 +154,24 @@ export default function NessusImporter() {
     cat3: findings.filter(f=>sevToCAT(f.sev)==='CAT III').length,
   };
 
+  // DoD/STIG remediation windows per CAT (days from discovery)
+  const CAT_MAX_DAYS = { 'CAT I': 30, 'CAT II': 90, 'CAT III': 365 };
+  const dueDateForCat = (userDate, cat) => {
+    const maxDays = CAT_MAX_DAYS[cat] || 365;
+    const today = new Date();
+    const maxAllowed = new Date(today.getTime() + maxDays*24*60*60*1000);
+    const userDt = new Date(userDate);
+    // If user's date is further out than the CAT ceiling, clamp to CAT ceiling
+    return (userDt > maxAllowed ? maxAllowed : userDt).toISOString().slice(0,10);
+  };
+
   const importToPOAM = async() => {
     if(!schedDate||!poc) { setErrors(['Scheduled completion date and POC are required before importing.']); return; }
     setImporting(true); setErrors([]); let ok=0,sk=0;
     for(const f of findings) {
       const cat = sevToCAT(f.sev);
       if(!cat) { sk++; continue; }
+      const dueDate = dueDateForCat(schedDate, cat);
       const result = await createPOAM({
         weakness: f.pluginName,
         source: 'ACAS/Nessus',
@@ -115,10 +180,10 @@ export default function NessusImporter() {
         cvss: f.cvss||'',
         cve: f.cve||'',
         stigId: f.stigID||'',
-        control: familyToControl(f.pluginFam),
+        control: smartMapControls(f).join(', '),
         poc,
         resources: '',
-        scheduledDate: schedDate,
+        scheduledDate: dueDate,  // auto-shortened by CAT per DoD/STIG
         description: 'Plugin '+f.pluginID+' on '+f.host+(f.port&&f.port!=='0'?' port '+f.port+'/'+f.proto:'')+'. '+f.desc,
         comments: f.solution?'Recommended fix: '+f.solution.slice(0,200):'',
         milestones: [],

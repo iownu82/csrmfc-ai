@@ -1,0 +1,307 @@
+<?xml version="1.0" ?>
+<NessusClientData_v2>
+<Policy>
+<policyName>F-35 FTN Compliance Scan Policy</policyName>
+<Preferences>
+<ServerPreferences>
+<preference><name>max_hosts</name><value>30</value></preference>
+<preference><name>max_checks</name><value>5</value></preference>
+<preference><name>reduce_connections_on_congestion</name><value>no</value></preference>
+<preference><name>plugin_set</name><value>202604050000</value></preference>
+</ServerPreferences>
+</Preferences>
+</Policy>
+<Report name="F35-FTN-PROD-COMPLIANCE-2026-04-05" xmlns:cm="http://www.nessus.org/cm">
+
+<ReportHost name="ftn-web-01.f35.lm.mil">
+<HostProperties>
+<tag name="host-ip">10.42.17.22</tag>
+<tag name="host-fqdn">ftn-web-01.f35.lm.mil</tag>
+<tag name="operating-system">Microsoft Windows Server 2022 Standard</tag>
+<tag name="mac-address">00:50:56:a8:4c:1e</tag>
+<tag name="HOST_START">Sat Apr 5 08:14:22 2026</tag>
+<tag name="HOST_END">Sat Apr 5 09:02:47 2026</tag>
+</HostProperties>
+
+<ReportItem port="445" svc_name="cifs" protocol="tcp" severity="4" pluginID="208234" pluginName="Windows NTLM Authentication Remote Code Execution (CVE-2026-0041)" pluginFamily="Windows">
+<description>A critical NTLM authentication vulnerability allows unauthenticated attackers to achieve remote code execution on domain controllers via crafted NTLM authentication requests.</description>
+<solution>Apply security update KB5036823 immediately. Disable NTLM where possible.</solution>
+<risk_factor>Critical</risk_factor>
+<cvss3_base_score>9.8</cvss3_base_score>
+<cvss3_vector>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</cvss3_vector>
+<cve>CVE-2026-0041</cve>
+<xref>IAVA:2026-A-0041</xref>
+<stig_severity>I</stig_severity>
+<see_also>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-0041</see_also>
+<plugin_output>Vulnerable version detected: Windows Server 2022, Build 20348.2340
+Patched version required: 20348.2402 or later</plugin_output>
+</ReportItem>
+
+<ReportItem port="443" svc_name="https" protocol="tcp" severity="4" pluginID="208101" pluginName="Palo Alto PAN-OS Authentication Bypass (CVE-2026-0130)" pluginFamily="CISA Known Exploited">
+<description>Authentication bypass in PAN-OS GlobalProtect portal allows unauthenticated attackers to obtain valid session tokens. Actively exploited per CISA KEV.</description>
+<solution>Upgrade to PAN-OS 11.2.4-h2 or later. CISA mandates remediation within 3 days per BOD 22-01.</solution>
+<risk_factor>Critical</risk_factor>
+<cvss3_base_score>9.3</cvss3_base_score>
+<cve>CVE-2026-0130</cve>
+<xref>CISA-KEV:2026-04-02</xref>
+<stig_severity>I</stig_severity>
+</ReportItem>
+
+<ReportItem port="443" svc_name="https" protocol="tcp" severity="3" pluginID="42873" pluginName="SSL Medium Strength Cipher Suites Supported (SWEET32)" pluginFamily="General">
+<description>The remote host supports the use of SSL/TLS cipher suites that offer medium strength encryption (3DES).</description>
+<solution>Reconfigure the service to avoid use of medium strength ciphers. FIPS 140-3 requires AES-GCM or AES-CBC with SHA-2.</solution>
+<risk_factor>Medium</risk_factor>
+<cvss3_base_score>7.5</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-205625</xref>
+<plugin_output>The following medium strength cipher suites are offered:
+  TLS_RSA_WITH_3DES_EDE_CBC_SHA (56 bits)</plugin_output>
+</ReportItem>
+
+<ReportItem port="443" svc_name="https" protocol="tcp" severity="3" pluginID="51192" pluginName="SSL Certificate Cannot Be Trusted" pluginFamily="General">
+<description>The server certificate is self-signed or signed by an untrusted CA chain. DoD policy requires DoD PKI certs.</description>
+<solution>Replace with a cert issued by a DoD root CA.</solution>
+<risk_factor>Medium</risk_factor>
+<cvss3_base_score>6.5</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-205632</xref>
+</ReportItem>
+
+<ReportItem port="3389" svc_name="msrdp" protocol="tcp" severity="3" pluginID="58453" pluginName="Terminal Services Doesn't Use Network Level Authentication (NLA)" pluginFamily="Windows">
+<description>Remote Desktop service does not require NLA, allowing pre-auth MITM attacks.</description>
+<solution>Enable NLA via Group Policy: Computer Configuration \ Administrative Templates \ Windows Components \ Remote Desktop Services</solution>
+<risk_factor>Medium</risk_factor>
+<cvss3_base_score>6.5</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-220815</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="254239" pluginName="Windows Minimum Password Length Less Than 14" pluginFamily="DISA STIG">
+<description>Minimum password length is set to 8 characters. DISA STIG requires 14+.</description>
+<solution>Set minimum password length to 14 via domain GPO or Local Security Policy.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-254239</xref>
+<plugin_output>Current value: 8
+Required value: 14</plugin_output>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="254315" pluginName="Windows FIPS 140 Compliant Algorithms Not Enforced" pluginFamily="DISA STIG">
+<description>The Windows system is not configured to use only FIPS 140-3 compliant algorithms.</description>
+<solution>Set HKLM\System\CurrentControlSet\Control\Lsa\FIPSAlgorithmPolicy\Enabled = 1 via GPO.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-254315</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="220706" pluginName="Windows Account Lockout Threshold Not Configured" pluginFamily="DISA STIG">
+<description>Account lockout threshold must be 3 or fewer failed attempts.</description>
+<solution>Configure account lockout policy via Default Domain Policy.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-220706</xref>
+<plugin_output>Current lockout threshold: 10
+Required: 3</plugin_output>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="2" pluginID="24786" pluginName="Nessus Windows Scan Not Performed with Admin Privileges" pluginFamily="Settings">
+<description>The Nessus scanner did not use administrative credentials, which limits the depth of findings.</description>
+<solution>Provide domain admin credentials to the scan policy for authenticated scanning.</solution>
+<risk_factor>Low</risk_factor>
+<stig_severity>III</stig_severity>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="1" pluginID="19506" pluginName="Nessus Scan Information" pluginFamily="Settings">
+<description>Informational scan metadata.</description>
+<solution>n/a</solution>
+<risk_factor>None</risk_factor>
+</ReportItem>
+
+</ReportHost>
+
+<ReportHost name="ftn-db-01.f35.lm.mil">
+<HostProperties>
+<tag name="host-ip">10.42.17.45</tag>
+<tag name="host-fqdn">ftn-db-01.f35.lm.mil</tag>
+<tag name="operating-system">Red Hat Enterprise Linux 9.4</tag>
+<tag name="mac-address">00:50:56:a8:7d:2b</tag>
+<tag name="HOST_START">Sat Apr 5 09:03:11 2026</tag>
+<tag name="HOST_END">Sat Apr 5 09:48:52 2026</tag>
+</HostProperties>
+
+<ReportItem port="22" svc_name="ssh" protocol="tcp" severity="4" pluginID="208445" pluginName="OpenSSH regreSSHion RCE (CVE-2025-6387)" pluginFamily="CISA Known Exploited">
+<description>A race condition in OpenSSH sshd allows unauthenticated remote code execution as root.</description>
+<solution>Upgrade to openssh-9.8p1 or apply RHEL patch RHSA-2026:0812.</solution>
+<risk_factor>Critical</risk_factor>
+<cvss3_base_score>8.1</cvss3_base_score>
+<cve>CVE-2025-6387</cve>
+<xref>CISA-KEV:2025-07-01</xref>
+<stig_severity>I</stig_severity>
+</ReportItem>
+
+<ReportItem port="5432" svc_name="postgresql" protocol="tcp" severity="4" pluginID="208612" pluginName="PostgreSQL Privilege Escalation (CVE-2026-0219)" pluginFamily="Databases">
+<description>PostgreSQL allows authenticated users to escalate to superuser via crafted SET ROLE calls.</description>
+<solution>Upgrade to PostgreSQL 15.6, 14.11, 13.14, or 12.18.</solution>
+<risk_factor>Critical</risk_factor>
+<cvss3_base_score>8.8</cvss3_base_score>
+<cve>CVE-2026-0219</cve>
+<stig_severity>I</stig_severity>
+</ReportItem>
+
+<ReportItem port="5432" svc_name="postgresql" protocol="tcp" severity="3" pluginID="76470" pluginName="PostgreSQL Default Credentials" pluginFamily="Databases">
+<description>Default postgres/postgres credentials detected.</description>
+<solution>Change the postgres user password to a 15+ character complex passphrase.</solution>
+<risk_factor>High</risk_factor>
+<cvss3_base_score>7.5</cvss3_base_score>
+<stig_severity>I</stig_severity>
+<plugin_output>Login successful with: postgres / postgres</plugin_output>
+</ReportItem>
+
+<ReportItem port="22" svc_name="ssh" protocol="tcp" severity="3" pluginID="153954" pluginName="SSH Weak Key Exchange Algorithms Enabled" pluginFamily="Misc." >
+<description>The SSH server supports weak KEX algorithms (diffie-hellman-group1-sha1, diffie-hellman-group14-sha1).</description>
+<solution>Disable weak KEX algorithms in /etc/ssh/sshd_config; require curve25519-sha256 or diffie-hellman-group-exchange-sha256.</solution>
+<risk_factor>Medium</risk_factor>
+<cvss3_base_score>6.5</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-230234</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="230239" pluginName="RHEL 9 Session Lock Not Configured" pluginFamily="DISA STIG">
+<description>RHEL screensaver lock timeout is not configured to 15 minutes.</description>
+<solution>Configure dconf lock-delay and idle-delay to 900 seconds.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-230239</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="230245" pluginName="RHEL 9 Audit Daemon Not Enabled" pluginFamily="DISA STIG">
+<description>auditd service must be enabled to capture security events for AU-2/AU-3 compliance.</description>
+<solution>systemctl enable --now auditd</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-230245</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="230812" pluginName="RHEL 9 FIPS Mode Not Enabled" pluginFamily="DISA STIG">
+<description>FIPS mode must be enabled on all CUI/classified systems. fips-mode-setup status reports 'disabled'.</description>
+<solution>fips-mode-setup --enable, then reboot.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-230812</xref>
+</ReportItem>
+
+<ReportItem port="22" svc_name="ssh" protocol="tcp" severity="3" pluginID="230278" pluginName="RHEL 9 SSH Root Login Permitted" pluginFamily="DISA STIG">
+<description>sshd_config has PermitRootLogin yes. Direct root SSH is not permitted.</description>
+<solution>Set PermitRootLogin no in /etc/ssh/sshd_config; restart sshd.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-230278</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="2" pluginID="201958" pluginName="RHEL 9 /tmp Not Mounted with noexec" pluginFamily="DISA STIG">
+<description>/tmp partition should be mounted with nodev,noexec,nosuid to prevent exploit payload execution.</description>
+<solution>Update /etc/fstab for /tmp mount options.</solution>
+<risk_factor>Low</risk_factor>
+<stig_severity>III</stig_severity>
+<xref>STIG:V-230302</xref>
+</ReportItem>
+
+</ReportHost>
+
+<ReportHost name="ftn-dc-01.f35.lm.mil">
+<HostProperties>
+<tag name="host-ip">10.42.17.10</tag>
+<tag name="host-fqdn">ftn-dc-01.f35.lm.mil</tag>
+<tag name="operating-system">Microsoft Windows Server 2022 Datacenter</tag>
+<tag name="mac-address">00:50:56:a8:1f:34</tag>
+<tag name="HOST_START">Sat Apr 5 09:49:00 2026</tag>
+<tag name="HOST_END">Sat Apr 5 10:21:38 2026</tag>
+</HostProperties>
+
+<ReportItem port="389" svc_name="ldap" protocol="tcp" severity="4" pluginID="208301" pluginName="Active Directory Certificate Services ESC1 Misconfiguration" pluginFamily="Windows">
+<description>AD CS template allows enrollee-supplied subject name (ESC1), enabling privilege escalation to Domain Admin.</description>
+<solution>Remove CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT from vulnerable templates.</solution>
+<risk_factor>Critical</risk_factor>
+<cvss3_base_score>9.8</cvss3_base_score>
+<stig_severity>I</stig_severity>
+<xref>STIG:V-240001</xref>
+</ReportItem>
+
+<ReportItem port="389" svc_name="ldap" protocol="tcp" severity="3" pluginID="153953" pluginName="LDAP Signing Not Required" pluginFamily="Windows">
+<description>Domain Controller does not require LDAP signing, enabling MITM/relay attacks.</description>
+<solution>Configure 'Domain controller: LDAP server signing requirements' to 'Require signing' via GPO.</solution>
+<risk_factor>High</risk_factor>
+<cvss3_base_score>7.5</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-205710</xref>
+</ReportItem>
+
+<ReportItem port="88" svc_name="kerberos" protocol="tcp" severity="3" pluginID="153960" pluginName="Kerberos Pre-Authentication Not Required" pluginFamily="Windows">
+<description>User accounts have 'Do not require Kerberos preauthentication' set, enabling AS-REP Roasting.</description>
+<solution>Enable preauth on all accounts; audit DONT_REQ_PREAUTH flag quarterly.</solution>
+<risk_factor>Medium</risk_factor>
+<cvss3_base_score>5.9</cvss3_base_score>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-205645</xref>
+<plugin_output>Accounts without preauth: 3 (svc-legacy-app, svc-backup, test-user)</plugin_output>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="220718" pluginName="Windows Audit Policy - Account Logon Not Configured" pluginFamily="DISA STIG">
+<description>Account Logon audit subcategories must be configured for Success and Failure.</description>
+<solution>auditpol /set /subcategory:"Credential Validation" /success:enable /failure:enable</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-220718</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="220915" pluginName="Windows Firewall Domain Profile Not Enabled" pluginFamily="DISA STIG">
+<description>Windows Firewall is disabled on the Domain profile.</description>
+<solution>Enable Windows Firewall for Domain, Private, and Public profiles via GPO.</solution>
+<risk_factor>Medium</risk_factor>
+<stig_severity>II</stig_severity>
+<xref>STIG:V-220915</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="3" pluginID="220875" pluginName="Windows SMB v1 Enabled" pluginFamily="DISA STIG">
+<description>SMB v1 protocol is enabled. This legacy protocol is vulnerable to EternalBlue and similar exploits.</description>
+<solution>Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol</solution>
+<risk_factor>High</risk_factor>
+<cvss3_base_score>8.1</cvss3_base_score>
+<stig_severity>I</stig_severity>
+<xref>STIG:V-220875</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="2" pluginID="220880" pluginName="Windows PowerShell 2.0 Not Removed" pluginFamily="DISA STIG">
+<description>Legacy PowerShell 2.0 engine is still installed. Known for bypassing logging controls.</description>
+<solution>Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root</solution>
+<risk_factor>Low</risk_factor>
+<stig_severity>III</stig_severity>
+<xref>STIG:V-220880</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="2" pluginID="220909" pluginName="Windows Guest Account Not Disabled" pluginFamily="DISA STIG">
+<description>The Guest account is enabled on the domain controller.</description>
+<solution>Disable the Guest account via Local Users and Groups or GPO.</solution>
+<risk_factor>Low</risk_factor>
+<stig_severity>III</stig_severity>
+<xref>STIG:V-220909</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="2" pluginID="220921" pluginName="Windows Unauthenticated RPC Clients Allowed" pluginFamily="DISA STIG">
+<description>Restrict RPC clients policy is not set to 'Authenticated'.</description>
+<solution>Set 'Restrict Unauthenticated RPC clients' to 'Authenticated' via Computer Configuration \ Administrative Templates \ System \ Remote Procedure Call.</solution>
+<risk_factor>Low</risk_factor>
+<stig_severity>III</stig_severity>
+<xref>STIG:V-220921</xref>
+</ReportItem>
+
+<ReportItem port="0" svc_name="general" protocol="tcp" severity="1" pluginID="19506" pluginName="Nessus Scan Information" pluginFamily="Settings">
+<description>Informational scan metadata.</description>
+<solution>n/a</solution>
+<risk_factor>None</risk_factor>
+</ReportItem>
+
+</ReportHost>
+
+</Report>
+</NessusClientData_v2>
