@@ -8,3 +8,8 @@ htmlcov/
 build/
 dist/
 .DS_Store
+
+# vim swap files
+*.swp
+*.swo
+.*.swp

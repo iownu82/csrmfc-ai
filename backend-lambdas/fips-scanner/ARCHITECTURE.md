@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Continuously scan a customer's AWS GovCloud account for FIPS 140-3 compliance drift and produce POA&M-ready findings mapped to NIST SP 800-53 Rev 5 controls. Built for DIB SMBs under DFARS 252.204-7012 and CMMC L2 who need continuous evidence that their cryptographic boundary is sound.
+Continuously scan a customer's AWS GovCloud account for FIPS 140-3 compliance drift and produce POA&M-ready findings mapped to NIST SP 800-53 Rev 5 controls. Built for DIB SMBs under DFARS 252.204-7012 and CMMC L2 who require artifacts of continuous evidence that their cryptographic boundary is sound.
 
 ## Scope — v1.0 (Scanner MVP, ships end of Dec 2026)
 
