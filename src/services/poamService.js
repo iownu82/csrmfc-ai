@@ -156,21 +156,102 @@ export async function addMilestone(poamId, milestone, actor) {
   return { success: true, milestone: ms };
 }
 
+// Derived fields for eMASS risk triangulation
+function relevanceOfThreat(cvss) {
+  const n = parseFloat(cvss) || 0;
+  if (n >= 7.0) return 'High';
+  if (n >= 4.0) return 'Moderate';
+  if (n > 0)    return 'Low';
+  return '';
+}
+function likelihoodFromCat(cat) {
+  return cat === 'CAT I' ? 'High' : cat === 'CAT II' ? 'Moderate' : cat === 'CAT III' ? 'Low' : '';
+}
+function impactFromCat(cat) {
+  return cat === 'CAT I' ? 'High' : cat === 'CAT II' ? 'Moderate' : cat === 'CAT III' ? 'Low' : '';
+}
+function residualRiskFromCat(cat) {
+  // Pre-mitigation residual risk estimate; ISSM adjusts post-mitigation
+  return cat === 'CAT I' ? 'High' : cat === 'CAT II' ? 'Moderate' : cat === 'CAT III' ? 'Low' : '';
+}
+
+// eMASS POA&M Template v3.1 column order (official DoD/DISA template).
+// Fields the system can auto-populate are filled; fields requiring ISSM
+// judgment (Mitigations, Impact Description, Recommendations) are left
+// empty for post-export review.
 export function exportToCSV(items) {
-  const headers = ['POAM ID','Weakness','Source','Control','CAT','Severity','CVSS','CVE','Status','POC','Resources','Scheduled','Milestone','MS Status','Created','Created By','Updated'];
+  const headers = [
+    'POA&M Item ID',                       // 1
+    'Control Vulnerability Description',   // 2 - Weakness
+    'Security Control Number',             // 3 - NIST 800-53 Rev 5 control(s)
+    'Office/Org',                          // 4
+    'Security Checks',                     // 5 - CCI / STIG Vuln ID
+    'Raw Severity Value',                  // 6 - CVSS base score
+    'Mitigations',                         // 7 - (ISSM fills)
+    'Severity Value',                      // 8 - CAT I/II/III
+    'Resources Required',                  // 9
+    'Scheduled Completion Date',           // 10
+    'Milestone with Completion Date',      // 11
+    'Milestone Changes',                   // 12
+    'Source Identifying Vulnerability',    // 13 - ACAS/Nessus/STIG/etc
+    'Status',                              // 14
+    'Comments',                            // 15
+    'Relevance of Threat',                 // 16 - derived from CVSS
+    'Likelihood',                          // 17 - derived from CAT
+    'Impact',                              // 18 - derived from CAT
+    'Impact Description',                  // 19 - (ISSM fills)
+    'Residual Risk Level',                 // 20 - pre-mitigation estimate
+    'Recommendations',                     // 21 - (ISSM fills)
+    'Resulting Residual Risk',             // 22 - (ISSM fills post-mitigation)
+    'Point of Contact',                    // 23
+    'CVE',                                 // 24
+    'CVSS',                                // (bonus — unused by eMASS v3.1 but kept)
+    'Date Identified',                     // (bonus — when scanner found it)
+  ];
+
+  const toRow = (p, ms) => [
+    p.poamNumber,
+    p.weakness,
+    p.control || '',
+    p.orgId || '',
+    p.stigId || '',
+    p.cvss || '',
+    '',                                    // Mitigations — ISSM fills
+    p.cat,
+    p.resources || '',
+    p.scheduledDate,
+    ms ? (ms.description + ' / ' + (ms.scheduledDate || '')) : '',
+    '',                                    // Milestone Changes
+    p.source,
+    p.status,
+    p.comments || '',
+    relevanceOfThreat(p.cvss),
+    likelihoodFromCat(p.cat),
+    impactFromCat(p.cat),
+    '',                                    // Impact Description — ISSM fills
+    residualRiskFromCat(p.cat),
+    '',                                    // Recommendations — ISSM fills
+    '',                                    // Resulting Residual Risk — ISSM fills
+    p.poc,
+    p.cve || '',
+    p.cvss || '',
+    p.createdAt ? p.createdAt.slice(0, 10) : '',
+  ];
+
   const rows = items.flatMap(p => {
-    if (!p.milestones || !p.milestones.length) {
-      return [[p.poamNumber,p.weakness,p.source,p.control||'',p.cat,p.rawSeverity||'',p.cvss||'',p.cve||'',p.status,p.poc,p.resources||'',p.scheduledDate,'','',p.createdAt?p.createdAt.slice(0,10):'',p.createdBy,p.updatedAt?p.updatedAt.slice(0,10):'']];
-    }
-    return p.milestones.map(ms => [p.poamNumber,p.weakness,p.source,p.control||'',p.cat,p.rawSeverity||'',p.cvss||'',p.cve||'',p.status,p.poc,p.resources||'',p.scheduledDate,ms.description,ms.status,p.createdAt?p.createdAt.slice(0,10):'',p.createdBy,p.updatedAt?p.updatedAt.slice(0,10):'']);
+    if (!p.milestones || !p.milestones.length) return [toRow(p, null)];
+    return p.milestones.map(ms => toRow(p, ms));
   });
-  const esc = v => '"' + String(v||'').split('"').join('""') + '"';
+
+  const esc = v => '"' + String(v == null ? '' : v).split('"').join('""') + '"';
   const csv = [headers, ...rows].map(r => r.map(esc).join(',')).join('\n');
-  const blob = new Blob([csv], {type:'text/csv'});
+
+  // eMASS expects UTF-8 BOM so Excel recognizes special characters
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'RiskRadar_POAM_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.download = 'eMASS_POAM_' + new Date().toISOString().slice(0, 10) + '.csv';
   a.click();
   URL.revokeObjectURL(url);
 }
