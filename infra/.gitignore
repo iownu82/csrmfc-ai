@@ -5,7 +5,6 @@
 
 # Terraform working directory (provider plugins, modules cache)
 .terraform/
-.terraform.lock.hcl
 
 # Sensitive variable files (may contain secrets/credentials)
 *.tfvars

@@ -27,3 +27,5 @@ lambda-layers/shared/python/
 # Terraform build artifacts
 *.tfplan
 .terraform-build/
+.DS_Store
+**/.DS_Store
