@@ -17,21 +17,23 @@ const DARK = {
   rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C",
   teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444",
   orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF",
+  gaugeTrack:"#7A8A9C", // slate-500-ish - more contrast gap to let bright teal fill pop
 };
 
 const LIGHT = {
   bg:"#F4F7FB", panel:"#FFFFFF", panelAlt:"#EEF3F8", panel2:"#EEF3F8",
   border:"#C0CDD8", borderMd:"#A0B4C4",
   text:"#0D1B2A",       // near-black — main body text
-  textDim:"#1E3448",    // dark navy — secondary text
-  dim:"#1E3448",
-  textMute:"#374F66",   // medium-dark — captions/labels, clearly readable
-  mute:"#374F66",
+  textDim:"#0D1B2A",    // near-black — secondary text (was #1E3448)
+  dim:"#0D1B2A",
+  textMute:"#0D1B2A",   // near-black — captions/labels on grey boxes stay readable (was #374F66)
+  mute:"#0D1B2A",
   white:"#0A1525",      // darkest — headings
   input:"#FFFFFF", inputBorder:"#98B8D0",
   rowA:"#FFFFFF", rowB:"#F4F8FC", scroll:"#98B8D0", headerBg:"#FFFFFF",
   teal:"#007A5E", blue:"#1A5FCC", red:"#C0181E",
   orange:"#B05000", gold:"#8A6A00", green:"#006B3C", purple:"#6A2FBB",
+  gaugeTrack:"#64748B", // slate-500 - stands out against light grey panel, visible against white (was #CBD5E1)
 };
 
 export const THEMES = { dark: DARK, light: LIGHT };

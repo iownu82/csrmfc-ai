@@ -42,23 +42,23 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
 
   const Input = ({ label, type='text', value, onChange, placeholder, note }) => (
     <div style={{ marginBottom:14 }}>
-      <label style={{ display:'block', fontSize:10, color:'#4a7a9b',
+      <label style={{ display:'block', fontSize:11, color:'var(--text-mute)',
         letterSpacing:2, marginBottom:5 }}>{label}</label>
       <input type={type} value={value} onChange={onChange} placeholder={placeholder}
-        style={{ width:'100%', background:'#061224', border:'1px solid #1e3a5f',
-          borderRadius:4, padding:'9px 12px', color:'#c0d8f0',
+        style={{ width:'100%', background:'var(--panel)', border:'1px solid #1e3a5f',
+          borderRadius:4, padding:'9px 12px', color:'var(--text)',
           fontSize:12, ...mono, boxSizing:'border-box' }} />
-      {note && <div style={{fontSize:9,color:'#2a5a7b',marginTop:3}}>{note}</div>}
+      {note && <div style={{fontSize:11,color:'var(--text-mute)',marginTop:3}}>{note}</div>}
     </div>
   );
 
   const Screen = ({ children }) => (
     <div style={{ minHeight:'100vh', background:'#070d1a', display:'flex',
       alignItems:'center', justifyContent:'center', padding:20, ...mono }}>
-      <div style={{ width:520, maxWidth:'100%', background:'#0d1b2e',
+      <div style={{ width:520, maxWidth:'100%', background:'var(--panel-alt)',
         border:'1px solid #1e3a5f', borderRadius:8, padding:32 }}>
         <div style={{ textAlign:'center', marginBottom:24 }}>
-          <div style={{ fontSize:22, fontWeight:900, letterSpacing:3, color:'#e0e8f0' }}>
+          <div style={{ fontSize:22, fontWeight:900, letterSpacing:3, color:'var(--text)' }}>
             <span style={{color:'#cc2222'}}>RISK</span>RADAR
           </div>
         </div>
@@ -69,7 +69,7 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
 
   if (step === 'validating') return (
     <Screen>
-      <div style={{ textAlign:'center', color:'#4a7a9b', fontSize:12 }}>
+      <div style={{ textAlign:'center', color:'var(--text-mute)', fontSize:12 }}>
         Validating setup link…
       </div>
     </Screen>
@@ -82,7 +82,7 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
         <div style={{ fontSize:14, fontWeight:700, color:'#cc4444', marginBottom:8 }}>
           INVALID OR EXPIRED LINK
         </div>
-        <div style={{ fontSize:11, color:'#4a7a9b', lineHeight:1.8 }}>
+        <div style={{ fontSize:11, color:'var(--text-mute)', lineHeight:1.8 }}>
           This setup link has already been used, has expired, or is invalid.<br/>
           Contact your Ballard IS3 administrator to request a new link.
         </div>
@@ -92,10 +92,10 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
 
   if (step === 'form') return (
     <Screen>
-      <div style={{ fontSize:13, fontWeight:700, color:'#e0e8f0', marginBottom:4 }}>
+      <div style={{ fontSize:13, fontWeight:700, color:'var(--text)', marginBottom:4 }}>
         ISSM ACCOUNT SETUP
       </div>
-      <div style={{ fontSize:10, color:'#4a7a9b', marginBottom:20, lineHeight:1.6 }}>
+      <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:20, lineHeight:1.6 }}>
         You have been designated as the primary ISSM for this organization.
         Complete setup to activate your account.
       </div>
@@ -127,26 +127,26 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
     <Screen>
       <div style={{ textAlign:'center', marginBottom:20 }}>
         <div style={{ fontSize:36, marginBottom:8 }}>🔐</div>
-        <div style={{ fontSize:13, fontWeight:700, color:'#e0e8f0', letterSpacing:1 }}>
+        <div style={{ fontSize:13, fontWeight:700, color:'var(--text)', letterSpacing:1 }}>
           ENROLL AUTHENTICATOR APP
         </div>
-        <div style={{ fontSize:11, color:'#4a7a9b', marginTop:6, lineHeight:1.6 }}>
+        <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:6, lineHeight:1.6 }}>
           Scan the QR code with Google Authenticator or Authy.
           MFA is mandatory for all ISSM accounts.
         </div>
       </div>
       <div style={{ background:'#fff', borderRadius:6, padding:16,
         textAlign:'center', marginBottom:16 }}>
-        <div style={{ fontSize:10, color:'#333', letterSpacing:1, marginBottom:8 }}>
+        <div style={{ fontSize:11, color:'#333', letterSpacing:1, marginBottom:8 }}>
           DEMO MODE — in production a real QR code appears here
         </div>
         <div style={{ background:'#f0f0f0', borderRadius:4, padding:'12px',
-          fontSize:10, color:'#666', fontFamily:'monospace' }}>
+          fontSize:11, color:'#666', fontFamily:'monospace' }}>
           Secret key: {mfaSecret}<br/>
           Demo MFA code: 000000
         </div>
       </div>
-      <div style={{ fontSize:10, color:'#4a7a9b', marginBottom:16, lineHeight:1.8 }}>
+      <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:16, lineHeight:1.8 }}>
         After enrolling your authenticator app, you will be required to enter<br/>
         a 6-digit code every time you log in.
       </div>
@@ -165,7 +165,7 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
         <div style={{ fontSize:42, marginBottom:12 }}>✅</div>
         <div style={{ fontSize:14, fontWeight:700, color:'#00cc66',
           letterSpacing:1, marginBottom:10 }}>ACCOUNT CREATED</div>
-        <div style={{ fontSize:12, color:'#9ab0c8', lineHeight:1.8, marginBottom:20 }}>
+        <div style={{ fontSize:12, color:'var(--text)', lineHeight:1.8, marginBottom:20 }}>
           Your ISSM account is active. Before you can access the dashboard,<br/>
           you must designate an ISSO.
         </div>

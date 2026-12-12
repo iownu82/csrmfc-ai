@@ -121,7 +121,16 @@ function Dashboard() {
     <>
       {showROB && <RulesOfBehaviorModal onAccept={()=>setShowROB(false)} />}
       <ThemeContext.Provider value={theme}>
-      <div style={{ display:"flex", minHeight:"100vh", background:t.bg, color:t.text }}>
+      <div style={{
+        display:"flex", minHeight:"100vh", background:t.bg, color:t.text,
+        "--panel": t.panel, "--panel-alt": t.panelAlt, "--panel-active": t.borderMd,
+        "--input-bg": t.input, "--input-border": t.inputBorder,
+        "--border": t.border, "--border-dim": t.border, "--border-md": t.borderMd,
+        "--row-a": t.rowA, "--row-b": t.rowB,
+        "--text": t.text, "--text-dim": t.textDim, "--text-mute": t.textMute,
+        "--white": t.white, "--bg": t.bg, "--header-bg": t.headerBg,
+        "--gauge-track": t.gaugeTrack,
+      }}>
         <style>{`::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:${t.bg}}::-webkit-scrollbar-thumb{background:${t.scroll};border-radius:2px}*{box-sizing:border-box;margin:0;padding:0;transition:background-color 0.2s,border-color 0.2s,color 0.2s}`}</style>
 
         {/* ── Sidebar ─────────────────────────────────────────────────── */}

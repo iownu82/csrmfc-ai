@@ -88,16 +88,16 @@ export default function STIGAlerts({ role }) {
         <div>
           <div style={{ fontSize:13, fontWeight:700, color:C.blue, letterSpacing:2 }}>
             🔔 STIG EVIDENCE REVIEW
-            {pending>0 && <span style={{ marginLeft:10, background:C.red, color:'white', fontSize:9, padding:'2px 8px', borderRadius:10, letterSpacing:1 }}>{pending} PENDING</span>}
+            {pending>0 && <span style={{ marginLeft:10, background:C.red, color:'white', fontSize:11, padding:'3px 10px', borderRadius:10, letterSpacing:1 }}>{pending} PENDING</span>}
           </div>
-          <div style={{ fontSize:10, color:C.mute, letterSpacing:1, marginTop:2 }}>
+          <div style={{ fontSize:11, color:C.mute, letterSpacing:1, marginTop:2 }}>
             Review SysAdmin STIG implementation screenshots · Approve or request re-submission
           </div>
         </div>
         <div style={{ display:'flex', gap:6 }}>
           {['all','pending','approved','rejected'].map(f=>(
             <button key={f} onClick={()=>setFilter(f)} style={{
-              padding:'4px 10px', fontSize:9, letterSpacing:1, fontFamily:'inherit',
+              padding:'4px 10px', fontSize:11, letterSpacing:1, fontFamily:'inherit',
               border:`1px solid ${filter===f?C.blue:C.border}`,
               background:filter===f?C.tintBlue:'transparent',
               color:filter===f?C.blue:C.mute, borderRadius:4, cursor:'pointer',
@@ -122,17 +122,17 @@ export default function STIGAlerts({ role }) {
               }}>
               <div style={{ display:'flex', justifyContent:'space-between', marginBottom:5 }}>
                 <div style={{ display:'flex', gap:8, alignItems:'center' }}>
-                  <span style={{ fontSize:10, fontWeight:700, color:CAT_COLORS[a.cat] }}>{a.cat}</span>
-                  <span style={{ fontSize:9, color:C.mute }}>{a.family}</span>
+                  <span style={{ fontSize:11, fontWeight:700, color:CAT_COLORS[a.cat] }}>{a.cat}</span>
+                  <span style={{ fontSize:11, color:C.mute }}>{a.family}</span>
                 </div>
-                <span style={{ fontSize:9, fontWeight:700, color:statusColor(a.status), letterSpacing:1 }}>{statusLabel(a.status)}</span>
+                <span style={{ fontSize:11, fontWeight:700, color:statusColor(a.status), letterSpacing:1 }}>{statusLabel(a.status)}</span>
               </div>
               <div style={{ fontSize:11, color:C.text, marginBottom:4 }}>{a.ruleId} — {a.title}</div>
-              <div style={{ display:'flex', justifyContent:'space-between', fontSize:9, color:C.mute }}>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:11, color:C.mute }}>
                 <span>{a.submittedBy}</span>
                 <span>{a.submittedAt}</span>
               </div>
-              {a.hasScreenshot && <div style={{ fontSize:9, color:C.teal, marginTop:4 }}>📸 Screenshot attached</div>}
+              {a.hasScreenshot && <div style={{ fontSize:11, color:C.teal, marginTop:4 }}>📸 Screenshot attached</div>}
             </div>
           ))}
           {filtered.length===0 && (
@@ -148,27 +148,27 @@ export default function STIGAlerts({ role }) {
             <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, overflow:'hidden' }}>
               <div style={{ padding:'12px 16px', borderBottom:`1px solid ${C.border}`, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                 <div style={{ fontSize:11, fontWeight:700, color:C.white, letterSpacing:1 }}>EVIDENCE REVIEW</div>
-                <span style={{ fontSize:9, fontWeight:700, color:statusColor(selected.status), letterSpacing:1 }}>{statusLabel(selected.status)}</span>
+                <span style={{ fontSize:11, fontWeight:700, color:statusColor(selected.status), letterSpacing:1 }}>{statusLabel(selected.status)}</span>
               </div>
               <div style={{ padding:16 }}>
                 <div style={{ marginBottom:12 }}>
-                  <div style={{ fontSize:9, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>FINDING</div>
+                  <div style={{ fontSize:11, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>FINDING</div>
                   <div style={{ fontSize:12, color:C.text }}>{selected.ruleId}</div>
                   <div style={{ fontSize:11, color:C.dim, marginTop:2 }}>{selected.title}</div>
-                  <div style={{ display:'flex', gap:12, marginTop:6, fontSize:9 }}>
+                  <div style={{ display:'flex', gap:12, marginTop:6, fontSize:11 }}>
                     <span style={{ color:CAT_COLORS[selected.cat] }}>{selected.cat}</span>
                     <span style={{ color:C.mute }}>{selected.family}</span>
                   </div>
                 </div>
 
                 <div style={{ marginBottom:12 }}>
-                  <div style={{ fontSize:9, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>SUBMITTED BY</div>
+                  <div style={{ fontSize:11, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>SUBMITTED BY</div>
                   <div style={{ fontSize:11, color:C.text }}>{selected.submittedBy} · {selected.submittedAt}</div>
                 </div>
 
                 {selected.notes && (
                   <div style={{ marginBottom:12 }}>
-                    <div style={{ fontSize:9, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>IMPLEMENTATION NOTES</div>
+                    <div style={{ fontSize:11, color:C.mute, letterSpacing:1.5, marginBottom:4 }}>IMPLEMENTATION NOTES</div>
                     <div style={{ fontSize:11, color:C.dim, background:C.bg, border:`1px solid ${C.border}`, borderRadius:4, padding:'8px 10px', lineHeight:1.6 }}>{selected.notes}</div>
                   </div>
                 )}
@@ -176,22 +176,22 @@ export default function STIGAlerts({ role }) {
                 {/* Screenshot placeholder */}
                 {selected.hasScreenshot && (
                   <div style={{ marginBottom:14 }}>
-                    <div style={{ fontSize:9, color:C.mute, letterSpacing:1.5, marginBottom:6 }}>EVIDENCE SCREENSHOT</div>
-                    <div style={{ background:C.bg, border:`2px dashed ${C.teal}44`, borderRadius:6, padding:24, textAlign:'center', color:C.mute, fontSize:10 }}>
+                    <div style={{ fontSize:11, color:C.mute, letterSpacing:1.5, marginBottom:6 }}>EVIDENCE SCREENSHOT</div>
+                    <div style={{ background:C.bg, border:`2px dashed ${C.teal}44`, borderRadius:6, padding:24, textAlign:'center', color:C.mute, fontSize:11 }}>
                       📸 Screenshot attached<br/>
-                      <span style={{ fontSize:9 }}>(Phase 4: stored in S3 GovCloud)</span>
+                      <span style={{ fontSize:11 }}>(Phase 4: stored in S3 GovCloud)</span>
                     </div>
                   </div>
                 )}
 
                 {selected.status==='rejected' && selected.rejectionReason && (
-                  <div style={{ background:C.tintRed, border:`1px solid ${C.red}44`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:10, color:C.red }}>
+                  <div style={{ background:C.tintRed, border:`1px solid ${C.red}44`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:11, color:C.red }}>
                     <strong>Rejection reason:</strong> {selected.rejectionReason}
                   </div>
                 )}
 
                 {selected.status==='approved' && (
-                  <div style={{ background:C.tintGreen, border:`1px solid ${C.green}44`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:10, color:C.green }}>
+                  <div style={{ background:C.tintGreen, border:`1px solid ${C.green}44`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:11, color:C.green }}>
                     ✓ Approved by {selected.approvedBy} · {selected.approvedAt}
                   </div>
                 )}
@@ -200,11 +200,11 @@ export default function STIGAlerts({ role }) {
                 {canApprove && selected.status==='pending' && (
                   <div>
                     <div style={{ marginBottom:10 }}>
-                      <div style={{ fontSize:9, color:C.mute, letterSpacing:1.5, marginBottom:5 }}>FEEDBACK / REJECTION REASON</div>
+                      <div style={{ fontSize:11, color:C.mute, letterSpacing:1.5, marginBottom:5 }}>FEEDBACK / REJECTION REASON</div>
                       <textarea value={feedback} onChange={e=>setFeedback(e.target.value)}
                         placeholder="Optional for approval · Required for rejection"
                         rows={3}
-                        style={{ width:'100%', background:C.input, border:`1px solid ${C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:10, color:C.text, fontFamily:'inherit', outline:'none', resize:'none', boxSizing:'border-box' }} />
+                        style={{ width:'100%', background:C.input, border:`1px solid ${C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:C.text, fontFamily:'inherit', outline:'none', resize:'none', boxSizing:'border-box' }} />
                     </div>
                     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
                       <button onClick={()=>approve(selected.id)} style={{
@@ -222,7 +222,7 @@ export default function STIGAlerts({ role }) {
                 )}
 
                 {!canApprove && selected.status==='pending' && (
-                  <div style={{ fontSize:10, color:C.mute, textAlign:'center', padding:'10px 0' }}>
+                  <div style={{ fontSize:11, color:C.mute, textAlign:'center', padding:'10px 0' }}>
                     Awaiting ISSO/ISSM review
                   </div>
                 )}
@@ -232,7 +232,7 @@ export default function STIGAlerts({ role }) {
             <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:32, textAlign:'center' }}>
               <div style={{ fontSize:32, marginBottom:12 }}>🔔</div>
               <div style={{ fontSize:12, color:C.dim, marginBottom:6 }}>Select a submission to review</div>
-              <div style={{ fontSize:10, color:C.mute }}>
+              <div style={{ fontSize:11, color:C.mute }}>
                 {canApprove ? 'You can approve or request resubmission' : 'View your submission status here'}
               </div>
             </div>

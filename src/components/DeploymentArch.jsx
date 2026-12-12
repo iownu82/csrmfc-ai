@@ -89,10 +89,10 @@ export default function DeploymentArch() {
   const Zone = ({ title, badge, color, children, width="30%", note }) => (
     <div style={{ width, background:`${color}07`, border:`1px solid ${color}25`, borderRadius:10, padding:16, display:"flex", flexDirection:"column", gap:10 }}>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
-        <div style={{ ...mono, fontSize:10, fontWeight:700, color, letterSpacing:1 }}>{title}</div>
-        <span style={{ ...mono, fontSize:9, color, background:`${color}14`, border:`1px solid ${color}30`, borderRadius:3, padding:"2px 5px" }}>{badge}</span>
+        <div style={{ ...mono, fontSize:11, fontWeight:700, color, letterSpacing:1 }}>{title}</div>
+        <span style={{ ...mono, fontSize:11, color, background:`${color}14`, border:`1px solid ${color}30`, borderRadius:3, padding:"2px 5px" }}>{badge}</span>
       </div>
-      {note && <div style={{ ...mono, fontSize:10, color:C.mute, lineHeight:1.5 }}>{note}</div>}
+      {note && <div style={{ ...mono, fontSize:11, color:C.mute, lineHeight:1.5 }}>{note}</div>}
       {children}
     </div>
   );
@@ -109,18 +109,18 @@ export default function DeploymentArch() {
           <div style={{ flex:1, minWidth:0 }}>
             <div style={{ fontSize:11, fontWeight:500, color:isHovered||isStepTool?C.white:C.dim, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{t.label}</div>
             <div style={{ display:"flex", gap:4, alignItems:"center", marginTop:2 }}>
-              <span style={{ ...mono, fontSize:10, color:m.color }}>{m.icon} {m.label}</span>
+              <span style={{ ...mono, fontSize:11, color:m.color }}>{m.icon} {m.label}</span>
             </div>
           </div>
         </div>
         <div style={{ display:"flex", gap:3, flexWrap:"wrap" }}>
           {t.controls.map(c => (
-            <span key={c} style={{ ...mono, fontSize:9, color:t.color, background:`${t.color}10`, border:`1px solid ${t.color}25`, borderRadius:2, padding:"1px 4px" }}>{c}</span>
+            <span key={c} style={{ ...mono, fontSize:11, color:t.color, background:`${t.color}10`, border:`1px solid ${t.color}25`, borderRadius:2, padding:"1px 4px" }}>{c}</span>
           ))}
         </div>
         {isHovered && (
           <div style={{ position:"absolute", left:0, right:0, bottom:"calc(100% + 6px)", background:C.input, border:`1px solid ${t.color}`, borderRadius:6, padding:10, zIndex:50, boxShadow:`0 4px 20px rgba(0,0,0,0.5)` }}>
-            <div style={{ fontSize:10, color:C.text, lineHeight:1.6 }}>{t.detail}</div>
+            <div style={{ fontSize:11, color:C.text, lineHeight:1.6 }}>{t.detail}</div>
           </div>
         )}
       </div>
@@ -128,11 +128,11 @@ export default function DeploymentArch() {
   };
   const Arrow = ({ label, color, direction="right" }) => (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"0 6px" }}>
-      <div style={{ ...mono, fontSize:9, color, marginBottom:3, whiteSpace:"nowrap" }}>{label}</div>
+      <div style={{ ...mono, fontSize:11, color, marginBottom:3, whiteSpace:"nowrap" }}>{label}</div>
       <div style={{ width:40, height:2, background:`linear-gradient(${direction==="right"?"90deg":"270deg"},${color}80,${color})`, position:"relative" }}>
         <div style={{ position:"absolute", right:-1, top:-3, width:0, height:0, borderLeft:`6px solid ${color}`, borderTop:"4px solid transparent", borderBottom:"4px solid transparent" }} />
       </div>
-      <div style={{ ...mono, fontSize:9, color:C.mute, marginTop:3 }}>HTTPS/443</div>
+      <div style={{ ...mono, fontSize:11, color:C.mute, marginTop:3 }}>HTTPS/443</div>
     </div>
   );
   return (
@@ -144,13 +144,13 @@ export default function DeploymentArch() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Deployment Architecture</div>
-            <div style={{ ...mono, fontSize:10, color:C.mute, letterSpacing:0.8 }}>LM / F-35 JSF PROGRAM · UNCLASSIFIED CUI ENVIRONMENT</div>
+            <div style={{ ...mono, fontSize:11, color:C.mute, letterSpacing:0.8 }}>LM / F-35 JSF PROGRAM · UNCLASSIFIED CUI ENVIRONMENT</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:8 }}>
           {["diagram","steps","checklist"].map(t => (
             <button key={t} onClick={() => setActiveTab(t)}
-              style={{ ...mono, background:activeTab===t?"rgba(0,212,170,0.08)":"transparent", border:`1px solid ${activeTab===t?"rgba(0,212,170,0.3)":C.border}`, color:activeTab===t?C.teal:C.mute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10, fontWeight:activeTab===t?700:400, textTransform:"capitalize" }}>{t}</button>
+              style={{ ...mono, background:activeTab===t?"rgba(0,212,170,0.08)":"transparent", border:`1px solid ${activeTab===t?"rgba(0,212,170,0.3)":C.border}`, color:activeTab===t?C.teal:C.mute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11, fontWeight:activeTab===t?700:400, textTransform:"capitalize" }}>{t}</button>
           ))}
         </div>
       </div>
@@ -164,18 +164,18 @@ export default function DeploymentArch() {
               <Zone title="SENTINELGRC" badge="AWS GOVCLOUD IL4" color={C.teal} width="22%"
                 note="SaaS platform. ISSO accesses via browser + CAC auth. No on-site presence. All data encrypted at rest with org KMS key.">
                 <div style={{ background:`${C.teal}0A`, border:`1px solid ${C.teal}30`, borderRadius:7, padding:12 }}>
-                  <div style={{ fontSize:10, color:C.white, fontWeight:600, marginBottom:8 }}>Core Services</div>
+                  <div style={{ fontSize:11, color:C.white, fontWeight:600, marginBottom:8 }}>Core Services</div>
                   {["Connector Lambdas","AI Analysis (Bedrock)","POAM Generator","SSP Builder","eMASS Export","CAC Auth Gateway"].map(s => (
                     <div key={s} style={{ ...mono, fontSize:11, color:C.teal, marginBottom:4 }}>• {s}</div>
                   ))}
                 </div>
                 <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:7, padding:10 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.mute, marginBottom:4 }}>ISSO ACCESS</div>
-                  <div style={{ fontSize:10, color:C.dim }}>Browser → CAC auth → JWT → RiskRadar dashboard</div>
-                  <div style={{ ...mono, fontSize:10, color:C.green, marginTop:6 }}>✓ No on-site required</div>
+                  <div style={{ ...mono, fontSize:11, color:C.mute, marginBottom:4 }}>ISSO ACCESS</div>
+                  <div style={{ fontSize:11, color:C.dim }}>Browser → CAC auth → JWT → RiskRadar dashboard</div>
+                  <div style={{ ...mono, fontSize:11, color:C.green, marginTop:6 }}>✓ No on-site required</div>
                 </div>
                 <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:7, padding:10 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.mute, marginBottom:4 }}>AWS SECURITY HUB</div>
+                  <div style={{ ...mono, fontSize:11, color:C.mute, marginBottom:4 }}>AWS SECURITY HUB</div>
                   <ToolBox tool="awssechub" />
                 </div>
               </Zone>
@@ -190,14 +190,14 @@ export default function DeploymentArch() {
                 note="LM is the MSSP. ISSO submits service requests for API credentials or data exports. No direct admin access.">
                 {["crowdstrike","zscaler","tenable","paloalto"].map(t => <ToolBox key={t} tool={t} />)}
                 <div style={{ background:"rgba(255,100,100,0.06)", border:"1px solid rgba(255,100,100,0.2)", borderRadius:6, padding:8 }}>
-                  <div style={{ ...mono, fontSize:10, color:"#FF6688" }}>⚠ ISSO ACTION REQUIRED</div>
+                  <div style={{ ...mono, fontSize:11, color:"#FF6688" }}>⚠ ISSO ACTION REQUIRED</div>
                   <div style={{ fontSize:11, color:C.dim, marginTop:3, lineHeight:1.5 }}>Submit LM service desk tickets requesting read-only API access to each tool. LM security team reviews and approves.</div>
                 </div>
               </Zone>
               {/* Arrow 2 */}
               <div style={{ display:"flex", flexDirection:"column", justifyContent:"center", alignItems:"center", minWidth:60 }}>
                 <Arrow label="Collector" color={C.blue} />
-                <div style={{ ...mono, fontSize:10, color:C.mute, marginTop:8, textAlign:"center" }}>Outbound<br/>HTTPS only</div>
+                <div style={{ ...mono, fontSize:11, color:C.mute, marginTop:8, textAlign:"center" }}>Outbound<br/>HTTPS only</div>
               </div>
               {/* F-35 Boundary */}
               <Zone title="F-35 PROGRAM BOUNDARY" badge="NIPR / IL4 BOUNDARY" color={C.blue} width="32%"
@@ -205,7 +205,7 @@ export default function DeploymentArch() {
                 {/* Collector agent box */}
                 <div style={{ background:"rgba(26,122,255,0.08)", border:"2px solid rgba(26,122,255,0.4)", borderRadius:8, padding:12, marginBottom:4 }}>
                   <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.blue, marginBottom:6 }}>📦 SENTINELGRC COLLECTOR AGENT</div>
-                  <div style={{ fontSize:10, color:C.dim, lineHeight:1.6, marginBottom:8 }}>
+                  <div style={{ fontSize:11, color:C.dim, lineHeight:1.6, marginBottom:8 }}>
                     Docker container or Windows Service. Deployed by program admin on any VM inside boundary. Outbound HTTPS only — no inbound ports opened.
                   </div>
                   <div style={{ background:C.rowA, borderRadius:5, padding:8 }}>
@@ -218,8 +218,8 @@ export default function DeploymentArch() {
                 {["ad","windows","juniper","cisco9300"].map(t => <ToolBox key={t} tool={t} />)}
                 {/* Firewall rule */}
                 <div style={{ background:"rgba(255,140,0,0.06)", border:"1px solid rgba(255,140,0,0.2)", borderRadius:6, padding:8 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.orange }}>🔥 FIREWALL CHANGE REQUIRED</div>
-                  <div style={{ ...mono, fontSize:10, color:C.dim, marginTop:3, lineHeight:1.6 }}>
+                  <div style={{ ...mono, fontSize:11, color:C.orange }}>🔥 FIREWALL CHANGE REQUIRED</div>
+                  <div style={{ ...mono, fontSize:11, color:C.dim, marginTop:3, lineHeight:1.6 }}>
                     Collector VM → RiskRadar GovCloud IPs<br/>
                     Port: 443/TCP outbound only<br/>
                     Protocol: HTTPS / TLS 1.3<br/>
@@ -237,7 +237,7 @@ export default function DeploymentArch() {
                     <div style={{ ...mono, fontSize:18, fontWeight:900, color:s.color }}>{s.step}</div>
                     <div>
                       <div style={{ fontSize:11, fontWeight:600, color:activeStep===s.id?C.white:C.dim, lineHeight:1.3 }}>{s.title.split("(")[0].trim()}</div>
-                      <div style={{ ...mono, fontSize:10, color:s.color }}>{s.effort}</div>
+                      <div style={{ ...mono, fontSize:11, color:s.color }}>{s.effort}</div>
                     </div>
                   </div>
                   <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
@@ -259,10 +259,10 @@ export default function DeploymentArch() {
                   </div>
                 </div>
                 <div style={{ fontSize:12, color:C.dim, lineHeight:1.7, marginBottom:14 }}>{step.desc}</div>
-                <div style={{ ...mono, fontSize:10, color:C.mute, letterSpacing:1, marginBottom:10 }}>DEPLOYMENT ACTIONS</div>
+                <div style={{ ...mono, fontSize:11, color:C.mute, letterSpacing:1, marginBottom:10 }}>DEPLOYMENT ACTIONS</div>
                 {step.actions.map((a, i) => (
                   <div key={i} style={{ display:"flex", gap:10, marginBottom:8 }}>
-                    <div style={{ ...mono, fontSize:10, color:step.color, fontWeight:700, minWidth:18 }}>{i+1}.</div>
+                    <div style={{ ...mono, fontSize:11, color:step.color, fontWeight:700, minWidth:18 }}>{i+1}.</div>
                     <div style={{ fontSize:11, color:C.dim, lineHeight:1.6 }}>{a}</div>
                   </div>
                 ))}
@@ -302,7 +302,7 @@ export default function DeploymentArch() {
                 </div>
                 {phase.steps.map((s, i) => (
                   <div key={i} style={{ display:"flex", gap:10, marginBottom:8 }}>
-                    <div style={{ ...mono, fontSize:10, color:phase.color, fontWeight:700, minWidth:18 }}>{i+1}.</div>
+                    <div style={{ ...mono, fontSize:11, color:phase.color, fontWeight:700, minWidth:18 }}>{i+1}.</div>
                     <div style={{ fontSize:11, color:C.dim, lineHeight:1.6 }}>{s}</div>
                   </div>
                 ))}
@@ -343,9 +343,9 @@ export default function DeploymentArch() {
                     <div>
                       <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:3 }}>
                         <span style={{ fontSize:11, fontWeight:500, color:C.white }}>{item.task}</span>
-                        {item.urgent && <span style={{ ...mono, fontSize:9, color:C.red, background:"rgba(255,68,68,0.1)", border:"1px solid rgba(255,68,68,0.3)", borderRadius:3, padding:"1px 4px" }}>CRITICAL PATH</span>}
+                        {item.urgent && <span style={{ ...mono, fontSize:11, color:C.red, background:"rgba(255,68,68,0.1)", border:"1px solid rgba(255,68,68,0.3)", borderRadius:3, padding:"1px 4px" }}>CRITICAL PATH</span>}
                       </div>
-                      <div style={{ fontSize:10, color:C.dim }}>{item.detail}</div>
+                      <div style={{ fontSize:11, color:C.dim }}>{item.detail}</div>
                     </div>
                   </div>
                 ))}

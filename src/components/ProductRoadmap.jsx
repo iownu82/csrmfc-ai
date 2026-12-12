@@ -151,12 +151,12 @@ const ROADMAP = [
 const StatusDot = ({ s }) => {
   const cfg = { done:{c:"#00CC88",l:"BUILT"}, delta:{c:"#FFD700",l:"DELTA"}, future:{c:"#3A5570",l:"FUTURE"} };
   const d = cfg[s]||cfg.future;
-  return <span style={{ ...mono, fontSize:9, color:d.c, background:`${d.c}14`, border:`1px solid ${d.c}30`, borderRadius:3, padding:"1px 5px" }}>{d.l}</span>;
+  return <span style={{ ...mono, fontSize:11, color:d.c, background:`${d.c}14`, border:`1px solid ${d.c}30`, borderRadius:3, padding:"1px 5px" }}>{d.l}</span>;
 };
 const VersionPill = ({ v }) => {
   const cfg = { cloud:{c:"#00D4AA",l:"☁ CLOUD"}, onprem:{c:"#AA66FF",l:"🔒 ON-PREM"}, sap:{c:"#FFD700",l:"⬛ SAP"} };
   const d = cfg[v]||cfg.cloud;
-  return <span style={{ ...mono, fontSize:10, color:d.c, background:`${d.c}10`, border:`1px solid ${d.c}25`, borderRadius:4, padding:"2px 7px" }}>{d.l}</span>;
+  return <span style={{ ...mono, fontSize:11, color:d.c, background:`${d.c}10`, border:`1px solid ${d.c}25`, borderRadius:4, padding:"2px 7px" }}>{d.l}</span>;
 };
 export default function ProductRoadmap() {
   const C = useColors();
@@ -173,13 +173,13 @@ export default function ProductRoadmap() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Product Strategy</div>
-            <div style={{ ...mono, fontSize:10, color:C.mute, letterSpacing:0.8 }}>CLOUD SAAS · CLASSIFIED ON-PREM · SAP PROGRAMS</div>
+            <div style={{ ...mono, fontSize:11, color:C.mute, letterSpacing:0.8 }}>CLOUD SAAS · CLASSIFIED ON-PREM · SAP PROGRAMS</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:6 }}>
           {["roadmap","comparison","sap"].map(t => (
             <button key={t} onClick={() => setTab(t)}
-              style={{ ...mono, background:tab===t?"rgba(0,212,170,0.08)":"transparent", border:`1px solid ${tab===t?"rgba(0,212,170,0.3)":C.border}`, color:tab===t?C.teal:C.mute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10, fontWeight:tab===t?700:400, textTransform:"capitalize" }}>
+              style={{ ...mono, background:tab===t?"rgba(0,212,170,0.08)":"transparent", border:`1px solid ${tab===t?"rgba(0,212,170,0.3)":C.border}`, color:tab===t?C.teal:C.mute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11, fontWeight:tab===t?700:400, textTransform:"capitalize" }}>
               {t === "sap" ? "SAP Deep Dive" : t}
             </button>
           ))}
@@ -211,7 +211,7 @@ export default function ProductRoadmap() {
                         <span style={{ ...mono, fontSize:11, color:vColor }}>{p.phase}</span>
                       </div>
                       <div style={{ ...mono, fontSize:11, fontWeight:700, color:isActive?C.white:C.dim, marginBottom:4 }}>{p.label}</div>
-                      <div style={{ fontSize:10, color:isActive?C.dim:C.mute, lineHeight:1.4 }}>{p.title}</div>
+                      <div style={{ fontSize:11, color:isActive?C.dim:C.mute, lineHeight:1.4 }}>{p.title}</div>
                       <div style={{ marginTop:8 }}><VersionPill v={p.version} /></div>
                     </div>
                   </div>
@@ -230,9 +230,9 @@ export default function ProductRoadmap() {
                     <div style={{ ...mono, fontSize:11, color:C.mute }}>{phase.phase}</div>
                   </div>
                   <div style={{ textAlign:"right" }}>
-                    <div style={{ ...mono, fontSize:10, color:C.mute, marginBottom:3 }}>TARGET REVENUE</div>
+                    <div style={{ ...mono, fontSize:11, color:C.mute, marginBottom:3 }}>TARGET REVENUE</div>
                     <div style={{ ...mono, fontSize:12, fontWeight:700, color:phase.color }}>{phase.revenue}</div>
-                    <div style={{ fontSize:10, color:C.mute, marginTop:3 }}>{phase.target}</div>
+                    <div style={{ fontSize:11, color:C.mute, marginTop:3 }}>{phase.target}</div>
                   </div>
                 </div>
                 <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
@@ -262,7 +262,7 @@ export default function ProductRoadmap() {
         {tab === "comparison" && (
           <div>
             <div style={{ display:"grid", gridTemplateColumns:"180px 1fr 1fr 1fr", gap:0, padding:"10px 14px", background:C.input, borderRadius:"8px 8px 0 0", position:"sticky", top:0, zIndex:10, borderBottom:`1px solid ${C.border}` }}>
-              <div style={{ ...mono, fontSize:10, color:C.mute, letterSpacing:0.8 }}>COMPONENT</div>
+              <div style={{ ...mono, fontSize:11, color:C.mute, letterSpacing:0.8 }}>COMPONENT</div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}><span>☁</span><span style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700 }}>CLOUD SAAS</span></div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}><span>🔒</span><span style={{ ...mono, fontSize:11, color:C.purple, fontWeight:700 }}>CLASSIFIED ON-PREM</span></div>
               <div style={{ display:"flex", gap:8, alignItems:"center" }}><span>⬛</span><span style={{ ...mono, fontSize:11, color:C.gold, fontWeight:700 }}>SAP PROGRAMS</span></div>
@@ -271,19 +271,19 @@ export default function ProductRoadmap() {
               <div key={i}>
                 <div onClick={() => setExpandedRow(expandedRow===i?null:i)}
                   style={{ display:"grid", gridTemplateColumns:"180px 1fr 1fr 1fr", gap:0, padding:"12px 14px", borderBottom:`1px solid #0A1828`, cursor:"pointer", background:expandedRow===i?"rgba(26,90,140,0.12)":i%2===0?"transparent":"rgba(8,15,26,0.5)", transition:"background 0.15s" }}>
-                  <div style={{ ...mono, fontSize:10, fontWeight:700, color:C.dim, paddingRight:10 }}>{row.category}</div>
+                  <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.dim, paddingRight:10 }}>{row.category}</div>
                   {[{d:row.cloud,c:C.teal},{d:row.onprem,c:C.purple},{d:row.sap,c:C.gold}].map(({d,c},j) => (
                     <div key={j} style={{ paddingRight:12 }}>
                       <div style={{ display:"flex", gap:6, alignItems:"flex-start", marginBottom:4 }}>
                         <StatusDot s={d.status} />
                       </div>
-                      <div style={{ fontSize:10, color:C.dim, lineHeight:1.5 }}>{d.impl}</div>
+                      <div style={{ fontSize:11, color:C.dim, lineHeight:1.5 }}>{d.impl}</div>
                     </div>
                   ))}
                 </div>
                 {expandedRow === i && (
                   <div style={{ display:"grid", gridTemplateColumns:"180px 1fr 1fr 1fr", gap:0, padding:"10px 14px", background:"rgba(26,90,140,0.07)", borderBottom:`1px solid ${C.border}` }}>
-                    <div style={{ ...mono, fontSize:10, color:C.mute }}>NOTES</div>
+                    <div style={{ ...mono, fontSize:11, color:C.mute }}>NOTES</div>
                     {[row.cloud, row.onprem, row.sap].map((d,j) => (
                       <div key={j} style={{ paddingRight:12 }}>
                         <div style={{ ...mono, fontSize:11, color:C.mute, fontStyle:"italic", lineHeight:1.5 }}>💡 {d.note}</div>
@@ -297,8 +297,8 @@ export default function ProductRoadmap() {
             <div style={{ display:"flex", gap:16, padding:"12px 14px", background:C.panel, borderRadius:"0 0 8px 8px", borderTop:`1px solid ${C.border}` }}>
               {[["BUILT","Built in cloud version, identical in all versions",C.green],["DELTA","Exists in cloud, different implementation needed",C.gold],["FUTURE","Not yet built, planned for that version",C.mute]].map(([l,d,c])=>(
                 <div key={l} style={{ display:"flex", gap:6, alignItems:"center" }}>
-                  <span style={{ ...mono, fontSize:9, color:c, background:`${c}14`, border:`1px solid ${c}30`, borderRadius:3, padding:"1px 5px" }}>{l}</span>
-                  <span style={{ fontSize:10, color:C.mute }}>{d}</span>
+                  <span style={{ ...mono, fontSize:11, color:c, background:`${c}14`, border:`1px solid ${c}30`, borderRadius:3, padding:"1px 5px" }}>{l}</span>
+                  <span style={{ fontSize:11, color:C.mute }}>{d}</span>
                 </div>
               ))}
             </div>
@@ -308,7 +308,7 @@ export default function ProductRoadmap() {
         {tab === "sap" && (
           <div style={{ maxWidth:820 }}>
             <div style={{ background:"rgba(255,215,0,0.05)", border:`1px solid rgba(255,215,0,0.2)`, borderRadius:10, padding:18, marginBottom:18 }}>
-              <div style={{ ...mono, fontSize:10, fontWeight:700, color:C.gold, marginBottom:8 }}>⬛ SAP PROGRAMS — WHAT MAKES THEM DIFFERENT</div>
+              <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.gold, marginBottom:8 }}>⬛ SAP PROGRAMS — WHAT MAKES THEM DIFFERENT</div>
               <div style={{ fontSize:12, color:C.dim, lineHeight:1.8 }}>
                 Special Access Programs (SAP) are the most sensitive DoD programs — F-35 weapons system data, nuclear systems, ISR collection, special operations programs. 
                 SAP compliance is identical in framework to standard RMF (still 800-53) but the operating environment, personnel access model, and output handling are fundamentally different. 
@@ -374,7 +374,7 @@ export default function ProductRoadmap() {
                 </div>
                 {section.items.map((item, ii) => (
                   <div key={ii} style={{ marginBottom:12, paddingBottom:12, borderBottom: ii < section.items.length-1?`1px solid ${C.border}`:"none" }}>
-                    <div style={{ ...mono, fontSize:10, fontWeight:700, color:section.color, marginBottom:4 }}>{item.heading}</div>
+                    <div style={{ ...mono, fontSize:11, fontWeight:700, color:section.color, marginBottom:4 }}>{item.heading}</div>
                     <div style={{ fontSize:11, color:C.dim, lineHeight:1.7 }}>{item.body}</div>
                   </div>
                 ))}

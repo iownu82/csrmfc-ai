@@ -168,7 +168,7 @@ function Screen({ children }) {
 }
 function Card({ children, width=460 }) {
   return (
-    <div style={{ width, maxWidth:'100%', background:'#0d1b2e',
+    <div style={{ width, maxWidth:'100%', background:'var(--panel-alt)',
       border:'1px solid #1e3a5f', borderRadius:8, padding:32,
       boxShadow:'0 0 40px rgba(0,100,200,0.06)' }}>
       {children}
@@ -178,7 +178,7 @@ function Card({ children, width=460 }) {
 function Logo() {
   return (
     <div style={{ textAlign:'center', marginBottom:24 }}>
-      <div style={{ fontSize:26, fontWeight:900, letterSpacing:3, color:'#e0e8f0' }}>
+      <div style={{ fontSize:26, fontWeight:900, letterSpacing:3, color:'var(--text)' }}>
         <span style={{ color:'#cc2222' }}>RISK</span>RADAR
       </div>
     </div>
@@ -207,12 +207,12 @@ function PrimaryBtn({ onClick, children, disabled, fullWidth }) {
 function TextInput({ label, type='text', value, onChange, placeholder, maxLength }) {
   return (
     <div style={{ marginBottom:14 }}>
-      <label style={{ display:'block', fontSize:10, color:'#4a7a9b',
+      <label style={{ display:'block', fontSize:11, color:'var(--text-mute)',
         letterSpacing:2, marginBottom:5, textTransform:'uppercase' }}>{label}</label>
       <input type={type} value={value} onChange={onChange} placeholder={placeholder}
         maxLength={maxLength} autoComplete='off'
-        style={{ width:'100%', background:'#061224', border:'1px solid #1e3a5f',
-          borderRadius:4, padding:'9px 12px', color:'#c0d8f0', fontSize:13,
+        style={{ width:'100%', background:'var(--panel)', border:'1px solid #1e3a5f',
+          borderRadius:4, padding:'9px 12px', color:'var(--text)', fontSize:13,
           ...mono, boxSizing:'border-box', outline:'none' }} />
     </div>
   );
@@ -225,32 +225,32 @@ function Banner({ onAccept }) {
     <Screen>
       <div style={{ width:660, maxWidth:'100%', ...mono }}>
         <Logo />
-        <div style={{ background:'#0d1b2e', border:'2px solid #aa2222',
+        <div style={{ background:'var(--panel-alt)', border:'2px solid #aa2222',
           borderRadius:8, padding:28 }}>
           <div style={{ textAlign:'center', marginBottom:20 }}>
             <div style={{ fontSize:11, color:'#cc4444', letterSpacing:3, marginBottom:6 }}>
               ⚠ U.S. GOVERNMENT INFORMATION SYSTEM ⚠
             </div>
-            <div style={{ fontSize:15, fontWeight:700, color:'#e0e8f0', letterSpacing:1 }}>
+            <div style={{ fontSize:15, fontWeight:700, color:'var(--text)', letterSpacing:1 }}>
               SYSTEM USE NOTIFICATION
             </div>
           </div>
-          <div style={{ background:'#061224', borderRadius:4, padding:18,
-            fontSize:12, lineHeight:1.9, color:'#9ab0c8', marginBottom:20 }}>
-            <p><strong style={{color:'#e0e8f0'}}>WARNING:</strong> This is a U.S. Government
+          <div style={{ background:'var(--panel)', borderRadius:4, padding:18,
+            fontSize:12, lineHeight:1.9, color:'var(--text)', marginBottom:20 }}>
+            <p><strong style={{color:'var(--text)'}}>WARNING:</strong> This is a U.S. Government
             information system. Unauthorized access or use constitutes a federal crime and
             may subject violators to criminal prosecution.</p>
             <p style={{marginTop:10}}>This system processes <strong style={{color:'#ffaa44'}}>
             Controlled Unclassified Information (CUI)</strong> in accordance with DoD policy
             guidelines. All information is subject to applicable federal laws and regulations.</p>
-            <p style={{marginTop:10}}>By accessing this system, you <strong style={{color:'#e0e8f0'}}>
+            <p style={{marginTop:10}}>By accessing this system, you <strong style={{color:'var(--text)'}}>
             explicitly consent</strong> to monitoring, recording, and auditing of all activity.
             There is no expectation of privacy on this system.</p>
-            <p style={{marginTop:10}}>Access is restricted to <strong style={{color:'#e0e8f0'}}>
+            <p style={{marginTop:10}}>Access is restricted to <strong style={{color:'var(--text)'}}>
             authorized personnel only.</strong></p>
           </div>
           <label style={{ display:'flex', alignItems:'flex-start', gap:10,
-            cursor:'pointer', marginBottom:20, fontSize:11, color:'#9ab0c8' }}>
+            cursor:'pointer', marginBottom:20, fontSize:11, color:'var(--text)' }}>
             <input type='checkbox' checked={checked}
               onChange={e=>setChecked(e.target.checked)}
               style={{ marginTop:2, accentColor:'#0066cc', flexShrink:0 }} />
@@ -287,7 +287,7 @@ function LoginForm({ onLogin, err }) {
         <Logo />
         <div style={{ background:'rgba(0,80,160,0.1)', border:'1px solid #003366',
           borderRadius:4, padding:12, marginBottom:16, textAlign:'center' }}>
-          <div style={{ fontSize:10, color:'#4a7a9b', marginBottom:8 }}>DEMO MODE</div>
+          <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:8 }}>DEMO MODE</div>
           <PrimaryBtn onClick={()=>onLogin(DEMO.email, DEMO.pass)} fullWidth>
             ⚡ QUICK DEMO LOGIN (ISSM)
           </PrimaryBtn>
@@ -311,9 +311,9 @@ function LoginForm({ onLogin, err }) {
           </div>
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:16 }}>
-          <div style={{ flex:1, height:1, background:'#1e3a5f' }}/>
-          <span style={{ fontSize:9, color:'#2a4a6b', letterSpacing:2 }}>OR ENTER CREDENTIALS</span>
-          <div style={{ flex:1, height:1, background:'#1e3a5f' }}/>
+          <div style={{ flex:1, height:1, background:'var(--border)' }}/>
+          <span style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:2 }}>OR ENTER CREDENTIALS</span>
+          <div style={{ flex:1, height:1, background:'var(--border)' }}/>
         </div>
         <ErrMsg msg={err} />
         <TextInput label='Email Address' type='email' value={email}
@@ -337,10 +337,10 @@ function MFAScreen({ onVerify, err, onBack }) {
         <Logo />
         <div style={{ textAlign:'center', marginBottom:20 }}>
           <div style={{ fontSize:30, marginBottom:8 }}>🔐</div>
-          <div style={{ fontSize:13, color:'#e0e8f0', fontWeight:700, letterSpacing:1 }}>
+          <div style={{ fontSize:13, color:'var(--text)', fontWeight:700, letterSpacing:1 }}>
             AUTHENTICATION CODE
           </div>
-          <div style={{ fontSize:10, color:'#4a7a9b', marginTop:4 }}>
+          <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:4 }}>
             DEMO CODE: 000000
           </div>
         </div>
@@ -350,15 +350,15 @@ function MFAScreen({ onVerify, err, onBack }) {
             onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))}
             placeholder='000000' maxLength={6} autoFocus
             style={{ width:'100%', textAlign:'center', letterSpacing:10, fontSize:22,
-              background:'#061224', border:'1px solid #1e3a5f', borderRadius:4,
-              padding:'12px', color:'#c0d8f0', ...mono, boxSizing:'border-box' }} />
+              background:'var(--panel)', border:'1px solid #1e3a5f', borderRadius:4,
+              padding:'12px', color:'var(--text)', ...mono, boxSizing:'border-box' }} />
         </div>
         <PrimaryBtn onClick={()=>onVerify(code)} disabled={code.length!==6} fullWidth>
           VERIFY →
         </PrimaryBtn>
         <div style={{ textAlign:'center', marginTop:12 }}>
           <span onClick={onBack}
-            style={{ fontSize:11, color:'#2a4a6b', cursor:'pointer' }}>← Back</span>
+            style={{ fontSize:11, color:'var(--text-mute)', cursor:'pointer' }}>← Back</span>
         </div>
       </Card>
     </Screen>
@@ -376,23 +376,23 @@ function LockedScreen({ email }) {
           <div style={{ fontSize:14, color:'#cc4444', fontWeight:700, letterSpacing:2, marginBottom:10 }}>
             ACCOUNT LOCKED
           </div>
-          <div style={{ fontSize:12, color:'#9ab0c8', lineHeight:1.8, marginBottom:20 }}>
-            <strong style={{color:'#e0e8f0'}}>{email}</strong><br/>
+          <div style={{ fontSize:12, color:'var(--text)', lineHeight:1.8, marginBottom:20 }}>
+            <strong style={{color:'var(--text)'}}>{email}</strong><br/>
             Account locked after {MAX_ATTEMPTS} failed login attempts.<br/>
             Unauthorized access attempts are logged and reported.
           </div>
-          <div style={{ background:'#061224', border:'1px solid #1e3a5f',
+          <div style={{ background:'var(--panel)', border:'1px solid #1e3a5f',
             borderRadius:4, padding:18, textAlign:'left', marginBottom:18 }}>
-            <div style={{ fontSize:10, color:'#6a9ab0', letterSpacing:2,
+            <div style={{ fontSize:11, color:'#6a9ab0', letterSpacing:2,
               fontWeight:700, marginBottom:10 }}>ACCOUNT RECOVERY PROCEDURE</div>
-            <div style={{ fontSize:11, color:'#4a7a9b', lineHeight:2 }}>
-              1. Contact your <strong style={{color:'#a0b8d0'}}>ISSM</strong><br/>
+            <div style={{ fontSize:11, color:'var(--text-mute)', lineHeight:2 }}>
+              1. Contact your <strong style={{color:'var(--text)'}}>ISSM</strong><br/>
               2. ISSM will verify your identity and review the lockout<br/>
               3. ISSM manually re-enables your account from the Admin Console<br/>
               4. All lockout and recovery events are logged in the audit trail
             </div>
           </div>
-          <div style={{ fontSize:10, color:'#2a4a6b' }}>
+          <div style={{ fontSize:11, color:'var(--text-mute)' }}>
             This lockout event has been logged and your ISSM has been notified.
           </div>
         </div>
@@ -412,7 +412,7 @@ function ExpiredScreen({ onReauth }) {
           <div style={{ fontSize:14, color:'#ffaa44', fontWeight:700, letterSpacing:2, marginBottom:10 }}>
             SESSION EXPIRED
           </div>
-          <div style={{ fontSize:12, color:'#9ab0c8', lineHeight:1.8, marginBottom:20 }}>
+          <div style={{ fontSize:12, color:'var(--text)', lineHeight:1.8, marginBottom:20 }}>
             Your session was terminated after 15 minutes of inactivity.<br/>
             All session tokens have been invalidated.<br/>
             Full re-authentication is required to continue.
@@ -435,21 +435,21 @@ function CyberExpired() {
           <div style={{ fontSize:14, color:'#cc4444', fontWeight:700, letterSpacing:2, marginBottom:10 }}>
             CYBER AWARENESS TRAINING EXPIRED
           </div>
-          <div style={{ fontSize:12, color:'#9ab0c8', lineHeight:1.8, marginBottom:20 }}>
+          <div style={{ fontSize:12, color:'var(--text)', lineHeight:1.8, marginBottom:20 }}>
             Your annual DoD Cyber Awareness certification has expired.<br/>
             Account access is suspended until certification is renewed.
           </div>
-          <div style={{ background:'#061224', border:'1px solid #1e3a5f',
+          <div style={{ background:'var(--panel)', border:'1px solid #1e3a5f',
             borderRadius:4, padding:18, textAlign:'left', marginBottom:18 }}>
-            <div style={{ fontSize:11, color:'#4a7a9b', lineHeight:2 }}>
+            <div style={{ fontSize:11, color:'var(--text-mute)', lineHeight:2 }}>
               1. Complete the DoD Cyber Awareness Challenge at JKO<br/>
               2. Download your completion certificate<br/>
-              3. Provide certificate to your <strong style={{color:'#a0b8d0'}}>ISSM</strong><br/>
+              3. Provide certificate to your <strong style={{color:'var(--text)'}}>ISSM</strong><br/>
               4. ISSM uploads certificate and re-enables your account
             </div>
           </div>
-          <div style={{ fontSize:10, color:'#2a4a6b' }}>
-            JKO: <span style={{color:'#4a7a9b'}}>jko.jten.mil</span>
+          <div style={{ fontSize:11, color:'var(--text-mute)' }}>
+            JKO: <span style={{color:'var(--text-mute)'}}>jko.jten.mil</span>
           </div>
         </div>
       </Card>
@@ -467,10 +467,10 @@ function LoadingScreen() {
   return (
     <Screen>
       <div style={{ textAlign:'center', ...mono }}>
-        <div style={{ fontSize:26, fontWeight:900, letterSpacing:3, color:'#e0e8f0', marginBottom:8 }}>
+        <div style={{ fontSize:26, fontWeight:900, letterSpacing:3, color:'var(--text)', marginBottom:8 }}>
           <span style={{color:'#cc2222'}}>RISK</span>RADAR
         </div>
-        <div style={{ fontSize:10, color:'#2a5a7b', letterSpacing:3 }}>
+        <div style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:3 }}>
           INITIALIZING{dots}
         </div>
       </div>
@@ -499,18 +499,18 @@ export function UserMenu() {
         </div>
         <div>
           <div style={{ fontSize:11, color:C.text, ...mono, fontWeight:700 }}>{name}</div>
-          <div style={{ fontSize:9, color:'#4a7a9b', letterSpacing:1 }}>{rLabel}</div>
+          <div style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:1 }}>{rLabel}</div>
         </div>
-        <span style={{ fontSize:9, color:'#2a4a6b' }}>▼</span>
+        <span style={{ fontSize:11, color:'var(--text-mute)' }}>▼</span>
       </div>
       {open && (
         <div style={{ position:'absolute', top:'110%', right:0, zIndex:999, width:220,
-          background:'#0d1b2e', border:'1px solid #1e3a5f', borderRadius:6, ...mono }}>
-          <div style={{ padding:'12px 14px', borderBottom:'1px solid #1e3a5f', fontSize:10 }}>
-            <div style={{ color:'#e0e8f0', fontWeight:700, marginBottom:3 }}>{name}</div>
-            <div style={{ color:'#4a7a9b' }}>{user.email}</div>
-            <div style={{ color:'#4a7a9b' }}>Org: {org?.name||'—'}</div>
-            <div style={{ color:'#4a7a9b' }}>Role: {rLabel}</div>
+          background:'var(--panel-alt)', border:'1px solid #1e3a5f', borderRadius:6, ...mono }}>
+          <div style={{ padding:'12px 14px', borderBottom:'1px solid #1e3a5f', fontSize:11 }}>
+            <div style={{ color:'var(--text)', fontWeight:700, marginBottom:3 }}>{name}</div>
+            <div style={{ color:'var(--text-mute)' }}>{user.email}</div>
+            <div style={{ color:'var(--text-mute)' }}>Org: {org?.name||'—'}</div>
+            <div style={{ color:'var(--text-mute)' }}>Role: {rLabel}</div>
           </div>
           <div style={{ padding:8 }}>
             <div onClick={()=>{setOpen(false);signOut();}}

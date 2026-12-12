@@ -51,7 +51,7 @@ const CONTROL_COVERAGE = [
 const SEV = { CRITICAL:{fg:"#FF4444",bg:"rgba(255,68,68,0.12)"}, HIGH:{fg:"#FF8C00",bg:"rgba(255,140,0,0.12)"}, MEDIUM:{fg:"#FFD700",bg:"rgba(255,215,0,0.10)"}, LOW:{fg:"#00CC88",bg:"rgba(0,204,136,0.10)"} };
 const mono = { fontFamily:"'Courier New', monospace" };
 const Badge = ({ label, color, bg }) => (
-  <span style={{ ...mono, background:bg||`${color}14`, color, border:`1px solid ${color}40`, borderRadius:3, padding:"2px 7px", fontSize:10, fontWeight:700, letterSpacing:0.5, whiteSpace:"nowrap" }}>{label}</span>
+  <span style={{ ...mono, background:bg||`${color}14`, color, border:`1px solid ${color}40`, borderRadius:3, padding:"2px 7px", fontSize:11, fontWeight:700, letterSpacing:0.5, whiteSpace:"nowrap" }}>{label}</span>
 );
 const StatusDot = ({ status }) => {
   const c = status==="connected"?"#00CC88":status==="warning"?"#FFD700":"#556677";
@@ -88,7 +88,7 @@ export default function UnifiedDashboard() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>UNIFIED SECURITY OPERATIONS CENTER · cATO DASHBOARD</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>UNIFIED SECURITY OPERATIONS CENTER · cATO DASHBOARD</div>
           </div>
           <div style={{ width:1, height:24, background:C.border, margin:"0 8px" }} />
           {NAV.map(n => (
@@ -120,7 +120,7 @@ export default function UnifiedDashboard() {
                 <div key={s.l} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:"14px 16px" }}>
                   <div style={{ ...mono, fontSize:26, fontWeight:800, color:s.c, lineHeight:1 }}>{s.v}</div>
                   <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, margin:"4px 0 2px", textTransform:"uppercase" }}>{s.l}</div>
-                  <div style={{ fontSize:10, color:C.textMute }}>{s.sub}</div>
+                  <div style={{ fontSize:11, color:C.textMute }}>{s.sub}</div>
                 </div>
               ))}
             </div>
@@ -173,13 +173,13 @@ export default function UnifiedDashboard() {
                       <span style={{ ...mono, fontSize:11, color:C.textMute }}> findings</span>
                       {src.critical > 0 && <span style={{ ...mono, fontSize:11, color:C.red }}> · {src.critical} CRIT</span>}
                     </div>
-                    <span style={{ ...mono, fontSize:10, color:C.textMute }}>{src.last_sync}</span>
+                    <span style={{ ...mono, fontSize:11, color:C.textMute }}>{src.last_sync}</span>
                   </div>
                   <div style={{ marginTop:6, display:"flex", gap:3, flexWrap:"wrap" }}>
                     {src.controls.slice(0,3).map(c => (
-                      <span key={c} style={{ ...mono, fontSize:10, color:src.color, background:`${src.color}14`, borderRadius:2, padding:"1px 5px" }}>{c}</span>
+                      <span key={c} style={{ ...mono, fontSize:11, color:src.color, background:`${src.color}14`, borderRadius:2, padding:"1px 5px" }}>{c}</span>
                     ))}
-                    {src.controls.length > 3 && <span style={{ ...mono, fontSize:10, color:C.textMute }}>+{src.controls.length-3}</span>}
+                    {src.controls.length > 3 && <span style={{ ...mono, fontSize:11, color:C.textMute }}>+{src.controls.length-3}</span>}
                   </div>
                 </div>
               ))}
@@ -194,7 +194,7 @@ export default function UnifiedDashboard() {
               {/* Filters */}
               <div style={{ display:"flex", gap:8, marginBottom:12, flexWrap:"wrap" }}>
                 <select value={filterSource} onChange={e=>setFilterSource(e.target.value)}
-                  style={{ ...mono, background:C.input, border:`1px solid ${C.border}`, color:C.textDim, borderRadius:4, padding:"5px 10px", fontSize:10, cursor:"pointer", outline:"none" }}>
+                  style={{ ...mono, background:C.input, border:`1px solid ${C.border}`, color:C.textDim, borderRadius:4, padding:"5px 10px", fontSize:11, cursor:"pointer", outline:"none" }}>
                   <option value="ALL">All Sources</option>
                   {Object.entries(SOURCES).map(([k,s]) => <option key={k} value={k}>{s.label}</option>)}
                 </select>
@@ -208,7 +208,7 @@ export default function UnifiedDashboard() {
               <div style={{ overflowY:"auto", flex:1 }}>
                 <div style={{ display:"grid", gridTemplateColumns:"26px 80px 1fr 120px 80px 80px 70px", padding:"6px 10px", borderBottom:`1px solid ${C.border}` }}>
                   {["","CONTROL","FINDING","ASSET","SOURCE","SEVERITY","TIME"].map(h => (
-                    <div key={h} style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
+                    <div key={h} style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
                   ))}
                 </div>
                 {visibleFindings.map((f,i) => {
@@ -237,7 +237,7 @@ export default function UnifiedDashboard() {
             {/* Detail panel */}
             {selectedFinding && (
               <div style={{ width:340, background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, overflowY:"auto", padding:16 }}>
-                <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1, marginBottom:12 }}>FINDING DETAIL</div>
+                <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>FINDING DETAIL</div>
                 <div style={{ fontSize:14 }}>{SOURCES[selectedFinding.source]?.icon}</div>
                 <div style={{ fontSize:13, color:C.white, fontWeight:600, margin:"8px 0 6px", lineHeight:1.4 }}>{selectedFinding.title}</div>
                 <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:12 }}>
@@ -251,12 +251,12 @@ export default function UnifiedDashboard() {
                   ["Detected",selectedFinding.time],
                 ].map(([k,v]) => (
                   <div key={k} style={{ marginBottom:8 }}>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1 }}>{k}</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1 }}>{k}</div>
                     <div style={{ fontSize:11, color:C.textDim }}>{v}</div>
                   </div>
                 ))}
                 <div style={{ borderTop:`1px solid ${C.border}`, paddingTop:10, marginTop:10 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1, marginBottom:8 }}>NIST MAPPING</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:8 }}>NIST MAPPING</div>
                   <div style={{ ...mono, fontSize:11, color:C.teal, marginBottom:6 }}>{selectedFinding.control}</div>
                   <button style={{ width:"100%", padding:"9px 0", background:C.teal, border:"none", color:C.headerBg, borderRadius:5, cursor:"pointer", ...mono, fontSize:11, fontWeight:700, marginBottom:8 }}>
                     + CREATE POAM ENTRY
@@ -287,9 +287,9 @@ export default function UnifiedDashboard() {
                   <Badge label={src.status.toUpperCase()} color={src.status==="connected"?C.green:src.status==="warning"?C.gold:C.textMute} />
                   <div style={{ textAlign:"right" }}>
                     <div style={{ ...mono, fontSize:18, fontWeight:800, color:src.critical>0?C.red:C.text }}>{src.findings}</div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute }}>FINDINGS</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>FINDINGS</div>
                   </div>
-                  <button style={{ ...mono, background:"rgba(26,122,255,0.08)", border:`1px solid rgba(26,122,255,0.2)`, color:C.blue, borderRadius:4, padding:"6px 14px", cursor:"pointer", fontSize:10, whiteSpace:"nowrap" }}>
+                  <button style={{ ...mono, background:"rgba(26,122,255,0.08)", border:`1px solid rgba(26,122,255,0.2)`, color:C.blue, borderRadius:4, padding:"6px 14px", cursor:"pointer", fontSize:11, whiteSpace:"nowrap" }}>
                     {src.status==="pending" ? "▶ CONFIGURE" : "⚙ SETTINGS"}
                   </button>
                 </div>
@@ -310,7 +310,7 @@ export default function UnifiedDashboard() {
                   <div style={{ ...mono, fontWeight:700, fontSize:14, color:C.teal, minWidth:32 }}>{cf.family}</div>
                   <div style={{ flex:1 }}>
                     <div style={{ fontSize:12, color:C.white, marginBottom:4 }}>{cf.name}</div>
-                    <div style={{ height:6, background:C.input, borderRadius:3, overflow:"hidden" }}>
+                    <div style={{ height:6, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, overflow:"hidden" }}>
                       <div style={{ width:`${cf.score}%`, height:"100%", background:cf.score>=80?C.green:cf.score>=60?C.teal:cf.score>=40?C.orange:C.red, borderRadius:3, transition:"width 0.8s ease" }} />
                     </div>
                   </div>
@@ -320,12 +320,12 @@ export default function UnifiedDashboard() {
                   {cf.covered.map(src => (
                     <div key={src} style={{ display:"flex", alignItems:"center", gap:5, background:`${SOURCES[src]?.color}14`, border:`1px solid ${SOURCES[src]?.color}30`, borderRadius:4, padding:"3px 8px" }}>
                       <span style={{ fontSize:12 }}>{SOURCES[src]?.icon}</span>
-                      <span style={{ fontSize:10, color:SOURCES[src]?.color }}>{SOURCES[src]?.label.split("/")[0].trim()}</span>
+                      <span style={{ fontSize:11, color:SOURCES[src]?.color }}>{SOURCES[src]?.label.split("/")[0].trim()}</span>
                     </div>
                   ))}
                   {!cf.covered.some(s => s === "NETWORK_SCAN") && (
                     <div style={{ display:"flex", alignItems:"center", gap:5, background:"rgba(96,125,139,0.1)", border:"1px dashed #556677", borderRadius:4, padding:"3px 8px" }}>
-                      <span style={{ fontSize:10, color:C.textMute }}>+ Add network scanner for better coverage</span>
+                      <span style={{ fontSize:11, color:C.textMute }}>+ Add network scanner for better coverage</span>
                     </div>
                   )}
                 </div>

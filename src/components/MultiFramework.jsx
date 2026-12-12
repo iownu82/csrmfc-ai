@@ -125,16 +125,18 @@ const mono = { fontFamily:"'Courier New', monospace" };
 const StatusBadge = ({ status }) => {
   const cfg = { Implemented:{c:"#00CC88",b:"rgba(0,204,136,0.10)"}, "Not Implemented":{c:"#FF4444",b:"rgba(255,68,68,0.10)"}, Partial:{c:"#FFD700",b:"rgba(255,215,0,0.09)"}, Planned:{c:"#FF8C00",b:"rgba(255,140,0,0.10)"} };
   const s = cfg[status] || {c:"#556677",b:"rgba(85,102,119,0.10)"};
-  return <span style={{ ...mono, background:s.b, color:s.c, border:`1px solid ${s.c}40`, borderRadius:3, padding:"2px 7px", fontSize:10, fontWeight:700, whiteSpace:"nowrap" }}>{status}</span>;
+  return <span style={{ ...mono, background:s.b, color:s.c, border:`1px solid ${s.c}40`, borderRadius:3, padding:"2px 7px", fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>{status}</span>;
 };
 
 const GaugeArc = ({ score, color, size=90 }) => {
+  const theme = useContext(ThemeContext);
+  const trackColor = THEMES[theme]?.gaugeTrack || "#64748B"; // theme-aware ring track
   const r = size/2 - 8;
   const circ = 2*Math.PI*r;
   return (
     <div style={{ position:"relative", width:size, height:size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#0E2030" strokeWidth="7" />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={trackColor} strokeWidth="7" />
         <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="7"
           strokeDasharray={circ} strokeDashoffset={circ - (score/100)*circ}
           strokeLinecap="round" transform={`rotate(-90 ${size/2} ${size/2})`}
@@ -176,7 +178,7 @@ export default function MultiFramework() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>RR</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>Multi-Framework</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>ASSESS ONCE · COMPLY WITH ALL</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>ASSESS ONCE · COMPLY WITH ALL</div>
           </div>
           <div style={{ width:1, height:24, background:C.border, margin:"0 8px" }} />
           {NAV.map(n => (
@@ -223,12 +225,12 @@ export default function MultiFramework() {
                   <div key={key} style={{ background:C.panel, border:`2px solid ${isActive?`${fw.color}40`:C.border}`, borderRadius:10, padding:"14px 12px", textAlign:"center", opacity:isActive?1:0.35 }}>
                     <div style={{ fontSize:20, marginBottom:6 }}></div>
                     <GaugeArc score={data.score} color={fw.color} size={70} />
-                    <div style={{ ...mono, fontSize:10, fontWeight:700, color:fw.color, marginTop:8 }}>{fw.short}</div>
+                    <div style={{ ...mono, fontSize:11, fontWeight:700, color:fw.color, marginTop:8 }}>{fw.short}</div>
                     <div style={{ fontSize:11, color:C.textMute, marginTop:2 }}>
                       {data.compliant ? `${data.compliant}/${data.total}` : "5 Phases"}
                     </div>
                     <div style={{ ...mono, fontSize:11, color:scoreColor, marginTop:2 }}>{data.trend} ↑</div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:4, lineHeight:1.4 }}>{fw.audience}</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:4, lineHeight:1.4 }}>{fw.audience}</div>
                   </div>
                 );
               })}
@@ -246,7 +248,7 @@ export default function MultiFramework() {
                 <ResponsiveContainer width="100%" height={240}>
                   <RadarChart cx="50%" cy="50%" outerRadius="70%" data={RADAR_DATA}>
                     <PolarGrid stroke={C.border} />
-                    <PolarAngleAxis dataKey="subject" tick={{ fill:C.textDim, fontSize:10, fontFamily:"monospace" }} />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill:C.textDim, fontSize:11, fontFamily:"monospace" }} />
                     <Radar name="800-53" dataKey="A" stroke={C.teal} fill={C.teal} fillOpacity={0.15} strokeWidth={2} />
                     <Radar name="800-171" dataKey="B" stroke={C.blue} fill={C.blue} fillOpacity={0.10} strokeWidth={2} />
                     <Tooltip contentStyle={{ background:C.input, border:`1px solid ${C.border}`, borderRadius:6, fontSize:11 }} />
@@ -259,11 +261,11 @@ export default function MultiFramework() {
                 <div style={{ background:C.panel, border:`1px solid ${sprs>=90?C.green:sprs>=70?C.teal:C.orange}`, borderRadius:8, padding:16, textAlign:"center" }}>
                   <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:10 }}>SPRS SCORE</div>
                   <div style={{ ...mono, fontSize:48, fontWeight:900, color:sprs>=90?C.green:sprs>=70?C.teal:C.orange, lineHeight:1 }}>{sprs}</div>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:4 }}>/ 110 maximum</div>
-                  <div style={{ height:6, background:C.input, borderRadius:3, margin:"12px 0", overflow:"hidden" }}>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:4 }}>/ 110 maximum</div>
+                  <div style={{ height:6, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, margin:"12px 0", overflow:"hidden" }}>
                     <div style={{ width:`${(sprs+203)/313*100}%`, height:"100%", background:C.green, borderRadius:3 }} />
                   </div>
-                  <div style={{ fontSize:10, color:C.textDim, lineHeight:1.6 }}>
+                  <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6 }}>
                     DFARS 252.204-7012 self-assessment score submitted to DoD SPRS portal.
                     Required for all DoD contracts handling CUI.
                   </div>
@@ -273,10 +275,10 @@ export default function MultiFramework() {
                   {[["Level 1 (17 practices)",94,C.green],["Level 2 (110 practices)",78,C.teal],["Level 3 (134 practices)",52,C.orange]].map(([l,s,c]) => (
                     <div key={l} style={{ marginBottom:10 }}>
                       <div style={{ display:"flex", justifyContent:"space-between", marginBottom:3 }}>
-                        <span style={{ fontSize:10, color:C.textDim }}>{l}</span>
-                        <span style={{ ...mono, fontSize:10, fontWeight:700, color:c }}>{s}%</span>
+                        <span style={{ fontSize:11, color:C.textDim }}>{l}</span>
+                        <span style={{ ...mono, fontSize:11, fontWeight:700, color:c }}>{s}%</span>
                       </div>
-                      <div style={{ height:4, background:C.input, borderRadius:2, overflow:"hidden" }}>
+                      <div style={{ height:4, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:2, overflow:"hidden" }}>
                         <div style={{ width:`${s}%`, height:"100%", background:c, borderRadius:2 }} />
                       </div>
                     </div>
@@ -302,7 +304,7 @@ export default function MultiFramework() {
             {/* Table header */}
             <div style={{ display:"grid", gridTemplateColumns:"80px 140px 80px 90px 100px 100px 120px 80px", gap:0, padding:"7px 12px", background:C.rowA, borderBottom:`1px solid ${C.border}`, borderRadius:"6px 6px 0 0" }}>
               {["800-53","CONTROL","STATUS","800-171","CMMC L1","CMMC L2","CSRMC PHASES","DFARS"].map(h => (
-                <div key={h} style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
+                <div key={h} style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
               ))}
             </div>
 
@@ -315,24 +317,24 @@ export default function MultiFramework() {
                     <div style={{ ...mono, fontWeight:700, fontSize:11, color:C.teal }}>{c.n800_53}</div>
                     <div>
                       <div style={{ fontSize:11, color:C.textDim, lineHeight:1.3 }}>{c.title}</div>
-                      {c.is_cmmc_l1 && <div style={{ ...mono, fontSize:10, color:C.green, marginTop:2 }}>★ L1 PRACTICE</div>}
+                      {c.is_cmmc_l1 && <div style={{ ...mono, fontSize:11, color:C.green, marginTop:2 }}>★ L1 PRACTICE</div>}
                     </div>
                     <div><StatusBadge status={c.status} /></div>
                     <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
                       {c.n800_171.map(p => <span key={p} style={{ ...mono, fontSize:11, color:C.blue }}>{p}</span>)}
                     </div>
                     <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
-                      {c.cmmc_l1.map(p => <span key={p} style={{ ...mono, fontSize:10, color:C.green }}>{p}</span>)}
-                      {!c.cmmc_l1.length && <span style={{ ...mono, fontSize:10, color:"#2A3A4A" }}>—</span>}
+                      {c.cmmc_l1.map(p => <span key={p} style={{ ...mono, fontSize:11, color:C.green }}>{p}</span>)}
+                      {!c.cmmc_l1.length && <span style={{ ...mono, fontSize:11, color:"#2A3A4A" }}>—</span>}
                     </div>
                     <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
-                      {c.cmmc_l2.slice(0,2).map(p => <span key={p} style={{ ...mono, fontSize:10, color:C.gold }}>{p}</span>)}
-                      {c.cmmc_l2.length > 2 && <span style={{ ...mono, fontSize:10, color:C.textMute }}>+{c.cmmc_l2.length-2} more</span>}
+                      {c.cmmc_l2.slice(0,2).map(p => <span key={p} style={{ ...mono, fontSize:11, color:C.gold }}>{p}</span>)}
+                      {c.cmmc_l2.length > 2 && <span style={{ ...mono, fontSize:11, color:C.textMute }}>+{c.cmmc_l2.length-2} more</span>}
                     </div>
                     <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
-                      {c.csrmc_phases.map(p => <span key={p} style={{ ...mono, fontSize:10, color:"#AA66FF" }}>{p.split(":")[0]}</span>)}
+                      {c.csrmc_phases.map(p => <span key={p} style={{ ...mono, fontSize:11, color:"#AA66FF" }}>{p.split(":")[0]}</span>)}
                     </div>
-                    <div style={{ ...mono, fontSize:10, color:c.dfars_critical?C.red:c.dfars?C.orange:"#2A3A4A", fontWeight:c.dfars?700:400 }}>
+                    <div style={{ ...mono, fontSize:11, color:c.dfars_critical?C.red:c.dfars?C.orange:"#2A3A4A", fontWeight:c.dfars?700:400 }}>
                       {c.dfars ? (c.dfars_critical ? "⚠ CRITICAL" : "✓ DFARS") : "—"}
                     </div>
                   </div>
@@ -340,15 +342,15 @@ export default function MultiFramework() {
                     <div style={{ padding:"14px 20px", background:"rgba(26,90,140,0.08)", borderBottom:`1px solid ${C.border}` }}>
                       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:14 }}>
                         <div>
-                          <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>CSRMC PHASES COVERED</div>
-                          {c.csrmc_phases.map(p => <div key={p} style={{ ...mono, fontSize:10, color:"#AA66FF", marginBottom:3 }}>▸ {p}</div>)}
+                          <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>CSRMC PHASES COVERED</div>
+                          {c.csrmc_phases.map(p => <div key={p} style={{ ...mono, fontSize:11, color:"#AA66FF", marginBottom:3 }}>▸ {p}</div>)}
                         </div>
                         <div>
-                          <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>CSRMC TENETS</div>
-                          {c.csrmc_tenets.map(t => <div key={t} style={{ fontSize:10, color:C.textDim, marginBottom:3 }}>• {t}</div>)}
+                          <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>CSRMC TENETS</div>
+                          {c.csrmc_tenets.map(t => <div key={t} style={{ fontSize:11, color:C.textDim, marginBottom:3 }}>• {t}</div>)}
                         </div>
                         <div>
-                          <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>FRAMEWORKS SATISFIED BY THIS CONTROL</div>
+                          <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:6 }}>FRAMEWORKS SATISFIED BY THIS CONTROL</div>
                           <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                             <span style={{ ...mono, fontSize:11, color:C.teal, background:"rgba(0,212,170,0.08)", border:"1px solid rgba(0,212,170,0.2)", borderRadius:3, padding:"2px 7px" }}>NIST 800-53</span>
                             {c.n800_171.length > 0 && <span style={{ ...mono, fontSize:11, color:C.blue, background:"rgba(26,122,255,0.08)", border:"1px solid rgba(26,122,255,0.2)", borderRadius:3, padding:"2px 7px" }}>NIST 800-171</span>}
@@ -356,7 +358,7 @@ export default function MultiFramework() {
                             {c.cmmc_l2.length > 0 && <span style={{ ...mono, fontSize:11, color:C.gold, background:"rgba(255,215,0,0.08)", border:"1px solid rgba(255,215,0,0.2)", borderRadius:3, padding:"2px 7px" }}>CMMC L2</span>}
                             {c.dfars && <span style={{ ...mono, fontSize:11, color:C.orange, background:"rgba(255,140,0,0.08)", border:"1px solid rgba(255,140,0,0.2)", borderRadius:3, padding:"2px 7px" }}>DFARS 7012</span>}
                           </div>
-                          {c.dfars_note && <div style={{ fontSize:10, color:C.red, marginTop:8 }}>⚠ {c.dfars_note}</div>}
+                          {c.dfars_note && <div style={{ fontSize:11, color:C.red, marginTop:8 }}>⚠ {c.dfars_note}</div>}
                         </div>
                       </div>
                     </div>
@@ -379,7 +381,7 @@ export default function MultiFramework() {
                 <div key={p.id} style={{ background:C.panel, border:`1px solid ${p.color}40`, borderRadius:8, padding:16, textAlign:"center" }}>
                   <div style={{ fontSize:24, marginBottom:8 }}>{p.icon}</div>
                   <GaugeArc score={p.score} color={p.color} size={80} />
-                  <div style={{ ...mono, fontSize:10, fontWeight:700, color:p.color, marginTop:8 }}>{p.label}</div>
+                  <div style={{ ...mono, fontSize:11, fontWeight:700, color:p.color, marginTop:8 }}>{p.label}</div>
                   <div style={{ fontSize:11, color:C.textMute, marginTop:4 }}>
                     {p.score >= 80 ? "✓ Strong" : p.score >= 65 ? "⚠ Gaps" : "✗ Critical Gaps"}
                   </div>
@@ -400,9 +402,9 @@ export default function MultiFramework() {
                     <span style={{ ...mono, fontSize:12, fontWeight:800, color:p.score>=80?C.green:p.score>=65?C.teal:C.orange }}>{p.score}%</span>
                   </div>
                   <div style={{ marginBottom:10 }}>
-                    {p.tenets.map(t => <div key={t} style={{ fontSize:10, color:C.textDim, marginBottom:3 }}>• {t}</div>)}
+                    {p.tenets.map(t => <div key={t} style={{ fontSize:11, color:C.textDim, marginBottom:3 }}>• {t}</div>)}
                   </div>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, marginBottom:6 }}>KEY CONTROLS</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:6 }}>KEY CONTROLS</div>
                   <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
                     {p.controls.map(c => <span key={c} style={{ ...mono, fontSize:11, color:C.teal, background:"rgba(0,212,170,0.08)", border:"1px solid rgba(0,212,170,0.2)", borderRadius:3, padding:"2px 6px" }}>{c}</span>)}
                   </div>
@@ -436,7 +438,7 @@ export default function MultiFramework() {
                   <div key={num} style={{ marginBottom:8, paddingBottom:8, borderBottom:`1px solid ${C.border}` }}>
                     <div style={{ display:"flex", gap:8 }}>
                       <span style={{ ...mono, fontSize:11, color:C.orange, minWidth:90 }}>{num}</span>
-                      <span style={{ fontSize:10, color:C.textDim }}>{desc}</span>
+                      <span style={{ fontSize:11, color:C.textDim }}>{desc}</span>
                     </div>
                     <div style={{ ...mono, fontSize:11, color:note.includes("CRITICAL")?C.red:C.green, marginTop:3, marginLeft:98 }}>{note}</div>
                   </div>
@@ -456,10 +458,10 @@ export default function MultiFramework() {
                       <span style={{ ...mono, fontWeight:700, fontSize:12, color:l.color }}>{l.level}</span>
                       <span style={{ ...mono, fontSize:14, fontWeight:800, color:l.color }}>{l.score}%</span>
                     </div>
-                    <div style={{ height:5, background:C.input, borderRadius:3, marginBottom:6, overflow:"hidden" }}>
+                    <div style={{ height:5, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, marginBottom:6, overflow:"hidden" }}>
                       <div style={{ width:`${l.score}%`, height:"100%", background:l.color, borderRadius:3 }} />
                     </div>
-                    <div style={{ fontSize:10, color:C.textDim, marginBottom:3 }}>{l.note}</div>
+                    <div style={{ fontSize:11, color:C.textDim, marginBottom:3 }}>{l.note}</div>
                     <div style={{ ...mono, fontSize:11, color:C.textMute }}>{l.req}</div>
                   </div>
                 ))}

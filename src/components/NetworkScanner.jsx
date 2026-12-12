@@ -209,7 +209,7 @@ export default function NetworkScanner() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.bg }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Network Device Scanner</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>NMAP PORT SCAN · SSH CONFIG COLLECTION · STIG COMPLIANCE · AUTO-POAM GENERATION</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>NMAP PORT SCAN · SSH CONFIG COLLECTION · STIG COMPLIANCE · AUTO-POAM GENERATION</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:8, alignItems:"center" }}>
@@ -229,9 +229,9 @@ export default function NetworkScanner() {
       <div style={{ display:"flex", borderBottom:`1px solid ${C.border}`, background:C.panel2||C.panel, padding:"0 20px" }}>
         {[["targets","🎯 Targets"],["scan","📡 Scan Console"],["results","📊 Results"],["findings","🔍 Findings"]].map(([id,label]) => (
           <button key={id} onClick={()=>setActiveTab(id)}
-            style={{ background:"none", border:"none", borderBottom:`2px solid ${activeTab===id?C.teal:"transparent"}`, color:activeTab===id?C.teal:C.textMute, padding:"10px 16px", cursor:"pointer", ...mono, fontSize:10, fontWeight:activeTab===id?700:400 }}>
+            style={{ background:"none", border:"none", borderBottom:`2px solid ${activeTab===id?C.teal:"transparent"}`, color:activeTab===id?C.teal:C.textMute, padding:"10px 16px", cursor:"pointer", ...mono, fontSize:11, fontWeight:activeTab===id?700:400 }}>
             {label}
-            {id==="findings" && allFindings.length > 0 && <span style={{ marginLeft:6, background:C.red, color:C.bg, borderRadius:10, padding:"1px 6px", fontSize:10 }}>{allFindings.length}</span>}
+            {id==="findings" && allFindings.length > 0 && <span style={{ marginLeft:6, background:C.red, color:C.bg, borderRadius:10, padding:"1px 6px", fontSize:11 }}>{allFindings.length}</span>}
           </button>
         ))}
       </div>
@@ -244,19 +244,19 @@ export default function NetworkScanner() {
               <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:12 }}>+ ADD SCAN TARGET</div>
               <div style={{ display:"flex", gap:10, alignItems:"flex-end", flexWrap:"wrap" }}>
                 <div style={{ flex:1, minWidth:120 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, marginBottom:4 }}>IP ADDRESS</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:4 }}>IP ADDRESS</div>
                   <input value={newTarget.ip} onChange={e=>setNewTarget(p=>({...p,ip:e.target.value}))}
                     placeholder="10.1.10.1"
                     style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, ...mono, outline:"none" }} />
                 </div>
                 <div style={{ flex:1, minWidth:120 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, marginBottom:4 }}>HOSTNAME / LABEL</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:4 }}>HOSTNAME / LABEL</div>
                   <input value={newTarget.label} onChange={e=>setNewTarget(p=>({...p,label:e.target.value}))}
                     placeholder="RTR-CORE-01"
                     style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, ...mono, outline:"none" }} />
                 </div>
                 <div style={{ minWidth:160 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, marginBottom:4 }}>DEVICE TYPE</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:4 }}>DEVICE TYPE</div>
                   <select value={newTarget.type} onChange={e=>setNewTarget(p=>({...p,type:e.target.value}))}
                     style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, ...mono, outline:"none", cursor:"pointer" }}>
                     {Object.entries(DEVICE_TYPES).map(([k,v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
@@ -290,8 +290,8 @@ export default function NetworkScanner() {
                         <div style={{ width:16, height:16, borderRadius:"50%", background:C.white, position:"absolute", top:2, left:t.enabled?18:2, transition:"left 0.2s" }} />
                       </div>
                     </div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute }}>STIG: {dt.stig}</div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:3 }}>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>STIG: {dt.stig}</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:3 }}>
                       Approved ports: {(APPROVED_PORTS[t.type]||[]).join(", ")}
                     </div>
                   </div>
@@ -313,12 +313,12 @@ export default function NetworkScanner() {
             {(scanning || progress > 0) && (
               <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14 }}>
                 <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.teal, fontWeight:700 }}>
+                  <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700 }}>
                     {scanning ? `SCANNING: ${currentDevice?.label} (${currentDevice?.ip})` : "SCAN COMPLETE"}
                   </div>
                   <div style={{ ...mono, fontSize:11, fontWeight:800, color:scanning?C.teal:C.green }}>{progress}%</div>
                 </div>
-                <div style={{ height:6, background:C.panel2||C.border, borderRadius:3, overflow:"hidden" }}>
+                <div style={{ height:6, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, overflow:"hidden" }}>
                   <div style={{ width:`${progress}%`, height:"100%", background:`linear-gradient(90deg,${C.teal},${C.blue})`, borderRadius:3, transition:"width 0.4s ease" }} />
                 </div>
               </div>
@@ -371,9 +371,9 @@ export default function NetworkScanner() {
                       </div>
                     </div>
                     <div style={{ display:"flex", gap:6 }}>
-                      {catI > 0 && <span style={{ ...mono, fontSize:10, color:C.red, background:`${C.red}14`, border:`1px solid ${C.red}30`, borderRadius:3, padding:"1px 5px" }}>CAT I: {catI}</span>}
-                      <span style={{ ...mono, fontSize:10, color:C.orange, background:`${C.orange}14`, border:`1px solid ${C.orange}30`, borderRadius:3, padding:"1px 5px" }}>{d.failedChecks} FAILED</span>
-                      <span style={{ ...mono, fontSize:10, color:C.green, background:`${C.green}14`, border:`1px solid ${C.green}30`, borderRadius:3, padding:"1px 5px" }}>{d.stigPassed.length} PASSED</span>
+                      {catI > 0 && <span style={{ ...mono, fontSize:11, color:C.red, background:`${C.red}14`, border:`1px solid ${C.red}30`, borderRadius:3, padding:"1px 5px" }}>CAT I: {catI}</span>}
+                      <span style={{ ...mono, fontSize:11, color:C.orange, background:`${C.orange}14`, border:`1px solid ${C.orange}30`, borderRadius:3, padding:"1px 5px" }}>{d.failedChecks} FAILED</span>
+                      <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}14`, border:`1px solid ${C.green}30`, borderRadius:3, padding:"1px 5px" }}>{d.stigPassed.length} PASSED</span>
                     </div>
                   </div>
                 );
@@ -398,7 +398,7 @@ export default function NetworkScanner() {
                       return (
                         <div key={port} style={{ padding:"5px 12px", borderRadius:5, background:approved?`${C.green}0F`:`${C.red}0F`, border:`1px solid ${approved?C.green:C.red}40` }}>
                           <span style={{ ...mono, fontSize:11, fontWeight:700, color:approved?C.green:C.red }}>{port}</span>
-                          <span style={{ ...mono, fontSize:10, color:C.textMute, marginLeft:6 }}>{approved?"✓ APPROVED":"✗ UNAUTHORIZED"}</span>
+                          <span style={{ ...mono, fontSize:11, color:C.textMute, marginLeft:6 }}>{approved?"✓ APPROVED":"✗ UNAUTHORIZED"}</span>
                         </div>
                       );
                     })}
@@ -408,7 +408,7 @@ export default function NetworkScanner() {
                 {[...selected.portFindings,...selected.stigFindings].map((f,i) => (
                   <div key={i} style={{ background:C.panel, border:`1px solid ${catColor[f.cat]||C.border}30`, borderRadius:8, padding:14, marginBottom:8 }}>
                     <div style={{ display:"flex", gap:8, alignItems:"flex-start", marginBottom:6 }}>
-                      <span style={{ ...mono, fontSize:10, fontWeight:700, color:catColor[f.cat]||C.orange, flexShrink:0 }}>CAT {f.cat}</span>
+                      <span style={{ ...mono, fontSize:11, fontWeight:700, color:catColor[f.cat]||C.orange, flexShrink:0 }}>CAT {f.cat}</span>
                       <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.id}</span>
                       <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control}</span>
                     </div>
@@ -424,7 +424,7 @@ export default function NetworkScanner() {
                   <div key={i} style={{ display:"flex", gap:10, padding:"7px 12px", background:C.panel, border:`1px solid ${C.green}20`, borderRadius:6, marginBottom:5 }}>
                     <span style={{ color:C.green }}>✓</span>
                     <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.id}</span>
-                    <span style={{ fontSize:10, color:C.textDim }}>{f.title}</span>
+                    <span style={{ fontSize:11, color:C.textDim }}>{f.title}</span>
                   </div>
                 ))}
               </div>
@@ -452,8 +452,8 @@ export default function NetworkScanner() {
                   ].map(k => (
                     <div key={k.l} style={{ background:C.panel, border:`1px solid ${k.c}30`, borderRadius:8, padding:"12px 14px" }}>
                       <div style={{ ...mono, fontSize:24, fontWeight:900, color:k.c, lineHeight:1 }}>{k.v}</div>
-                      <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1, margin:"4px 0 2px", textTransform:"uppercase" }}>{k.l}</div>
-                      <div style={{ fontSize:10, color:C.textMute }}>{k.sub}</div>
+                      <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, margin:"4px 0 2px", textTransform:"uppercase" }}>{k.l}</div>
+                      <div style={{ fontSize:11, color:C.textMute }}>{k.sub}</div>
                     </div>
                   ))}
                 </div>
@@ -464,10 +464,10 @@ export default function NetworkScanner() {
                     <div key={i} style={{ background:C.panel, border:`1px solid ${catColor[f.cat]||C.border}30`, borderRadius:8, padding:14, marginBottom:10 }}>
                       <div style={{ display:"flex", gap:10, alignItems:"flex-start", justifyContent:"space-between", marginBottom:8 }}>
                         <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}>
-                          <span style={{ ...mono, fontSize:10, fontWeight:700, color:catColor[f.cat] }}>CAT {f.cat}</span>
+                          <span style={{ ...mono, fontSize:11, fontWeight:700, color:catColor[f.cat] }}>CAT {f.cat}</span>
                           <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.id}</span>
                           <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control}</span>
-                          <span style={{ fontSize:10, color:dt?.color }}>{dt?.icon} {f.device.label} ({f.device.ip})</span>
+                          <span style={{ fontSize:11, color:dt?.color }}>{dt?.icon} {f.device.label} ({f.device.ip})</span>
                         </div>
                         <button style={{ ...mono, fontSize:11, background:`${C.orange}0F`, border:`1px solid ${C.orange}30`, color:C.orange, borderRadius:4, padding:"3px 10px", cursor:"pointer", whiteSpace:"nowrap" }}>
                           + POAM

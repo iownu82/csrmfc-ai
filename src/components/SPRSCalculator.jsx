@@ -298,19 +298,19 @@ export default function SPRSCalculator() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.bg }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — SPRS Score Calculator</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>NIST SP 800-171 Rev 2 · 110 PRACTICES · DoD ASSESSMENT METHODOLOGY v1.2.1</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>NIST SP 800-171 Rev 2 · 110 PRACTICES · DoD ASSESSMENT METHODOLOGY v1.2.1</div>
           </div>
         </div>
         {/* Live score display */}
         <div style={{ display:"flex", alignItems:"center", gap:16 }}>
           <div style={{ textAlign:"right" }}>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>SPRS SCORE</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>SPRS SCORE</div>
             <div style={{ ...mono, fontSize:36, fontWeight:900, color:sc, lineHeight:1 }}>{score.total}</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute }}>of {MAX_SCORE} max</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute }}>of {MAX_SCORE} max</div>
           </div>
           <div style={{ width:64, height:64, borderRadius:"50%", background:C.panel2||C.panel, border:`3px solid ${sc}`, display:"flex", alignItems:"center", justifyContent:"center", flexDirection:"column" }}>
             <div style={{ ...mono, fontSize:14, fontWeight:900, color:sc }}>{score.pct}%</div>
-            <div style={{ ...mono, fontSize:9, color:C.textMute }}>MET</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute }}>MET</div>
           </div>
         </div>
       </div>
@@ -336,7 +336,7 @@ export default function SPRSCalculator() {
           {/* Family sidebar */}
           <div style={{ borderRight:`1px solid ${C.border}`, overflowY:"auto", background:C.panel }}>
             <div style={{ padding:"10px 12px", borderBottom:`1px solid ${C.border}` }}>
-              <div style={{ ...mono, fontSize:10, color:C.textMute, fontWeight:600 }}>14 FAMILIES</div>
+              <div style={{ ...mono, fontSize:11, color:C.textMute, fontWeight:600 }}>14 FAMILIES</div>
             </div>
             {FAMILIES.map(fam => {
               const fs = familyScores[fam];
@@ -347,12 +347,12 @@ export default function SPRSCalculator() {
                   style={{ padding:"10px 12px", borderBottom:`1px solid ${C.border}`, cursor:"pointer", background:isActive?`${C.teal}0A`:"transparent", borderLeft:isActive?`3px solid ${C.teal}`:"3px solid transparent" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:3 }}>
                     <span style={{ ...mono, fontWeight:700, fontSize:12, color:isActive?C.teal:C.textDim }}>{fam}</span>
-                    {hasIssues && <span style={{ ...mono, fontSize:10, color:C.orange, fontWeight:700 }}>-{fs.deduct}</span>}
+                    {hasIssues && <span style={{ ...mono, fontSize:11, color:C.orange, fontWeight:700 }}>-{fs.deduct}</span>}
                   </div>
-                  <div style={{ fontSize:10, color:C.textMute, lineHeight:1.3 }}>{FAMILY_NAMES[fam]}</div>
+                  <div style={{ fontSize:11, color:C.textMute, lineHeight:1.3 }}>{FAMILY_NAMES[fam]}</div>
                   <div style={{ display:"flex", gap:4, marginTop:4 }}>
                     <div style={{ flex:fs.met, height:3, background:C.green, borderRadius:1 }} />
-                    <div style={{ flex:fs.total-fs.met-fs.deduct>0?fs.total-fs.met-fs.deduct:0, height:3, background:C.border, borderRadius:1 }} />
+                    <div style={{ flex:fs.total-fs.met-fs.deduct>0?fs.total-fs.met-fs.deduct:0, height:3, background:C.gaugeTrack, borderRadius:1 }} />
                   </div>
                 </div>
               );
@@ -363,7 +363,7 @@ export default function SPRSCalculator() {
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
               <div>
                 <div style={{ fontSize:14, fontWeight:700, color:C.white }}>{FAMILY_NAMES[activeFamily]}</div>
-                <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:2 }}>
+                <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:2 }}>
                   {NIST_171_PRACTICES.filter(p=>p.family===activeFamily).length} practices ·
                   Family deduction: <span style={{ color:familyScores[activeFamily]?.deduct>0?C.orange:C.green, fontWeight:700 }}>
                     {familyScores[activeFamily]?.deduct>0?`-${familyScores[activeFamily].deduct}`:"+0"}
@@ -372,15 +372,15 @@ export default function SPRSCalculator() {
               </div>
               <div style={{ display:"flex", gap:6 }}>
                 <button onClick={()=>setAllInFamily("met")}
-                  style={{ ...mono, fontSize:10, background:`${C.green}14`, border:`1px solid ${C.green}30`, color:C.green, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
+                  style={{ ...mono, fontSize:11, background:`${C.green}14`, border:`1px solid ${C.green}30`, color:C.green, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
                   ✓ All Met
                 </button>
                 <button onClick={()=>setAllInFamily("not_met")}
-                  style={{ ...mono, fontSize:10, background:`${C.red}14`, border:`1px solid ${C.red}30`, color:C.red, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
+                  style={{ ...mono, fontSize:11, background:`${C.red}14`, border:`1px solid ${C.red}30`, color:C.red, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
                   ✗ All Not Met
                 </button>
                 <button onClick={()=>setAllInFamily("not_assessed")}
-                  style={{ ...mono, fontSize:10, background:C.panel, border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
+                  style={{ ...mono, fontSize:11, background:C.panel, border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"4px 10px", cursor:"pointer" }}>
                   ? Reset
                 </button>
               </div>
@@ -394,15 +394,15 @@ export default function SPRSCalculator() {
                     <div style={{ flex:1 }}>
                       <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:5, flexWrap:"wrap" }}>
                         <span style={{ ...mono, fontWeight:700, fontSize:12, color:C.blue }}>{p.id}</span>
-                        <span style={{ ...mono, fontSize:10, color:sOpt.color, background:`${sOpt.color}14`, border:`1px solid ${sOpt.color}30`, borderRadius:3, padding:"2px 7px" }}>
+                        <span style={{ ...mono, fontSize:11, color:sOpt.color, background:`${sOpt.color}14`, border:`1px solid ${sOpt.color}30`, borderRadius:3, padding:"2px 7px" }}>
                           {sOpt.icon} {sOpt.label}
                         </span>
                         {p.pts > 1 && (
-                          <span style={{ ...mono, fontSize:10, color:C.gold, background:`${C.gold}14`, border:`1px solid ${C.gold}30`, borderRadius:3, padding:"2px 7px" }}>
+                          <span style={{ ...mono, fontSize:11, color:C.gold, background:`${C.gold}14`, border:`1px solid ${C.gold}30`, borderRadius:3, padding:"2px 7px" }}>
                             ⚡ {p.pts} pts
                           </span>
                         )}
-                        <span style={{ ...mono, fontSize:10, color:p.cmmc==="L1"?C.teal:C.textMute, background:p.cmmc==="L1"?`${C.teal}0A`:"transparent", border:`1px solid ${p.cmmc==="L1"?C.teal:C.border}`, borderRadius:3, padding:"2px 7px" }}>
+                        <span style={{ ...mono, fontSize:11, color:p.cmmc==="L1"?C.teal:C.textMute, background:p.cmmc==="L1"?`${C.teal}0A`:"transparent", border:`1px solid ${p.cmmc==="L1"?C.teal:C.border}`, borderRadius:3, padding:"2px 7px" }}>
                           CMMC {p.cmmc}
                         </span>
                       </div>
@@ -412,7 +412,7 @@ export default function SPRSCalculator() {
                     <div style={{ display:"flex", flexDirection:"column", gap:4, flexShrink:0 }}>
                       {STATUS_OPTS.map(s => (
                         <button key={s.id} onClick={()=>setStatus(p.id, s.id)}
-                          style={{ ...mono, fontSize:10, fontWeight:status===s.id?700:400, background:status===s.id?`${s.color}20`:"transparent", border:`1px solid ${status===s.id?s.color:C.border}`, color:status===s.id?s.color:C.textMute, borderRadius:4, padding:"3px 10px", cursor:"pointer", textAlign:"left", whiteSpace:"nowrap" }}>
+                          style={{ ...mono, fontSize:11, fontWeight:status===s.id?700:400, background:status===s.id?`${s.color}20`:"transparent", border:`1px solid ${status===s.id?s.color:C.border}`, color:status===s.id?s.color:C.textMute, borderRadius:4, padding:"3px 10px", cursor:"pointer", textAlign:"left", whiteSpace:"nowrap" }}>
                           {s.icon} {s.label}
                         </button>
                       ))}
@@ -434,7 +434,7 @@ export default function SPRSCalculator() {
               <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:12 }}>YOUR SPRS SCORE</div>
               <div style={{ ...mono, fontSize:72, fontWeight:900, color:sc, lineHeight:1 }}>{score.total}</div>
               <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:6 }}>out of {MAX_SCORE} maximum</div>
-              <div style={{ width:"100%", height:8, background:C.panel2||C.border, borderRadius:4, margin:"14px 0 8px", overflow:"hidden" }}>
+              <div style={{ width:"100%", height:8, background:C.gaugeTrack, borderRadius:4, margin:"14px 0 8px", overflow:"hidden" }}>
                 <div style={{ width:`${Math.max(0,(score.total/MAX_SCORE)*100)}%`, height:"100%", background:`linear-gradient(90deg,${sc},${C.teal})`, borderRadius:4, transition:"width 0.5s" }} />
               </div>
               <div style={{ fontSize:11, color:C.textDim, textAlign:"center", lineHeight:1.7 }}>
@@ -459,7 +459,7 @@ export default function SPRSCalculator() {
                     <span style={{ fontSize:11, color:k.c, fontWeight:600 }}>{k.l}</span>
                     <span style={{ ...mono, fontSize:11, fontWeight:700, color:k.c }}>{k.v} <span style={{ color:C.textMute, fontWeight:400 }}>({k.pct}%)</span></span>
                   </div>
-                  <div style={{ height:5, background:C.panel2||C.border, borderRadius:3, overflow:"hidden" }}>
+                  <div style={{ height:5, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, overflow:"hidden" }}>
                     <div style={{ width:`${k.pct}%`, height:"100%", background:k.c, borderRadius:3 }} />
                   </div>
                 </div>
@@ -484,16 +484,16 @@ export default function SPRSCalculator() {
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
                     <div>
                       <div style={{ ...mono, fontWeight:700, fontSize:12, color:hasIssue?C.orange:C.green }}>{fam}</div>
-                      <div style={{ fontSize:10, color:C.textMute, marginTop:1 }}>{FAMILY_NAMES[fam]}</div>
+                      <div style={{ fontSize:11, color:C.textMute, marginTop:1 }}>{FAMILY_NAMES[fam]}</div>
                     </div>
                     <div style={{ ...mono, fontSize:14, fontWeight:900, color:hasIssue?C.orange:C.green }}>
                       {hasIssue ? `-${fs.deduct}` : "✓"}
                     </div>
                   </div>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute }}>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute }}>
                     {fs.met}/{practices} met
                   </div>
-                  <div style={{ height:4, background:C.panel2||C.border, borderRadius:2, marginTop:6, overflow:"hidden" }}>
+                  <div style={{ height:4, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:2, marginTop:6, overflow:"hidden" }}>
                     <div style={{ width:`${(fs.met/practices)*100}%`, height:"100%", background:hasIssue?C.orange:C.green, borderRadius:2 }} />
                   </div>
                 </div>
@@ -515,7 +515,7 @@ export default function SPRSCalculator() {
                 { label:"ASSESSMENT DATE", val:assessDate, set:setAssessDate, type:"date" },
               ].map(f => (
                 <div key={f.label}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, fontWeight:600, marginBottom:5 }}>{f.label}</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, fontWeight:600, marginBottom:5 }}>{f.label}</div>
                   <input type={f.type||"text"} value={f.val} onChange={e=>f.set(e.target.value)}
                     style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, ...mono, outline:"none" }} />
                 </div>
@@ -532,14 +532,14 @@ export default function SPRSCalculator() {
                 { label:"Practices Assessed", value:`${score.assessed}/110`, color:C.teal, desc:"out of 110 total practices" },
               ].map(k => (
                 <div key={k.label} style={{ background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14 }}>
-                  <div style={{ ...mono, fontSize:10, color:C.textMute, fontWeight:600, marginBottom:4 }}>{k.label}</div>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, fontWeight:600, marginBottom:4 }}>{k.label}</div>
                   <div style={{ ...mono, fontSize:22, fontWeight:900, color:k.color, lineHeight:1.2 }}>{k.value}</div>
-                  <div style={{ fontSize:10, color:C.textMute, marginTop:3 }}>{k.desc}</div>
+                  <div style={{ fontSize:11, color:C.textMute, marginTop:3 }}>{k.desc}</div>
                 </div>
               ))}
             </div>
             {/* Formatted submission text */}
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>SPRS ENTRY FIELDS (copy-paste to SPRS portal)</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>SPRS ENTRY FIELDS (copy-paste to SPRS portal)</div>
             <div style={{ background:C.bg, border:`1px solid #0D2030`, borderRadius:8, padding:16, fontFamily:"'Courier New',monospace", fontSize:11, color:"#7AB8D8", lineHeight:2 }}>
               <div><span style={{ color:"#3A5570" }}>Assessment Type:</span>         <span style={{ color:"#C8D8E8" }}>NIST SP 800-171 DoD Assessment</span></div>
               <div><span style={{ color:"#3A5570" }}>Organization:</span>            <span style={{ color:"#C8D8E8" }}>{orgName}</span></div>
@@ -602,8 +602,8 @@ export default function SPRSCalculator() {
             <div key={p.id} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:13, marginBottom:8 }}>
               <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:5, flexWrap:"wrap" }}>
                 <span style={{ fontFamily:"monospace", fontWeight:700, fontSize:12, color:C.gold }}>{p.id}</span>
-                <span style={{ fontFamily:"monospace", fontSize:10, color:C.purple, background:`${C.purple}14`, border:`1px solid ${C.purple}30`, borderRadius:3, padding:"2px 7px" }}>800-172 §{p.nist172}</span>
-                <span style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:3, padding:"2px 7px" }}>{p.family} Domain</span>
+                <span style={{ fontFamily:"monospace", fontSize:11, color:C.purple, background:`${C.purple}14`, border:`1px solid ${C.purple}30`, borderRadius:3, padding:"2px 7px" }}>800-172 §{p.nist172}</span>
+                <span style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:3, padding:"2px 7px" }}>{p.family} Domain</span>
               </div>
               <div style={{ fontSize:12, color:C.text, lineHeight:1.6 }}>{p.title}</div>
             </div>
@@ -633,8 +633,8 @@ export default function SPRSCalculator() {
             ].map(k => (
               <div key={k.l} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14 }}>
                 <div style={{ fontFamily:"monospace", fontSize:24, fontWeight:900, color:k.c, lineHeight:1 }}>{k.v}</div>
-                <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, margin:"4px 0 2px", textTransform:"uppercase", letterSpacing:0.8 }}>{k.l}</div>
-                <div style={{ fontSize:10, color:C.textMute }}>{k.sub}</div>
+                <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, margin:"4px 0 2px", textTransform:"uppercase", letterSpacing:0.8 }}>{k.l}</div>
+                <div style={{ fontSize:11, color:C.textMute }}>{k.sub}</div>
               </div>
             ))}
           </div>
@@ -645,7 +645,7 @@ export default function SPRSCalculator() {
             const col = colors[c.type] || C.textMute;
             return (
               <div key={i} style={{ background:C.panel, border:`1px solid ${col}25`, borderRadius:8, padding:12, marginBottom:8, display:"flex", gap:10 }}>
-                <span style={{ fontFamily:"monospace", fontSize:10, fontWeight:700, color:col, background:`${col}14`, border:`1px solid ${col}30`, borderRadius:3, padding:"3px 8px", whiteSpace:"nowrap", alignSelf:"flex-start" }}>
+                <span style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:col, background:`${col}14`, border:`1px solid ${col}30`, borderRadius:3, padding:"3px 8px", whiteSpace:"nowrap", alignSelf:"flex-start" }}>
                   {labels[c.type]}
                 </span>
                 <div>
@@ -690,8 +690,8 @@ export default function SPRSCalculator() {
               <div key={p.n} style={{ flex:1, minWidth:100, background:C.panel, border:`1px solid ${p.color}30`, borderRadius:8, padding:12, textAlign:"center" }}>
                 <div style={{ fontFamily:"monospace", fontSize:20, fontWeight:900, color:p.color }}>{p.n}</div>
                 <div style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:C.white, margin:"4px 0 3px" }}>{p.label}</div>
-                <div style={{ fontSize:10, color:C.textMute, marginBottom:5 }}>{p.desc}</div>
-                <div style={{ fontFamily:"monospace", fontSize:9, color:p.color, background:`${p.color}0F`, borderRadius:3, padding:"2px 5px" }}>RMF: {p.rmf}</div>
+                <div style={{ fontSize:11, color:C.textMute, marginBottom:5 }}>{p.desc}</div>
+                <div style={{ fontFamily:"monospace", fontSize:11, color:p.color, background:`${p.color}0F`, borderRadius:3, padding:"2px 5px" }}>RMF: {p.rmf}</div>
               </div>
             ))}
           </div>
@@ -708,7 +708,7 @@ export default function SPRSCalculator() {
                     <span style={{ fontFamily:"monospace", fontWeight:700, fontSize:12, color:t.aligned?C.green:C.textMute }}>
                       {t.id}. {t.name}
                     </span>
-                    <span style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:3, padding:"2px 6px" }}>
+                    <span style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:3, padding:"2px 6px" }}>
                       {t.phase}
                     </span>
                   </div>

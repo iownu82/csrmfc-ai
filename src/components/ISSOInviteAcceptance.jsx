@@ -7,7 +7,7 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
   const [form, setForm]  = useState({ name:'', email:'', password:'', confirm:'', cyberDate:'' });
   const [err,  setErr]   = useState('');
   const [busy, setBusy]  = useState(false);
-  const [pwStrength, setPwStrength] = useState({ score:0, label:'', color:'#2a4a6b' });
+  const [pwStrength, setPwStrength] = useState({ score:0, label:'', color:'var(--text-mute)' });
 
   useEffect(() => {
     // Validate token — demo: any token > 10 chars is valid
@@ -30,7 +30,7 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
     if (/[^A-Za-z0-9]/.test(pw)) score++;
     const labels = ['','Weak','Fair','Good','Strong','Very strong'];
     const colors = ['','#cc4444','#cc7700','#aaaa00','#44aa44','#00cc66'];
-    setPwStrength({ score, label: labels[score]||'', color: colors[score]||'#2a4a6b' });
+    setPwStrength({ score, label: labels[score]||'', color: colors[score]||'var(--text-mute)' });
   };
 
   const submit = () => {
@@ -57,10 +57,10 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
   const Screen = ({ children }) => (
     <div style={{ minHeight:'100vh', background:'#070d1a', display:'flex',
       alignItems:'center', justifyContent:'center', padding:20, ...mono }}>
-      <div style={{ width:520, maxWidth:'100%', background:'#0d1b2e',
+      <div style={{ width:520, maxWidth:'100%', background:'var(--panel-alt)',
         border:'1px solid #1e3a5f', borderRadius:8, padding:32 }}>
         <div style={{ textAlign:'center', marginBottom:24 }}>
-          <div style={{ fontSize:22, fontWeight:900, letterSpacing:3, color:'#e0e8f0' }}>
+          <div style={{ fontSize:22, fontWeight:900, letterSpacing:3, color:'var(--text)' }}>
             <span style={{color:'#cc2222'}}>RISK</span>RADAR
           </div>
         </div>
@@ -71,19 +71,19 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
 
   const Inp = ({label,type='text',value,onChange,placeholder,note}) => (
     <div style={{marginBottom:14}}>
-      <label style={{display:'block',fontSize:10,color:'#4a7a9b',
+      <label style={{display:'block',fontSize:11,color:'var(--text-mute)',
         letterSpacing:2,marginBottom:5}}>{label}</label>
       <input type={type} value={value} onChange={onChange} placeholder={placeholder}
-        style={{width:'100%',background:'#061224',border:'1px solid #1e3a5f',
-          borderRadius:4,padding:'9px 12px',color:'#c0d8f0',fontSize:12,
+        style={{width:'100%',background:'var(--panel)',border:'1px solid #1e3a5f',
+          borderRadius:4,padding:'9px 12px',color:'var(--text)',fontSize:12,
           ...mono,boxSizing:'border-box'}}/>
-      {note&&<div style={{fontSize:9,color:'#2a5a7b',marginTop:3}}>{note}</div>}
+      {note&&<div style={{fontSize:11,color:'var(--text-mute)',marginTop:3}}>{note}</div>}
     </div>
   );
 
   if (step==='validating') return (
     <Screen>
-      <div style={{textAlign:'center',color:'#4a7a9b',fontSize:12}}>
+      <div style={{textAlign:'center',color:'var(--text-mute)',fontSize:12}}>
         Validating invite link…
       </div>
     </Screen>
@@ -96,7 +96,7 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
         <div style={{fontSize:14,fontWeight:700,color:'#cc4444',marginBottom:8}}>
           INVALID OR EXPIRED INVITE
         </div>
-        <div style={{fontSize:11,color:'#4a7a9b',lineHeight:1.8}}>
+        <div style={{fontSize:11,color:'var(--text-mute)',lineHeight:1.8}}>
           This invite link has already been used, has expired, or is invalid.<br/>
           Contact your ISSM to request a new invite link.<br/>
           Invite links expire after 24 hours and are single-use.
@@ -107,15 +107,15 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
 
   if (step==='form') return (
     <Screen>
-      <div style={{fontSize:13,fontWeight:700,color:'#e0e8f0',marginBottom:4}}>
+      <div style={{fontSize:13,fontWeight:700,color:'var(--text)',marginBottom:4}}>
         ISSO ACCOUNT SETUP
       </div>
-      <div style={{fontSize:10,color:'#4a7a9b',marginBottom:6,lineHeight:1.6}}>
+      <div style={{fontSize:11,color:'var(--text-mute)',marginBottom:6,lineHeight:1.6}}>
         You have been designated as ISSO for this program.
       </div>
       <div style={{background:'rgba(0,60,120,0.12)',border:'1px solid #1e3a5f',
-        borderRadius:4,padding:'10px 14px',marginBottom:18,fontSize:10,
-        color:'#4a7a9b',lineHeight:1.8}}>
+        borderRadius:4,padding:'10px 14px',marginBottom:18,fontSize:11,
+        color:'var(--text-mute)',lineHeight:1.8}}>
         As ISSO, you are the backup privileged account to the ISSM.<br/>
         Create your own credentials — your ISSM cannot see your password.<br/>
         MFA enrollment is mandatory before your account activates.
@@ -128,26 +128,26 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
       <Inp label='EMAIL ADDRESS' type='email' value={form.email}
         onChange={e=>set('email',e.target.value)} placeholder='isso@program.mil'/>
       <div style={{marginBottom:14}}>
-        <label style={{display:'block',fontSize:10,color:'#4a7a9b',
+        <label style={{display:'block',fontSize:11,color:'var(--text-mute)',
           letterSpacing:2,marginBottom:5}}>PASSWORD (MIN 15 CHARACTERS)</label>
         <input type='password' value={form.password}
           onChange={e=>{set('password',e.target.value);checkStrength(e.target.value);}}
           placeholder='•••••••••••••••'
-          style={{width:'100%',background:'#061224',border:'1px solid #1e3a5f',
-            borderRadius:4,padding:'9px 12px',color:'#c0d8f0',fontSize:12,
+          style={{width:'100%',background:'var(--panel)',border:'1px solid #1e3a5f',
+            borderRadius:4,padding:'9px 12px',color:'var(--text)',fontSize:12,
             ...mono,boxSizing:'border-box'}}/>
         {form.password.length > 0 && (
           <div style={{display:'flex',alignItems:'center',gap:8,marginTop:5}}>
-            <div style={{flex:1,height:3,background:'#0a1520',borderRadius:2}}>
+            <div style={{flex:1,height:3,background:'var(--gauge-track)',border:'1px solid var(--border)',borderRadius:2}}>
               <div style={{width:(pwStrength.score/5*100)+'%',height:'100%',
                 background:pwStrength.color,borderRadius:2,transition:'all 0.3s'}}/>
             </div>
-            <span style={{fontSize:9,color:pwStrength.color,minWidth:60}}>
+            <span style={{fontSize:11,color:pwStrength.color,minWidth:60}}>
               {pwStrength.label}
             </span>
           </div>
         )}
-        <div style={{fontSize:9,color:'#2a5a7b',marginTop:3}}>
+        <div style={{fontSize:11,color:'var(--text-mute)',marginTop:3}}>
           Min 15 chars · upper + lower + number + special character required
         </div>
       </div>
@@ -170,21 +170,21 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
     <Screen>
       <div style={{textAlign:'center',marginBottom:20}}>
         <div style={{fontSize:30,marginBottom:8}}>🔐</div>
-        <div style={{fontSize:13,fontWeight:700,color:'#e0e8f0',letterSpacing:1}}>
+        <div style={{fontSize:13,fontWeight:700,color:'var(--text)',letterSpacing:1}}>
           ENROLL AUTHENTICATOR APP
         </div>
-        <div style={{fontSize:11,color:'#4a7a9b',marginTop:4,lineHeight:1.6}}>
+        <div style={{fontSize:11,color:'var(--text-mute)',marginTop:4,lineHeight:1.6}}>
           MFA is mandatory for all ISSO accounts.<br/>
           Scan with Google Authenticator or Authy.
         </div>
       </div>
       <div style={{background:'#fff',borderRadius:6,padding:16,
         textAlign:'center',marginBottom:16}}>
-        <div style={{fontSize:10,color:'#333',letterSpacing:1,marginBottom:8}}>
+        <div style={{fontSize:11,color:'#333',letterSpacing:1,marginBottom:8}}>
           DEMO MODE — real QR code appears in production
         </div>
         <div style={{background:'#f0f0f0',borderRadius:4,padding:12,
-          fontSize:10,color:'#666',fontFamily:'monospace'}}>
+          fontSize:11,color:'#666',fontFamily:'monospace'}}>
           Demo MFA code: 000000
         </div>
       </div>
@@ -204,7 +204,7 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
         <div style={{fontSize:14,fontWeight:700,color:'#00cc66',letterSpacing:1,marginBottom:10}}>
           ISSO ACCOUNT ACTIVE
         </div>
-        <div style={{fontSize:12,color:'#9ab0c8',lineHeight:1.8,marginBottom:20}}>
+        <div style={{fontSize:12,color:'var(--text)',lineHeight:1.8,marginBottom:20}}>
           Your ISSO account is now active.<br/>
           Your ISSM has been notified.<br/>
           You can now log in at{' '}

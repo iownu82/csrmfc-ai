@@ -81,7 +81,7 @@ function TypeBadge({ type }) {
   const t = EVIDENCE_TYPES.find(e => e.id === type) || EVIDENCE_TYPES[EVIDENCE_TYPES.length-1];
   return (
     <span style={{ display:"inline-flex", alignItems:"center", gap:4, fontFamily:"monospace", fontSize:11, fontWeight:600, color:t.color, background:`${t.color}14`, border:`1px solid ${t.color}30`, borderRadius:3, padding:"2px 7px", whiteSpace:"nowrap" }}>
-      <span style={{ fontSize:10 }}>{t.icon}</span> {t.label}
+      <span style={{ fontSize:11 }}>{t.icon}</span> {t.label}
     </span>
   );
 }
@@ -134,12 +134,12 @@ function DropZone({ onFileAdded, C }) {
       <div style={{ fontFamily:"monospace", fontSize:11, color:C.teal, letterSpacing:1, marginBottom:14 }}>NEW EVIDENCE — CHAIN OF CUSTODY REGISTRATION</div>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
         <div>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>FILE NAME</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>FILE NAME</div>
           <input value={newEvidence.name} onChange={e=>setNewEvidence(p=>({...p,name:e.target.value}))}
             style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, fontFamily:"inherit", outline:"none" }} />
         </div>
         <div>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>UPLOADED BY</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>UPLOADED BY</div>
           <select value={newEvidence.uploadedBy} onChange={e=>setNewEvidence(p=>({...p,uploadedBy:e.target.value}))}
             style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, fontFamily:"monospace", outline:"none", cursor:"pointer" }}>
             {ROLES.map(r => <option key={r}>{r}</option>)}
@@ -148,7 +148,7 @@ function DropZone({ onFileAdded, C }) {
       </div>
       {/* Evidence type */}
       <div style={{ marginBottom:12 }}>
-        <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>EVIDENCE TYPE</div>
+        <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>EVIDENCE TYPE</div>
         <div style={{ display:"flex", gap:7, flexWrap:"wrap" }}>
           {EVIDENCE_TYPES.map(t => (
             <div key={t.id} onClick={()=>setNewEvidence(p=>({...p,type:t.id}))}
@@ -166,7 +166,7 @@ function DropZone({ onFileAdded, C }) {
       </div>
       {/* Controls */}
       <div style={{ marginBottom:12 }}>
-        <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>
+        <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>
           NIST CONTROLS SUPPORTED ({newEvidence.controls.length} selected)
         </div>
         <div style={{ display:"flex", gap:5, flexWrap:"wrap" }}>
@@ -191,20 +191,20 @@ function DropZone({ onFileAdded, C }) {
               e.target.value = "";
             }
           }}
-            style={{ background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:4, color:C.text, padding:"3px 8px", fontSize:10, fontFamily:"monospace", outline:"none", width:100 }} />
+            style={{ background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:4, color:C.text, padding:"3px 8px", fontSize:11, fontFamily:"monospace", outline:"none", width:100 }} />
         </div>
       </div>
       {/* CUI and Notes */}
       <div style={{ display:"grid", gridTemplateColumns:"200px 1fr", gap:12, marginBottom:14 }}>
         <div>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>CUI MARKING</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>CUI MARKING</div>
           <select value={newEvidence.cui} onChange={e=>setNewEvidence(p=>({...p,cui:e.target.value}))}
             style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, fontFamily:"monospace", outline:"none" }}>
             {CUI_MARKINGS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </div>
         <div>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>NOTES FOR SCA / ASSESSOR</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>NOTES FOR SCA / ASSESSOR</div>
           <textarea value={newEvidence.notes} onChange={e=>setNewEvidence(p=>({...p,notes:e.target.value}))}
             rows={2} placeholder="Describe what this evidence demonstrates, any caveats, and what controls it supports..."
             style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, fontFamily:"inherit", outline:"none", resize:"none", lineHeight:1.6 }} />
@@ -231,7 +231,7 @@ function DropZone({ onFileAdded, C }) {
       <div style={{ fontSize:13, fontWeight:600, color:dragging?C.teal:C.white, marginBottom:5 }}>
         {dragging ? "Release to register evidence" : "Drop evidence file here or click to browse"}
       </div>
-      <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute }}>
+      <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute }}>
         .nessus · .pdf · .xlsx · .csv · .docx · .png · .xml · .ckl
       </div>
     </div>
@@ -267,17 +267,17 @@ function EvidenceDetail({ ev, onClose, C }) {
           <div style={{ fontFamily:"monospace", fontSize:11, color:expiry.color, fontWeight:700, marginBottom:6 }}>EVIDENCE VALIDITY</div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10 }}>
             <div>
-              <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, marginBottom:3 }}>UPLOADED</div>
+              <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, marginBottom:3 }}>UPLOADED</div>
               <div style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:C.white }}>{ev.uploadDate}</div>
             </div>
             <div>
-              <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, marginBottom:3 }}>EXPIRES</div>
+              <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, marginBottom:3 }}>EXPIRES</div>
               <div style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:expiry.color }}>
                 {expiry.expiry.toISOString().split("T")[0]}
               </div>
             </div>
             <div>
-              <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, marginBottom:3 }}>
+              <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, marginBottom:3 }}>
                 {expiry.status === "Expired" ? "OVERDUE BY" : "DAYS REMAINING"}
               </div>
               <div style={{ fontFamily:"monospace", fontSize:18, fontWeight:900, color:expiry.color, lineHeight:1 }}>{expiry.days}</div>
@@ -287,10 +287,10 @@ function EvidenceDetail({ ev, onClose, C }) {
         </div>
         {/* Controls supported */}
         <div style={{ marginBottom:14 }}>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>NIST CONTROLS SUPPORTED</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>NIST CONTROLS SUPPORTED</div>
           <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
             {ev.controls.map(ctrl => (
-              <span key={ctrl} style={{ fontFamily:"monospace", fontSize:10, fontWeight:700, color:C.teal, background:`${C.teal}14`, border:`1px solid ${C.teal}30`, borderRadius:3, padding:"3px 8px" }}>
+              <span key={ctrl} style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:C.teal, background:`${C.teal}14`, border:`1px solid ${C.teal}30`, borderRadius:3, padding:"3px 8px" }}>
                 {ctrl}
               </span>
             ))}
@@ -298,7 +298,7 @@ function EvidenceDetail({ ev, onClose, C }) {
         </div>
         {/* Chain of custody */}
         <div style={{ marginBottom:14 }}>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>CHAIN OF CUSTODY</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>CHAIN OF CUSTODY</div>
           <div style={{ background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:6, padding:12 }}>
             {[
               { event:"Evidence Registered", actor:ev.uploadedBy, date:ev.uploadDate, icon:"📤" },
@@ -317,15 +317,15 @@ function EvidenceDetail({ ev, onClose, C }) {
         </div>
         {/* Integrity hash */}
         <div style={{ marginBottom:14 }}>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>INTEGRITY HASH (SHA-256)</div>
-          <div style={{ fontFamily:"monospace", fontSize:10, color:C.green, background:`${C.green}0A`, border:`1px solid ${C.green}20`, borderRadius:5, padding:"8px 12px", wordBreak:"break-all" }}>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>INTEGRITY HASH (SHA-256)</div>
+          <div style={{ fontFamily:"monospace", fontSize:11, color:C.green, background:`${C.green}0A`, border:`1px solid ${C.green}20`, borderRadius:5, padding:"8px 12px", wordBreak:"break-all" }}>
             {ev.hash}
           </div>
         </div>
         {/* Notes */}
         {ev.notes && (
           <div style={{ marginBottom:14 }}>
-            <div style={{ fontFamily:"monospace", fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>ASSESSOR NOTES</div>
+            <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:5 }}>ASSESSOR NOTES</div>
             <div style={{ fontSize:11, color:C.textDim, lineHeight:1.7, background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:6, padding:12 }}>
               {ev.notes}
             </div>
@@ -333,10 +333,10 @@ function EvidenceDetail({ ev, onClose, C }) {
         )}
         {/* Actions */}
         <div style={{ display:"flex", gap:8 }}>
-          <button style={{ fontFamily:"monospace", background:`${C.blue}0F`, border:`1px solid ${C.blue}30`, color:C.blue, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:10 }}>⬇ DOWNLOAD</button>
-          <button style={{ fontFamily:"monospace", background:`${C.teal}0F`, border:`1px solid ${C.teal}30`, color:C.teal, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:10 }}>↗ SHARE WITH SCA</button>
+          <button style={{ fontFamily:"monospace", background:`${C.blue}0F`, border:`1px solid ${C.blue}30`, color:C.blue, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:11 }}>⬇ DOWNLOAD</button>
+          <button style={{ fontFamily:"monospace", background:`${C.teal}0F`, border:`1px solid ${C.teal}30`, color:C.teal, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:11 }}>↗ SHARE WITH SCA</button>
           {expiry.status !== "Current" && (
-            <button style={{ fontFamily:"monospace", background:`${C.orange}0F`, border:`1px solid ${C.orange}30`, color:C.orange, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:10 }}>🔄 REFRESH EVIDENCE</button>
+            <button style={{ fontFamily:"monospace", background:`${C.orange}0F`, border:`1px solid ${C.orange}30`, color:C.orange, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:11 }}>🔄 REFRESH EVIDENCE</button>
           )}
         </div>
       </div>
@@ -397,7 +397,7 @@ export default function EvidenceTracker() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.bg }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Evidence Tracker</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>CHAIN OF CUSTODY · ATO EVIDENCE LIBRARY · EXPIRY MONITORING</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>CHAIN OF CUSTODY · ATO EVIDENCE LIBRARY · EXPIRY MONITORING</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:8, alignItems:"center" }}>
@@ -410,7 +410,7 @@ export default function EvidenceTracker() {
               </button>
             ))}
           </div>
-          <div style={{ ...mono, fontSize:10, color:C.orange, background:`${C.orange}0A`, border:`1px solid ${C.orange}25`, borderRadius:4, padding:"4px 10px" }}>
+          <div style={{ ...mono, fontSize:11, color:C.orange, background:`${C.orange}0A`, border:`1px solid ${C.orange}25`, borderRadius:4, padding:"4px 10px" }}>
             {kpis.expiringSoon > 0 && `⚠ ${kpis.expiringSoon} EXPIRING SOON`}
             {kpis.expired > 0 && ` ● ${kpis.expired} EXPIRED`}
           </div>
@@ -427,7 +427,7 @@ export default function EvidenceTracker() {
         ].map(k => (
           <div key={k.l} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:7, padding:"9px 14px" }}>
             <div style={{ ...mono, fontSize:22, fontWeight:900, color:k.c, lineHeight:1 }}>{k.v}</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1, marginTop:4, textTransform:"uppercase" }}>{k.l}</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginTop:4, textTransform:"uppercase" }}>{k.l}</div>
           </div>
         ))}
       </div>
@@ -440,19 +440,19 @@ export default function EvidenceTracker() {
             <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search files, controls, notes..."
               style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 10px", fontSize:11, outline:"none", flex:1, minWidth:160 }} />
             <select value={filterType} onChange={e=>setFilterType(e.target.value)}
-              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:10, ...mono, outline:"none", cursor:"pointer" }}>
+              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:11, ...mono, outline:"none", cursor:"pointer" }}>
               <option value="ALL">All Types</option>
               {EVIDENCE_TYPES.map(t => <option key={t.id} value={t.id}>{t.icon} {t.label}</option>)}
             </select>
             <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)}
-              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:10, ...mono, outline:"none", cursor:"pointer" }}>
+              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:11, ...mono, outline:"none", cursor:"pointer" }}>
               <option value="ALL">All Status</option>
               <option value="Current">Current</option>
               <option value="Expiring Soon">Expiring Soon</option>
               <option value="Expired">Expired</option>
             </select>
             <select value={filterRole} onChange={e=>setFilterRole(e.target.value)}
-              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:10, ...mono, outline:"none", cursor:"pointer" }}>
+              style={{ background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"5px 8px", fontSize:11, ...mono, outline:"none", cursor:"pointer" }}>
               <option value="ALL">All Uploaders</option>
               {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
@@ -476,12 +476,12 @@ export default function EvidenceTracker() {
                         <StatusBadge status={expiry.status} color={expiry.color} />
                       </div>
                       <div style={{ fontSize:11, fontWeight:600, color:C.white, marginBottom:4, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{ev.name}</div>
-                      <div style={{ ...mono, fontSize:10, color:C.textMute, marginBottom:6 }}>{ev.uploadedBy} · {ev.uploadDate} · {ev.size}</div>
+                      <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:6 }}>{ev.uploadedBy} · {ev.uploadDate} · {ev.size}</div>
                       <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                         {ev.controls.slice(0,3).map(c => (
-                          <span key={c} style={{ ...mono, fontSize:10, color:evType.color, background:`${evType.color}14`, border:`1px solid ${evType.color}30`, borderRadius:2, padding:"1px 5px" }}>{c}</span>
+                          <span key={c} style={{ ...mono, fontSize:11, color:evType.color, background:`${evType.color}14`, border:`1px solid ${evType.color}30`, borderRadius:2, padding:"1px 5px" }}>{c}</span>
                         ))}
-                        {ev.controls.length > 3 && <span style={{ ...mono, fontSize:10, color:C.textMute }}>+{ev.controls.length-3}</span>}
+                        {ev.controls.length > 3 && <span style={{ ...mono, fontSize:11, color:C.textMute }}>+{ev.controls.length-3}</span>}
                       </div>
                     </div>
                   );
@@ -493,7 +493,7 @@ export default function EvidenceTracker() {
               <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, overflow:"hidden" }}>
                 <div style={{ display:"grid", gridTemplateColumns:"1fr 100px 120px 60px 70px 80px", gap:0, padding:"8px 14px", borderBottom:`1px solid ${C.border}`, background:C.panel2||C.panel }}>
                   {["FILE","TYPE","CONTROLS","BY","SIZE","STATUS"].map(h => (
-                    <div key={h} style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
+                    <div key={h} style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
                   ))}
                 </div>
                 {visible.map((ev, i) => {
@@ -505,7 +505,7 @@ export default function EvidenceTracker() {
                       <div style={{ fontSize:11, color:C.textDim, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", paddingRight:8 }}>{ev.name}</div>
                       <div><TypeBadge type={ev.type} /></div>
                       <div style={{ ...mono, fontSize:11, color:C.teal }}>{ev.controls.slice(0,2).join(", ")}{ev.controls.length>2?` +${ev.controls.length-2}`:""}</div>
-                      <div style={{ ...mono, fontSize:10, color:C.textDim }}>{ev.uploadedBy}</div>
+                      <div style={{ ...mono, fontSize:11, color:C.textDim }}>{ev.uploadedBy}</div>
                       <div style={{ ...mono, fontSize:11, color:C.textMute }}>{ev.size}</div>
                       <div><StatusBadge status={expiry.status} color={expiry.color} /></div>
                     </div>
@@ -528,7 +528,7 @@ export default function EvidenceTracker() {
                           <span style={{ fontSize:14 }}>{evType.icon}</span>
                           <div>
                             <div style={{ fontSize:11, color:C.white, fontWeight:500 }}>{ev.name}</div>
-                            <div style={{ ...mono, fontSize:10, color:C.textMute }}>{ev.controls.slice(0,3).join(", ")}</div>
+                            <div style={{ ...mono, fontSize:11, color:C.textMute }}>{ev.controls.slice(0,3).join(", ")}</div>
                           </div>
                         </div>
                         <div style={{ textAlign:"right" }}>
@@ -538,10 +538,10 @@ export default function EvidenceTracker() {
                           </div>
                         </div>
                       </div>
-                      <div style={{ height:4, background:C.panel2||`${C.border}`, borderRadius:2, overflow:"hidden" }}>
+                      <div style={{ height:4, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:2, overflow:"hidden" }}>
                         <div style={{ width:`${pct}%`, height:"100%", background:ev.expiry.color, borderRadius:2, transition:"width 0.3s" }} />
                       </div>
-                      <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:4 }}>
+                      <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:4 }}>
                         Expires: {ev.expiry.expiry.toISOString().split("T")[0]}
                       </div>
                     </div>

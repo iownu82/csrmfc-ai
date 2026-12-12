@@ -149,7 +149,7 @@ const INITIAL_ASSESSMENTS = {
 // ─── Colors ───────────────────────────────────────────────────────────────────
 const mono = { fontFamily:"'Courier New', monospace" };
 const Badge = ({ label, color, bg }) => (
-  <span style={{ ...mono, background:bg||`${color}14`, color, border:`1px solid ${color}40`, borderRadius:3, padding:"2px 7px", fontSize:10, fontWeight:700, whiteSpace:"nowrap" }}>{label}</span>
+  <span style={{ ...mono, background:bg||`${color}14`, color, border:`1px solid ${color}40`, borderRadius:3, padding:"2px 7px", fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>{label}</span>
 );
 // ─── Family Progress Bar ──────────────────────────────────────────────────────
 const FamilyProgress = ({ family, assessments, isSelected, onClick }) => {
@@ -163,7 +163,7 @@ const FamilyProgress = ({ family, assessments, isSelected, onClick }) => {
   const pct = Math.round((implemented.length / controls.length) * 100);
   const color = pct >= 80 ? "#00CC88" : pct >= 50 ? "#00D4AA" : pct >= 30 ? "#FF8C00" : "#FF4444";
   return (
-    <div onClick={onClick} style={{ padding:"10px 14px", borderBottom:`1px solid #0A1828`, cursor:"pointer", background: isSelected?"rgba(26,90,140,0.2)":"transparent", borderLeft: isSelected?`3px solid ${"#00D4AA"}`:"3px solid transparent" }}>
+    <div onClick={onClick} style={{ padding:"10px 14px", borderBottom:`1px solid #0A1828`, cursor:"pointer", background:"transparent", borderLeft: isSelected?`4px solid ${"#00D4AA"}`:"4px solid transparent" }}>
       <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
           <span style={{ ...mono, fontWeight:700, fontSize:12, color:"#00D4AA" }}>{family.id}</span>
@@ -171,11 +171,11 @@ const FamilyProgress = ({ family, assessments, isSelected, onClick }) => {
         </div>
         <span style={{ ...mono, fontSize:11, fontWeight:700, color }}>{pct}%</span>
       </div>
-      <div style={{ fontSize:10, color:"#7A9AB8", marginBottom:6, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{family.name}</div>
-      <div style={{ height:4, background:C.input, borderRadius:2, overflow:"hidden" }}>
+      <div style={{ fontSize:11, color:"#7A9AB8", marginBottom:6, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{family.name}</div>
+      <div style={{ height:4, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:2, overflow:"hidden" }}>
         <div style={{ width:`${pct}%`, height:"100%", background:color, borderRadius:2, transition:"width 0.6s ease" }} />
       </div>
-      <div style={{ ...mono, fontSize:10, color:"#3A5570", marginTop:4 }}>{assessed.length}/{controls.length} assessed · {implemented.length} compliant</div>
+      <div style={{ ...mono, fontSize:11, color:"#3A5570", marginTop:4 }}>{assessed.length}/{controls.length} assessed · {implemented.length} compliant</div>
     </div>
   );
 };
@@ -248,7 +248,7 @@ export default function SelfAssessment() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Self-Assessment</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>NIST SP 800-53 REV 5 · SAV PREPARATION · CSRMC PHASE 3</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>NIST SP 800-53 REV 5 · SAV PREPARATION · CSRMC PHASE 3</div>
           </div>
           <div style={{ width:1, height:24, background:C.border, margin:"0 8px" }} />
           {["assessment","poam","summary"].map(v => (
@@ -260,7 +260,7 @@ export default function SelfAssessment() {
           {/* Score gauge */}
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
             <svg width="66" height="66" viewBox="0 0 66 66">
-              <circle cx="33" cy="33" r="30" fill="none" stroke={C.borderMd} strokeWidth="6" />
+              <circle cx="33" cy="33" r="30" fill="none" stroke={C.gaugeTrack} strokeWidth="6" />
               <circle cx="33" cy="33" r="30" fill="none" stroke={scoreColor} strokeWidth="6"
                 strokeDasharray={circ} strokeDashoffset={circ - (stats.score/100)*circ}
                 strokeLinecap="round" transform="rotate(-90 33 33)" />
@@ -268,11 +268,11 @@ export default function SelfAssessment() {
             </svg>
             <div>
               <div style={{ ...mono, fontSize:11, color:scoreColor, fontWeight:700 }}>ATO POSTURE</div>
-              <div style={{ ...mono, fontSize:10, color:C.textMute }}>{stats.compliant}/{stats.total} controls</div>
-              <div style={{ ...mono, fontSize:10, color:C.red }}>{stats.poams} open POAMs</div>
+              <div style={{ ...mono, fontSize:11, color:C.textMute }}>{stats.compliant}/{stats.total} controls</div>
+              <div style={{ ...mono, fontSize:11, color:C.red }}>{stats.poams} open POAMs</div>
             </div>
           </div>
-          <button style={{ ...mono, background:C.teal, border:"none", color:C.headerBg, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:10, fontWeight:700 }}>↓ EXPORT SSP + POAM</button>
+          <button style={{ ...mono, background:C.teal, border:"none", color:C.headerBg, borderRadius:5, padding:"7px 14px", cursor:"pointer", fontSize:11, fontWeight:700 }}>↓ EXPORT SSP + POAM</button>
         </div>
       </div>
       {/* Status strip */}
@@ -296,18 +296,18 @@ export default function SelfAssessment() {
           </div>
           <div style={{ display:"grid", gridTemplateColumns:"80px 80px 1fr 120px 100px 80px", gap:0, padding:"6px 12px", borderBottom:`1px solid ${C.border}` }}>
             {["POAM ID","CONTROL","WEAKNESS","FAMILY","STATUS","CAT"].map(h => (
-              <div key={h} style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
+              <div key={h} style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
             ))}
           </div>
           {autoPoams.map((p,i) => (
             <div key={p.poam_id} style={{ display:"grid", gridTemplateColumns:"80px 80px 1fr 120px 100px 80px", gap:0, padding:"10px 12px", borderBottom:`1px solid #0A1828`, background:i%2===0?"transparent":"rgba(10,24,40,0.4)" }}>
-              <div style={{ ...mono, fontSize:10, color:C.teal }}>{p.poam_id}</div>
+              <div style={{ ...mono, fontSize:11, color:C.teal }}>{p.poam_id}</div>
               <div style={{ ...mono, fontWeight:700, fontSize:11, color:CAT_COLOR[p.cat] }}>{p.control_id}</div>
               <div style={{ fontSize:11, color:C.textDim }}>{p.title}</div>
-              <div style={{ ...mono, fontSize:10, color:C.textMute }}>{p.family}</div>
+              <div style={{ ...mono, fontSize:11, color:C.textMute }}>{p.family}</div>
               <Badge label={p.status} color={IMPL_STATUS[p.status]?.color||"#888"} bg={IMPL_STATUS[p.status]?.bg} />
               <div>
-                <span style={{ ...mono, fontSize:10, color:CAT_COLOR[p.cat], fontWeight:700 }}>CAT {p.cat}</span>
+                <span style={{ ...mono, fontSize:11, color:CAT_COLOR[p.cat], fontWeight:700 }}>CAT {p.cat}</span>
               </div>
             </div>
           ))}
@@ -335,7 +335,7 @@ export default function SelfAssessment() {
                     </div>
                     <span style={{ ...mono, fontSize:14, fontWeight:800, color }}>{pct}%</span>
                   </div>
-                  <div style={{ height:5, background:C.input, borderRadius:3, marginBottom:6, overflow:"hidden" }}>
+                  <div style={{ height:5, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, marginBottom:6, overflow:"hidden" }}>
                     <div style={{ width:`${pct}%`, height:"100%", background:color, borderRadius:3 }} />
                   </div>
                   <div style={{ display:"flex", gap:10 }}>
@@ -354,7 +354,7 @@ export default function SelfAssessment() {
           {/* Col 1: Family list */}
           <div style={{ width:200, borderRight:`1px solid ${C.border}`, overflowY:"auto", background:C.panelAlt }}>
             <div style={{ padding:"10px 14px", borderBottom:`1px solid ${C.border}` }}>
-              <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1 }}>CONTROL FAMILIES</div>
+              <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1 }}>CONTROL FAMILIES</div>
             </div>
             {CONTROL_FAMILIES.map(f => (
               <FamilyProgress key={f.id} family={f} assessments={assessments}
@@ -365,7 +365,7 @@ export default function SelfAssessment() {
           {/* Col 2: Control list */}
           <div style={{ width:260, borderRight:`1px solid ${C.border}`, overflowY:"auto", background:C.panelAlt }}>
             <div style={{ padding:"10px 14px", borderBottom:`1px solid ${C.border}` }}>
-              <div style={{ ...mono, fontSize:10, fontWeight:700, color:C.teal }}>{family?.id} — {family?.name}</div>
+              <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.teal }}>{family?.id} — {family?.name}</div>
             </div>
             {family?.controls.map(c => {
               const a = assessments[c.id];
@@ -373,17 +373,17 @@ export default function SelfAssessment() {
               const isSelected = selectedControl === c.id;
               return (
                 <div key={c.id} className="ctrl-row" onClick={() => { setSelectedControl(c.id); setEditStatement(false); }}
-                  style={{ padding:"10px 14px", borderBottom:`1px solid #0A1828`, background: isSelected?"rgba(26,90,140,0.2)":"transparent", borderLeft: isSelected?`3px solid ${C.teal}`:"3px solid transparent" }}>
+                  style={{ padding:"10px 14px", borderBottom:`1px solid #0A1828`, background:"transparent", borderLeft: isSelected?`4px solid ${C.teal}`:"4px solid transparent" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
                     <span style={{ ...mono, fontWeight:700, fontSize:11, color: isSelected?C.teal:CAT_COLOR[c.cat]||C.textDim }}>{c.id}</span>
                     <div style={{ display:"flex", gap:4 }}>
-                      {a?.poam && <span style={{ ...mono, fontSize:10, color:C.red }}>POAM</span>}
+                      {a?.poam && <span style={{ ...mono, fontSize:11, color:C.red }}>POAM</span>}
                       <span style={{ width:8, height:8, borderRadius:"50%", background:s.color, display:"inline-block", marginTop:2 }} />
                     </div>
                   </div>
-                  <div style={{ fontSize:10, color:C.textDim, lineHeight:1.4 }}>{c.title}</div>
+                  <div style={{ fontSize:11, color:C.textDim, lineHeight:1.4 }}>{c.title}</div>
                   {a?.status && a.status !== "Not Assessed" && (
-                    <div style={{ ...mono, fontSize:10, color:s.color, marginTop:4 }}>{s.label}</div>
+                    <div style={{ ...mono, fontSize:11, color:s.color, marginTop:4 }}>{s.label}</div>
                   )}
                 </div>
               );
@@ -408,7 +408,7 @@ export default function SelfAssessment() {
                     </div>
                     {/* Status selector */}
                     <div style={{ display:"flex", flexDirection:"column", gap:4, minWidth:180 }}>
-                      <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1 }}>IMPLEMENTATION STATUS</div>
+                      <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1 }}>IMPLEMENTATION STATUS</div>
                       <select value={assessment.status || "Not Assessed"} onChange={e => updateStatus(selectedControl, e.target.value)}
                         style={{ background:C.input, border:`1px solid ${IMPL_STATUS[assessment.status||"Not Assessed"]?.color||C.border}`, color:IMPL_STATUS[assessment.status||"Not Assessed"]?.color||C.textDim, borderRadius:5, padding:"6px 10px", ...mono, fontSize:11, cursor:"pointer", outline:"none" }}>
                         {Object.entries(IMPL_STATUS).map(([k,s]) => (
@@ -416,7 +416,7 @@ export default function SelfAssessment() {
                         ))}
                       </select>
                       {assessment.lastUpdated && (
-                        <div style={{ ...mono, fontSize:10, color:C.textMute }}>Updated {assessment.lastUpdated} by {assessment.updatedBy}</div>
+                        <div style={{ ...mono, fontSize:11, color:C.textMute }}>Updated {assessment.lastUpdated} by {assessment.updatedBy}</div>
                       )}
                     </div>
                   </div>
@@ -425,7 +425,7 @@ export default function SelfAssessment() {
                 <div style={{ display:"flex", borderBottom:`1px solid ${C.border}`, padding:"0 20px", background:C.rowA }}>
                   {["statement","evidence","stigs","ai_analysis"].map(t => (
                     <button key={t} onClick={() => setActiveTab(t)}
-                      style={{ ...mono, background:"none", border:"none", borderBottom:`2px solid ${activeTab===t?C.teal:"transparent"}`, color:activeTab===t?C.teal:C.textMute, padding:"10px 14px", cursor:"pointer", fontSize:10, fontWeight:activeTab===t?700:400, letterSpacing:0.5, textTransform:"uppercase" }}>
+                      style={{ ...mono, background:"none", border:"none", borderBottom:`2px solid ${activeTab===t?C.teal:"transparent"}`, color:activeTab===t?C.teal:C.textMute, padding:"10px 14px", cursor:"pointer", fontSize:11, fontWeight:activeTab===t?700:400, letterSpacing:0.5, textTransform:"uppercase" }}>
                       {t==="ai_analysis"?"AI Assist":t==="stigs"?"STIG Links":t}
                     </button>
                   ))}
@@ -439,12 +439,12 @@ export default function SelfAssessment() {
                           {!editStatement ? (
                             <>
                               <button className="btn-ghost" onClick={() => { setDraftStatement(assessment.statement || TEMPLATES[selectedControl] || ""); setEditStatement(true); }}
-                                style={{ ...mono, background:"rgba(26,122,255,0.08)", border:`1px solid rgba(26,122,255,0.25)`, color:C.blue, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>
+                                style={{ ...mono, background:"rgba(26,122,255,0.08)", border:`1px solid rgba(26,122,255,0.25)`, color:C.blue, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>
                                 {assessment.statement ? "✏ Edit" : "+ Add Statement"}
                               </button>
                               {!assessment.statement && TEMPLATES[selectedControl] && (
                                 <button className="btn-ghost" onClick={() => { setDraftStatement(TEMPLATES[selectedControl]); setEditStatement(true); }}
-                                  style={{ ...mono, background:"rgba(0,212,170,0.08)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>
+                                  style={{ ...mono, background:"rgba(0,212,170,0.08)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>
                                   ⚡ Use Template
                                 </button>
                               )}
@@ -452,11 +452,11 @@ export default function SelfAssessment() {
                           ) : (
                             <>
                               <button className="btn-ghost" onClick={saveStatement}
-                                style={{ ...mono, background:C.teal, border:"none", color:C.headerBg, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10, fontWeight:700 }}>
+                                style={{ ...mono, background:C.teal, border:"none", color:C.headerBg, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11, fontWeight:700 }}>
                                 ✓ Save
                               </button>
                               <button className="btn-ghost" onClick={() => setEditStatement(false)}
-                                style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>
+                                style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>
                                 Cancel
                               </button>
                             </>
@@ -483,7 +483,7 @@ export default function SelfAssessment() {
                         <div style={{ marginTop:12, background:"rgba(255,68,68,0.07)", border:`1px solid rgba(255,68,68,0.25)`, borderRadius:6, padding:"10px 14px", display:"flex", gap:10, alignItems:"flex-start" }}>
                           <span>⚠️</span>
                           <div>
-                            <div style={{ ...mono, fontSize:10, fontWeight:700, color:C.red, marginBottom:3 }}>POAM REQUIRED</div>
+                            <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.red, marginBottom:3 }}>POAM REQUIRED</div>
                             <div style={{ fontSize:11, color:C.textDim }}>This control is {assessment.status.toLowerCase()}. A POAM entry ({assessment.poam}) has been auto-generated. Provide a milestone description and scheduled completion date in the POAM Queue.</div>
                           </div>
                         </div>
@@ -538,7 +538,7 @@ export default function SelfAssessment() {
                         <div style={{ marginTop:10, display:"flex", flexDirection:"column", gap:8 }}>
                           {["Draft an implementation statement based on your system description","Identify gaps between your current statement and assessment objectives","Suggest evidence you should collect to support this control","Map this control to CMMC 2.0 and 800-171 requirements"].map((item,i) => (
                             <div key={i} style={{ display:"flex", gap:8 }}>
-                              <span style={{ color:C.teal, fontSize:10 }}>✓</span>
+                              <span style={{ color:C.teal, fontSize:11 }}>✓</span>
                               <span style={{ fontSize:11, color:C.textDim }}>{item}</span>
                             </div>
                           ))}

@@ -130,7 +130,7 @@ function Message({ msg, roleColor }) {
         padding: "12px 16px",
         fontSize: 13,
         lineHeight: 1.7,
-        color: isUser ? "#C8D8E8" : "#D8E8F0",
+        color: isUser ? 'var(--text)' : 'var(--text)',
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
       }}>
@@ -244,7 +244,7 @@ export default function CSRMFCAIAdvisor() {
   return (
     <div style={{
       width: "100%", height: "100vh",
-      background: "linear-gradient(160deg, #020C14 0%, #030F1A 50%, #040D18 100%)",
+      background: "var(--bg)",
       display: "flex", flexDirection: "column",
       fontFamily: "'Courier New', Courier, monospace",
       overflow: "hidden",
@@ -264,7 +264,7 @@ export default function CSRMFCAIAdvisor() {
         }
         textarea::-webkit-scrollbar { width: 4px; }
         textarea::-webkit-scrollbar-track { background: transparent; }
-        textarea::-webkit-scrollbar-thumb { background: #1A3A5C; border-radius: 2px; }
+        textarea::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
         .msg-wrapper { animation: fadeIn 0.25s ease; }
         .suggestion-btn:hover { background: rgba(255,255,255,0.07) !important; transform: translateY(-1px); }
         .role-btn:hover { opacity: 0.85; }
@@ -275,7 +275,7 @@ export default function CSRMFCAIAdvisor() {
       <div style={{
         padding: "16px 20px 12px",
         borderBottom: "1px solid rgba(255,255,255,0.06)",
-        background: "rgba(0,0,0,0.3)",
+        background: "var(--panel-alt)",
         backdropFilter: "blur(10px)",
         flexShrink: 0,
       }}>
@@ -295,7 +295,7 @@ export default function CSRMFCAIAdvisor() {
               }}>
                 CSRMFC AI
               </div>
-              <div style={{ fontSize: 10, color: "#3A5570", letterSpacing: 1 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-mute)', letterSpacing: 1 }}>
                 {cfg.title} · DoD GRC Advisor
               </div>
             </div>
@@ -311,14 +311,14 @@ export default function CSRMFCAIAdvisor() {
             {Object.entries(ROLES).map(([key, r]) => (
               <button key={key} className="role-btn" onClick={() => setRole(key)} style={{
                 padding: "5px 10px",
-                fontSize: 10, fontWeight: 700, letterSpacing: 1,
+                fontSize: 11, fontWeight: 700, letterSpacing: 1,
                 fontFamily: "inherit",
                 border: "none", borderRadius: 5, cursor: "pointer",
                 transition: "all 0.2s",
                 background: role === key
                   ? `linear-gradient(135deg, ${r.color}33, ${r.color}22)`
                   : "transparent",
-                color: role === key ? r.color : "#3A5570",
+                color: role === key ? r.color : 'var(--text-mute)',
                 outline: role === key ? `1px solid ${r.color}44` : "none",
               }}>
                 {r.label}
@@ -330,7 +330,7 @@ export default function CSRMFCAIAdvisor() {
         {/* Status bar */}
         <div style={{
           display: "flex", gap: 16, marginTop: 10,
-          fontSize: 9, letterSpacing: 1.5, color: "#2A4A66",
+          fontSize: 11, letterSpacing: 1.5, color: 'var(--text)', fontWeight: 700,
         }}>
           {["NIST 800-53 REV 5", "CMMC 2.0", "CSRMC", "CNSSI 1253", "DFARS 7012"].map(f => (
             <span key={f} style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -344,7 +344,7 @@ export default function CSRMFCAIAdvisor() {
       {/* ── Chat area ── */}
       <div style={{
         flex: 1, overflowY: "auto", padding: "20px 20px 8px",
-        scrollbarWidth: "thin", scrollbarColor: "#1A3A5C transparent",
+        scrollbarWidth: "thin", scrollbarColor: "var(--border) transparent",
       }}>
         {isEmpty ? (
           <div style={{ animation: "fadeIn 0.4s ease" }}>
@@ -360,10 +360,10 @@ export default function CSRMFCAIAdvisor() {
                 fontSize: 26, marginBottom: 12,
                 animation: "pulse 3s ease infinite",
               }}>🛡</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#C8D8E8", marginBottom: 4 }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
                 CSRMFC AI — {cfg.label} Mode
               </div>
-              <div style={{ fontSize: 11, color: "#3A5570", lineHeight: 1.6, maxWidth: 340, margin: "0 auto" }}>
+              <div style={{ fontSize: 11, color: 'var(--text-mute)', lineHeight: 1.6, maxWidth: 340, margin: "0 auto" }}>
                 Context-aware DoD GRC advisor. Ask about controls, POAMs,<br />
                 STIGs, ATOs, CSRMC, CMMC, or anything in your security program.
               </div>
@@ -372,7 +372,7 @@ export default function CSRMFCAIAdvisor() {
             {/* Suggested prompts */}
             <div style={{ marginBottom: 12 }}>
               <div style={{
-                fontSize: 9, letterSpacing: 2, color: "#2A4A66",
+                fontSize: 11, letterSpacing: 2, color: 'var(--text-mute)',
                 textTransform: "uppercase", marginBottom: 10,
                 display: "flex", alignItems: "center", gap: 8,
               }}>
@@ -387,7 +387,7 @@ export default function CSRMFCAIAdvisor() {
                     border: `1px solid rgba(255,255,255,0.07)`,
                     borderLeft: `3px solid ${cfg.color}66`,
                     borderRadius: 6, padding: "9px 14px",
-                    fontSize: 11, color: "#7A9AB8",
+                    fontSize: 11, color: 'var(--text-mute)',
                     textAlign: "left", cursor: "pointer",
                     fontFamily: "inherit",
                     transition: "all 0.2s",
@@ -438,7 +438,7 @@ export default function CSRMFCAIAdvisor() {
                 background: "rgba(255,255,255,0.03)",
                 border: `1px solid rgba(255,255,255,0.06)`,
                 borderRadius: 20, padding: "3px 10px",
-                fontSize: 10, color: "#3A5570",
+                fontSize: 11, color: 'var(--text-mute)',
                 cursor: "pointer", fontFamily: "inherit",
                 transition: "all 0.2s", whiteSpace: "nowrap",
               }}>
@@ -465,7 +465,7 @@ export default function CSRMFCAIAdvisor() {
             rows={1}
             style={{
               flex: 1, background: "transparent", border: "none", outline: "none",
-              color: "#C8D8E8", fontSize: 12, fontFamily: "inherit",
+              color: 'var(--text)', fontSize: 12, fontFamily: "inherit",
               resize: "none", lineHeight: 1.6, padding: 0,
               minHeight: 20, maxHeight: 120, overflowY: "auto",
               scrollbarWidth: "thin",
@@ -487,14 +487,14 @@ export default function CSRMFCAIAdvisor() {
               border: "none", cursor: input.trim() && !loading ? "pointer" : "default",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 14, transition: "all 0.2s", flexShrink: 0,
-              color: input.trim() && !loading ? "#020A10" : "#2A4A66",
+              color: input.trim() && !loading ? "#020A10" : 'var(--text-mute)',
             }}
           >
             {loading ? "⏳" : "↑"}
           </button>
         </div>
         <div style={{
-          fontSize: 9, color: "#1A3A5C", textAlign: "center",
+          fontSize: 11, color: 'var(--border)', textAlign: "center",
           marginTop: 6, letterSpacing: 1,
         }}>
           CSRMFC AI AI · {cfg.label} CONTEXT · POWERED BY CLAUDE · AU-2 LOGGED

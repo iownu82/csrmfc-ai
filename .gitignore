@@ -29,3 +29,13 @@ lambda-layers/shared/python/
 .terraform-build/
 .DS_Store
 **/.DS_Store
+
+# Theme-fix safety backups (ROLLBACK.md explains)
+*.pre-theme-fix.bak
+.theme-fix-backup-*/
+
+# All theme/font-fix safety backups
+*.pre-font-fix.bak
+*.pre-gauge-fix.bak
+# Vite dev cache
+node_modules/.vite/

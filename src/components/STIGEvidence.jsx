@@ -95,9 +95,9 @@ export default function STIGEvidence({ member }) {
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <div>
           <div style={{ fontSize:13, fontWeight:700, color:C.teal, letterSpacing:2 }}>📸 STIG EVIDENCE SUBMISSION</div>
-          <div style={{ fontSize:10, color:C.mute, letterSpacing:1, marginTop:2 }}>Single STIG implementation proof · Screenshot upload · ISSO/ISSM review</div>
+          <div style={{ fontSize:11, color:C.mute, letterSpacing:1, marginTop:2 }}>Single STIG implementation proof · Screenshot upload · ISSO/ISSM review</div>
         </div>
-        <div style={{ fontSize:9, color:C.mute, letterSpacing:1, textAlign:'right' }}>
+        <div style={{ fontSize:11, color:C.mute, letterSpacing:1, textAlign:'right' }}>
           <div>AU-10 COMPLIANT</div>
           <div style={{ color:C.teal }}>ALL SUBMISSIONS LOGGED</div>
         </div>
@@ -121,13 +121,13 @@ export default function STIGEvidence({ member }) {
             {/* STIG identifiers */}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:12 }}>
               <div>
-                <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>RULE ID *</div>
+                <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>RULE ID *</div>
                 <input value={ruleId} onChange={e=>setRuleId(e.target.value)}
                   placeholder="V-254239"
                   style={{ width:'100%', background:C.input, border:`1px solid ${ruleId?C.teal:C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:C.text, fontFamily:'inherit', outline:'none', boxSizing:'border-box', transition:'border-color 0.2s' }} />
               </div>
               <div>
-                <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>VULN ID</div>
+                <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>VULN ID</div>
                 <input value={vulnId} onChange={e=>setVulnId(e.target.value)}
                   placeholder="V-254239"
                   style={{ width:'100%', background:C.input, border:`1px solid ${C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:C.text, fontFamily:'inherit', outline:'none', boxSizing:'border-box' }} />
@@ -137,14 +137,14 @@ export default function STIGEvidence({ member }) {
             {/* CAT + Family */}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:12 }}>
               <div>
-                <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>CATEGORY *</div>
+                <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>CATEGORY *</div>
                 <select value={cat} onChange={e=>setCat(e.target.value)}
                   style={{ width:'100%', background:C.input, border:`1px solid ${CAT_COLORS[cat]||C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:CAT_COLORS[cat]||C.text, fontFamily:'inherit', outline:'none', cursor:'pointer', boxSizing:'border-box' }}>
                   <option>CAT I</option><option>CAT II</option><option>CAT III</option>
                 </select>
               </div>
               <div>
-                <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>STIG FAMILY *</div>
+                <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>STIG FAMILY *</div>
                 <select value={family} onChange={e=>setFamily(e.target.value)}
                   style={{ width:'100%', background:C.input, border:`1px solid ${C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:C.text, fontFamily:'inherit', outline:'none', cursor:'pointer', boxSizing:'border-box' }}>
                   {['Windows Server 2022','Windows Server 2019','Windows 10','Windows 11','RHEL 8','RHEL 9','Ubuntu 20.04','Ubuntu 22.04','Cisco IOS','Cisco NX-OS','Palo Alto PAN-OS','VMware ESXi','SQL Server 2019','IIS 10','Apache 2.4'].map(f=><option key={f}>{f}</option>)}
@@ -154,7 +154,7 @@ export default function STIGEvidence({ member }) {
 
             {/* Title */}
             <div style={{ marginBottom:12 }}>
-              <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>STIG TITLE / FINDING DESCRIPTION *</div>
+              <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>STIG TITLE / FINDING DESCRIPTION *</div>
               <input value={title} onChange={e=>setTitle(e.target.value)}
                 placeholder="Minimum password length must be 14 characters"
                 style={{ width:'100%', background:C.input, border:`1px solid ${title?C.teal:C.inputBdr}`, borderRadius:5, padding:'7px 10px', fontSize:11, color:C.text, fontFamily:'inherit', outline:'none', boxSizing:'border-box', transition:'border-color 0.2s' }} />
@@ -162,7 +162,7 @@ export default function STIGEvidence({ member }) {
 
             {/* Notes */}
             <div style={{ marginBottom:14 }}>
-              <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>IMPLEMENTATION NOTES</div>
+              <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>IMPLEMENTATION NOTES</div>
               <textarea value={notes} onChange={e=>setNotes(e.target.value)}
                 placeholder="Describe how the STIG was implemented — GPO path, registry key set, command run, etc."
                 rows={3}
@@ -171,7 +171,7 @@ export default function STIGEvidence({ member }) {
 
             {/* Screenshot upload */}
             <div style={{ marginBottom:16 }}>
-              <div style={{ fontSize:9, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>EVIDENCE SCREENSHOT *</div>
+              <div style={{ fontSize:11, letterSpacing:1.5, color:C.mute, marginBottom:5 }}>EVIDENCE SCREENSHOT *</div>
               <div
                 onDrop={handleDrop} onDragOver={e=>e.preventDefault()}
                 onClick={()=>fileRef.current?.click()}
@@ -187,15 +187,15 @@ export default function STIGEvidence({ member }) {
                     <img src={imagePreview} alt="Evidence" style={{ maxWidth:'100%', maxHeight:180, borderRadius:4, display:'block' }} />
                     <div style={{ position:'absolute', top:6, right:6 }}>
                       <button onClick={e=>{e.stopPropagation();setImage(null);setImagePreview(null);}}
-                        style={{ background:'rgba(255,68,68,0.8)', border:'none', borderRadius:4, color:'white', fontSize:10, padding:'2px 8px', cursor:'pointer' }}>✕ Remove</button>
+                        style={{ background:'rgba(255,68,68,0.8)', border:'none', borderRadius:4, color:'white', fontSize:11, padding:'3px 10px', cursor:'pointer' }}>✕ Remove</button>
                     </div>
-                    <div style={{ fontSize:9, color:C.teal, marginTop:6, letterSpacing:1 }}>✓ {image?.name||'screenshot.png'}</div>
+                    <div style={{ fontSize:11, color:C.teal, marginTop:6, letterSpacing:1 }}>✓ {image?.name||'screenshot.png'}</div>
                   </div>
                 ) : (
                   <>
                     <div style={{ fontSize:24, marginBottom:8 }}>📸</div>
                     <div style={{ fontSize:11, color:C.dim }}>Drag & drop screenshot or click to upload</div>
-                    <div style={{ fontSize:9, color:C.mute, marginTop:4 }}>PNG, JPG, BMP · Max 10MB · Shows implemented STIG setting</div>
+                    <div style={{ fontSize:11, color:C.mute, marginTop:4 }}>PNG, JPG, BMP · Max 10MB · Shows implemented STIG setting</div>
                   </>
                 )}
               </div>
@@ -203,7 +203,7 @@ export default function STIGEvidence({ member }) {
             </div>
 
             {/* What to screenshot guidance */}
-            <div style={{ background:C.tintBlue, border:`1px solid ${C.blue}33`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:10, color:C.dim }}>
+            <div style={{ background:C.tintBlue, border:`1px solid ${C.blue}33`, borderRadius:6, padding:'10px 14px', marginBottom:14, fontSize:11, color:C.dim }}>
               <div style={{ color:C.blue, fontWeight:700, marginBottom:5, letterSpacing:1 }}>📋 EVIDENCE SCREENSHOT GUIDANCE</div>
               <div>• <strong>Registry:</strong> Show full path + value name + data in Registry Editor</div>
               <div>• <strong>Group Policy:</strong> Show the RSOP or GPO setting with correct value</div>
@@ -236,7 +236,7 @@ export default function STIGEvidence({ member }) {
           {/* Alert banner */}
           <div style={{ background:C.tintBlue, border:`1px solid ${C.blue}44`, borderRadius:8, padding:'12px 16px', marginBottom:14 }}>
             <div style={{ fontSize:11, fontWeight:700, color:C.blue, letterSpacing:1, marginBottom:6 }}>⚡ HOW IT WORKS</div>
-            <div style={{ fontSize:10, color:C.dim, lineHeight:1.7 }}>
+            <div style={{ fontSize:11, color:C.dim, lineHeight:1.7 }}>
               1. SysAdmin implements the STIG on the system<br/>
               2. Takes screenshot proving the setting is configured<br/>
               3. Submits here — ISSO + ISSM get in-app alert<br/>
@@ -255,19 +255,19 @@ export default function STIGEvidence({ member }) {
               <div key={i} style={{ padding:'12px 16px', borderBottom:`1px solid ${C.border}`, transition:'background 0.1s' }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:6 }}>
                   <div>
-                    <span style={{ fontSize:9, color:C.mute, letterSpacing:1 }}>{s.id} · </span>
-                    <span style={{ fontSize:10, fontWeight:700, color:CAT_COLORS[s.cat]||C.orange }}>{s.cat}</span>
-                    <span style={{ fontSize:9, color:C.mute }}> · {s.family}</span>
+                    <span style={{ fontSize:11, color:C.mute, letterSpacing:1 }}>{s.id} · </span>
+                    <span style={{ fontSize:11, fontWeight:700, color:CAT_COLORS[s.cat]||C.orange }}>{s.cat}</span>
+                    <span style={{ fontSize:11, color:C.mute }}> · {s.family}</span>
                   </div>
-                  <div style={{ fontSize:9, fontWeight:700, color:statusColor(s.status), letterSpacing:1 }}>
+                  <div style={{ fontSize:11, fontWeight:700, color:statusColor(s.status), letterSpacing:1 }}>
                     {statusLabel(s.status)}
                   </div>
                 </div>
                 <div style={{ fontSize:11, color:C.text, marginBottom:4 }}>{s.ruleId} — {s.title}</div>
-                <div style={{ fontSize:9, color:C.mute }}>{s.submittedBy} · {s.submittedAt}</div>
-                {s.notes && <div style={{ fontSize:9, color:C.dim, marginTop:4, fontStyle:'italic' }}>{s.notes}</div>}
+                <div style={{ fontSize:11, color:C.mute }}>{s.submittedBy} · {s.submittedAt}</div>
+                {s.notes && <div style={{ fontSize:11, color:C.dim, marginTop:4, fontStyle:'italic' }}>{s.notes}</div>}
                 {s.status==='approved' && s.approvedBy && (
-                  <div style={{ fontSize:9, color:C.green, marginTop:4 }}>✓ Approved by {s.approvedBy} · {s.approvedAt}</div>
+                  <div style={{ fontSize:11, color:C.green, marginTop:4 }}>✓ Approved by {s.approvedBy} · {s.approvedAt}</div>
                 )}
                 {s.preview && (
                   <img src={s.preview} alt="Evidence" style={{ maxWidth:'100%', maxHeight:80, borderRadius:4, marginTop:8, opacity:0.8 }} />

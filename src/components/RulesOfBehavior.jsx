@@ -35,29 +35,29 @@ export default function RulesOfBehaviorModal({ onAccept }) {
       background:'rgba(0,0,0,0.82)', zIndex:2000,
       display:'flex', alignItems:'center', justifyContent:'center',
       padding:20, ...mono }}>
-      <div style={{ background:'#0d1b2e', border:'2px solid #1e3a5f',
+      <div style={{ background:'var(--panel-alt)', border:'2px solid #1e3a5f',
         borderRadius:8, padding:32, width:620, maxWidth:'100%',
         maxHeight:'90vh', display:'flex', flexDirection:'column', gap:0 }}>
 
         <div style={{ marginBottom:20 }}>
-          <div style={{ fontSize:10, color:'#4a7a9b', letterSpacing:3, marginBottom:6 }}>
+          <div style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:3, marginBottom:6 }}>
             NIST 800-53 PL-4 · PS-6 · DoD required
           </div>
-          <div style={{ fontSize:16, fontWeight:700, color:'#e0e8f0', letterSpacing:1 }}>
+          <div style={{ fontSize:16, fontWeight:700, color:'var(--text)', letterSpacing:1 }}>
             RULES OF BEHAVIOR
           </div>
-          <div style={{ fontSize:11, color:'#4a7a9b', marginTop:4, lineHeight:1.6 }}>
+          <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:4, lineHeight:1.6 }}>
             Read and acknowledge the following rules before accessing RiskRadar.
             This acknowledgment is logged and required annually.
           </div>
         </div>
 
-        <div style={{ flex:1, overflowY:'auto', background:'#061224',
+        <div style={{ flex:1, overflowY:'auto', background:'var(--panel)',
           border:'1px solid #1e3a5f', borderRadius:6,
           padding:'16px 20px', marginBottom:18 }}>
           {RULES.map((rule, i) => (
             <div key={i} style={{ display:'flex', gap:12, marginBottom: i < RULES.length-1 ? 14 : 0,
-              fontSize:12, color:'#9ab0c8', lineHeight:1.7 }}>
+              fontSize:12, color:'var(--text)', lineHeight:1.7 }}>
               <span style={{ color:'#1e4a8a', fontWeight:700, flexShrink:0, marginTop:1 }}>
                 {String(i+1).padStart(2,'0')}
               </span>
@@ -69,15 +69,15 @@ export default function RulesOfBehaviorModal({ onAccept }) {
         {member && (
           <div style={{ background:'rgba(0,60,120,0.12)', border:'1px solid #1e3a5f',
             borderRadius:4, padding:'8px 14px', marginBottom:14,
-            fontSize:11, color:'#4a7a9b' }}>
-            Acknowledging as: <span style={{color:'#a0b8d0'}}>{member.display_name || 'Demo User'}</span>
-            {' · '}Role: <span style={{color:'#a0b8d0'}}>{(member.role||'issm').toUpperCase()}</span>
+            fontSize:11, color:'var(--text-mute)' }}>
+            Acknowledging as: <span style={{color:'var(--text)'}}>{member.display_name || 'Demo User'}</span>
+            {' · '}Role: <span style={{color:'var(--text)'}}>{(member.role||'issm').toUpperCase()}</span>
             {' · '}{new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}
           </div>
         )}
 
         <label style={{ display:'flex', alignItems:'flex-start', gap:10, cursor:'pointer',
-          marginBottom:18, fontSize:12, color:'#9ab0c8', lineHeight:1.6 }}>
+          marginBottom:18, fontSize:12, color:'var(--text)', lineHeight:1.6 }}>
           <input type='checkbox' checked={checked} onChange={e=>setChecked(e.target.checked)}
             style={{ marginTop:2, accentColor:'#0066cc', flexShrink:0 }} />
           <span>
@@ -91,7 +91,7 @@ export default function RulesOfBehaviorModal({ onAccept }) {
           ...mono, width:'100%', padding:'11px 0',
           background: checked ? '#0055cc' : '#1a2a3a',
           border:'none', borderRadius:4, cursor: checked ? 'pointer' : 'not-allowed',
-          color: checked ? '#fff' : '#2a4a6b',
+          color: checked ? '#fff' : 'var(--text-mute)',
           fontSize:12, fontWeight:700, letterSpacing:1.5,
           opacity: busy ? 0.7 : 1, transition:'all 0.2s',
         }}>
