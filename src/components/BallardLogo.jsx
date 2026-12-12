@@ -40,10 +40,10 @@ export function SidebarLogo() {
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflow: 'hidden' }}>
       <IS3Mark size={36} />
       <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-        <span style={{ fontFamily: "'Courier New', monospace", fontSize: '20px',
-                       fontWeight: 900, letterSpacing: '2px', lineHeight: 1, whiteSpace: 'nowrap' }}>
-          <span style={{ color: '#cc1a2e' }}>RISK</span>
-          <span style={{ color: radarColor }}>RADAR</span>
+        <span style={{ fontFamily: "'Courier New', monospace", fontSize: '18px',
+                       fontWeight: 900, letterSpacing: '1.5px', lineHeight: 1, whiteSpace: 'nowrap' }}>
+          <span style={{ color: radarColor }}>CSRMFC</span>
+          <span style={{ color: '#cc1a2e' }}> AI</span>
         </span>
       </div>
     </div>

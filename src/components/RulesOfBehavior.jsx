@@ -47,7 +47,7 @@ export default function RulesOfBehaviorModal({ onAccept }) {
             RULES OF BEHAVIOR
           </div>
           <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:4, lineHeight:1.6 }}>
-            Read and acknowledge the following rules before accessing RiskRadar.
+            Read and acknowledge the following rules before accessing CSRMFC AI.
             This acknowledgment is logged and required annually.
           </div>
         </div>

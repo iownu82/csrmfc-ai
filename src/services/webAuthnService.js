@@ -12,7 +12,7 @@
  */
 
 const RP_ID   = window.location.hostname; // 'app.ballardis3.com' in production
-const RP_NAME = 'RiskRadar — Ballard IS3';
+const RP_NAME = 'CSRMFC AI — Ballard IS3';
 const CRED_STORE_KEY = 'rr_webauthn_creds'; // localStorage key for demo
 
 // ── Helpers ───────────────────────────────────────────────────────────────

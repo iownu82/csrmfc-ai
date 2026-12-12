@@ -13,17 +13,17 @@
  */
 
 const DEMO_MODE = !(import.meta.env?.VITE_SES_ENDPOINT);
-const FROM = 'RiskRadar <noreply@ballardis3.com>';
+const FROM = 'CSRMFC AI <noreply@ballardis3.com>';
 const BASE_URL = import.meta.env?.VITE_APP_URL || 'https://app.ballardis3.com';
 
 // ── Email templates ───────────────────────────────────────────────────────
 
 export function tplISSMBootstrap({ orgName, setupUrl, expiresIn = '24 hours' }) {
   return {
-    subject: `RiskRadar — You have been designated as ISSM for ${orgName}`,
+    subject: `CSRMFC AI — You have been designated as ISSM for ${orgName}`,
     text: `
 You have been designated as the primary Information System Security Manager (ISSM)
-for ${orgName} on RiskRadar by Ballard IS3.
+for ${orgName} on CSRMFC AI by Ballard IS3.
 
 Click the link below to set up your account:
 ${setupUrl}
@@ -33,7 +33,7 @@ Do not share this link. It is tied to your identity.
 
 If you did not expect this email, contact admin@ballardis3.com immediately.
 
-RiskRadar | Ballard IS3 | ballardis3.com
+CSRMFC AI | Ballard IS3 | ballardis3.com
     `.trim(),
     html: `
 <!DOCTYPE html>
@@ -51,7 +51,7 @@ RiskRadar | Ballard IS3 | ballardis3.com
     </h2>
     <p style="font-size:12px;line-height:1.8;margin-bottom:16px">
       You have been designated as the primary <strong style="color:#4a9fd4">Information System Security Manager (ISSM)</strong>
-      for <strong style="color:#e0e8f0">${orgName}</strong> on RiskRadar.
+      for <strong style="color:#e0e8f0">${orgName}</strong> on CSRMFC AI.
     </p>
     <p style="font-size:12px;line-height:1.8;margin-bottom:24px">
       Click the button below to set up your account. You will be required to:
@@ -81,10 +81,10 @@ RiskRadar | Ballard IS3 | ballardis3.com
 
 export function tplISSOInvite({ orgName, issmName, inviteUrl, expiresIn = '24 hours' }) {
   return {
-    subject: `RiskRadar — You have been designated as ISSO for ${orgName}`,
+    subject: `CSRMFC AI — You have been designated as ISSO for ${orgName}`,
     text: `
 ${issmName} has designated you as the Information System Security Officer (ISSO)
-for ${orgName} on RiskRadar.
+for ${orgName} on CSRMFC AI.
 
 As ISSO, you serve as the backup privileged account to the ISSM.
 
@@ -93,7 +93,7 @@ ${inviteUrl}
 
 This link expires in ${expiresIn} and is single-use.
 
-RiskRadar | Ballard IS3 | ballardis3.com
+CSRMFC AI | Ballard IS3 | ballardis3.com
     `.trim(),
     html: `
 <!DOCTYPE html>
@@ -134,9 +134,9 @@ RiskRadar | Ballard IS3 | ballardis3.com
 
 export function tplAccountLocked({ userEmail, orgName, lockedReason }) {
   return {
-    subject: `RiskRadar — Account locked: ${userEmail}`,
+    subject: `CSRMFC AI — Account locked: ${userEmail}`,
     text: `
-SECURITY ALERT — RiskRadar
+SECURITY ALERT — CSRMFC AI
 
 Account ${userEmail} in ${orgName} has been locked.
 Reason: ${lockedReason}
@@ -144,7 +144,7 @@ Reason: ${lockedReason}
 Action required: Log in as ISSM and re-enable the account from the Admin Console.
 All lockout events are logged and must be reviewed before re-enabling.
 
-RiskRadar | Ballard IS3
+CSRMFC AI | Ballard IS3
     `.trim(),
     html: `<p>Account <strong>${userEmail}</strong> locked: ${lockedReason}</p>`.trim()
   };
@@ -153,18 +153,18 @@ RiskRadar | Ballard IS3
 export function tplCyberAwarenessExpiry({ userName, userEmail, expiryDate, daysUntil, jkoUrl = 'https://jko.jten.mil' }) {
   const urgency = daysUntil <= 0 ? 'EXPIRED' : daysUntil <= 7 ? 'CRITICAL' : daysUntil <= 14 ? 'WARNING' : 'NOTICE';
   return {
-    subject: `RiskRadar — Cyber Awareness ${urgency}: ${userName} (${daysUntil <= 0 ? 'expired' : daysUntil + ' days'})`,
+    subject: `CSRMFC AI — Cyber Awareness ${urgency}: ${userName} (${daysUntil <= 0 ? 'expired' : daysUntil + ' days'})`,
     text: `
-Cyber Awareness ${urgency} — RiskRadar
+Cyber Awareness ${urgency} — CSRMFC AI
 
 User: ${userName} (${userEmail})
 Expiry date: ${expiryDate}
 Status: ${daysUntil <= 0 ? 'EXPIRED — account suspended' : daysUntil + ' days remaining'}
 
 Complete Cyber Awareness training at JKO: ${jkoUrl}
-Then upload your completion certificate to RiskRadar.
+Then upload your completion certificate to CSRMFC AI.
 
-RiskRadar | Ballard IS3
+CSRMFC AI | Ballard IS3
     `.trim(),
     html: `<p>Cyber Awareness ${urgency} for <strong>${userName}</strong>. Expires: ${expiryDate}.</p>`.trim()
   };
