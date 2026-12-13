@@ -54,7 +54,22 @@ logger.setLevel(logging.INFO)
 MAX_ACTION_LEN     = 128
 MAX_TARGET_TYPE_LEN = 64
 MAX_DETAILS_BYTES  = 32 * 1024   # 32KB JSON limit — protects DB from huge payloads
-MAX_QUERY_LIMIT    = 500
+MAX_QUERY_LIMIT     = 500
+# M-1: length caps on user-controlled audit fields. Prevents a client
+# from stuffing megabytes into session_id/nonce/UA/IP (DoS vector on
+# the audit_log row size + log-injection via long UA strings).
+MAX_SESSION_ID_LEN  = 64    # UUID is 36; 64 tolerates a scheme prefix.
+MAX_NONCE_LEN       = 128   # 32 bytes b64url = 43; 128 is comfortable.
+MAX_IP_ADDRESS_LEN  = 45    # IPv6 with brackets + zone id = 45.
+MAX_USER_AGENT_LEN  = 500   # Real-world UAs are <=~300.
+
+# M-9 AC-3: only these roles can read ALL audit events within their
+# tenant. Everyone else is restricted to their OWN events.
+# Keeps unprivileged users from doing sidelong surveillance of their
+# own org's activity (e.g. junior analyst watching when the ISSM is
+# or isn't logged in). Mirrors the DoD AU-7 'only authorized reviewers'
+# requirement.
+PRIVILEGED_AUDIT_ROLES = frozenset({"issm", "isso", "admin", "sca"})
 
 
 def _verify_caller(event: dict) -> dict:
@@ -137,7 +152,13 @@ def handle_post(event: dict, user_info: dict) -> dict:
         details_json = "{}"
 
     session_id  = body.get("session_id") or None
+    if session_id is not None and (not isinstance(session_id, str) or len(session_id) > MAX_SESSION_ID_LEN):
+        return bad_request("'session_id' must be string ≤64 chars",
+                           "INVALID_SESSION_ID", event=event)
     nonce       = body.get("nonce") or None
+    if nonce is not None and (not isinstance(nonce, str) or len(nonce) > MAX_NONCE_LEN):
+        return bad_request("'nonce' must be string ≤128 chars",
+                           "INVALID_NONCE", event=event)
 
     # Parse request_ts if provided; else use server clock (authoritative)
     request_ts_str = body.get("request_ts")
@@ -157,6 +178,14 @@ def handle_post(event: dict, user_info: dict) -> dict:
 
     ip         = _get_client_ip(event)
     user_agent = _get_user_agent(event)
+    # M-1: defensive caps on header-derived fields. Oversized values are
+    # truncated (not rejected — the audit row still writes with the
+    # structural truth we have). Log-injection payloads in UA strings get
+    # snipped to a safe size for CloudWatch.
+    if ip and len(ip) > MAX_IP_ADDRESS_LEN:
+        ip = ip[:MAX_IP_ADDRESS_LEN]
+    if user_agent and len(user_agent) > MAX_USER_AGENT_LEN:
+        user_agent = user_agent[:MAX_USER_AGENT_LEN]
 
     # ── Hash chain (AU-9) ──────────────────────────────────────────────
     # Build the entry dict in the canonical form expected by hash_chain.
@@ -267,7 +296,23 @@ def handle_get(event: dict, user_info: dict) -> dict:
     conditions = ["org_id = %s"]
     params: list = [org_id]
 
-    if qs.get("actor_id"):
+    # M-9: horizontal priv escalation guard. Unprivileged users can only
+    # read their OWN events, regardless of any actor_id query param they
+    # pass. A privileged user (ISSM/ISSO/admin/SCA) can filter by actor_id
+    # to review another user's activity.
+    caller_role = (user_info.get("role") or "").lower()
+    caller_id = user_info.get("user_id")
+    is_privileged = caller_role in PRIVILEGED_AUDIT_ROLES
+
+    if not is_privileged:
+        if not caller_id:
+            # No user_id on the token → can't scope — refuse.
+            return forbidden("Audit review requires an identified user",
+                             event=event)
+        conditions.append("actor_id = %s")
+        params.append(caller_id)
+    elif qs.get("actor_id"):
+        # Privileged + explicit actor_id filter honored.
         conditions.append("actor_id = %s")
         params.append(qs["actor_id"])
 

@@ -298,17 +298,46 @@ def verify_id_token(token: str) -> dict[str, Any]:
     return verify_token(token, expected_use="id")
 
 
+# RFC 4122 UUID (any version) — match hex chars + dashes in the standard
+# 8-4-4-4-12 shape. Case-insensitive. Matches v1/v4/v5 and nil UUID.
+# M-7: defense-in-depth on tenant_id. Cognito is the source of truth but
+# a defective JWT with a non-UUID custom:tenant_id would otherwise flow
+# straight into SQL queries via org_id filters.
+import re as _re
+_UUID_RE = _re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    _re.IGNORECASE,
+)
+
+
+def _validated_uuid(value: Any) -> Optional[str]:
+    """Return value if it's a UUID-shaped string, else None (fail-closed)."""
+    if not isinstance(value, str):
+        return None
+    if not _UUID_RE.match(value):
+        return None
+    return value
+
+
 def extract_user_info(claims: dict[str, Any]) -> dict[str, Any]:
     """
     Extract user-relevant claims from verified JWT for response payloads.
 
     Returns only safe-to-expose user info; never includes raw token data.
+
+    M-7: tenant_id is UUID-shape validated. A JWT with a non-UUID
+    custom:tenant_id yields tenant_id = None, which tenancy-scoped
+    handlers treat as "no tenant" and reject with 401. Belt-and-suspenders
+    on top of the Cognito-side guarantee.
     """
+    sub = claims.get("sub")
+    user_id = sub if isinstance(sub, str) and _UUID_RE.match(sub) else None
+
     return {
-        "user_id": claims.get("sub"),
-        "username": claims.get("username") or claims.get("cognito:username"),
-        "email": claims.get("email"),
-        "groups": claims.get("cognito:groups", []),
-        "role": claims.get("custom:role"),
-        "tenant_id": claims.get("custom:tenant_id"),
+        "user_id":   user_id,
+        "username":  claims.get("username") or claims.get("cognito:username"),
+        "email":     claims.get("email"),
+        "groups":    claims.get("cognito:groups", []),
+        "role":      claims.get("custom:role"),
+        "tenant_id": _validated_uuid(claims.get("custom:tenant_id")),
     }
