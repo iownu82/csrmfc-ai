@@ -15,6 +15,10 @@ Parameters:
     Default: dev
     AllowedValues: [dev, staging, prod]
 
+  ApiId:
+    Type: String
+    Description: RestApiId of the shared API Gateway (import from csrmfc-api-dev stack outputs).
+
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
@@ -85,22 +89,19 @@ Resources:
         ListPoam:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam
             Method: GET
         CreatePoam:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam
             Method: POST
         OptionsPoamRoot:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam
             Method: OPTIONS
             Auth:
@@ -108,29 +109,25 @@ Resources:
         GetPoamOne:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam/{id}
             Method: GET
         UpdatePoam:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam/{id}
             Method: PATCH
         DeletePoam:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam/{id}
             Method: DELETE
         OptionsPoamId:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /poam/{id}
             Method: OPTIONS
             Auth:

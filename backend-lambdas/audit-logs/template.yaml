@@ -23,6 +23,10 @@ Parameters:
     Default: dev
     AllowedValues: [dev, staging, prod]
 
+  ApiId:
+    Type: String
+    Description: RestApiId of the shared API Gateway (import from csrmfc-api-dev stack outputs).
+
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
@@ -93,22 +97,19 @@ Resources:
         PostAudit:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /audit
             Method: POST
         GetAudit:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /audit
             Method: GET
         OptionsAudit:
           Type: Api
           Properties:
-            RestApiId:
-              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            RestApiId: !Ref ApiId
             Path: /audit
             Method: OPTIONS
             Auth:
