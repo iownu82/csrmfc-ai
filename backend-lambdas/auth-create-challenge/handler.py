@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import sys
+from cognito_client import audit_log_attempt
 
 sys.path.insert(0, "/var/task")
 sys.path.insert(0, "/opt/python")
@@ -50,6 +51,7 @@ def _error(event, response, reason, request_id, user_sub=None):
 
 def lambda_handler(event: dict, context) -> dict:
     request_id = context.aws_request_id if context else "no-context"
+    audit_log_attempt(event_type="cognito_create_challenge_start", success=True, request_id=request_id)
     request = event.get("request", {})
     response = event.setdefault("response", {})
 
@@ -117,6 +119,7 @@ def lambda_handler(event: dict, context) -> dict:
         "request_id": request_id,
     }))
 
+    audit_log_attempt(event_type="cognito_create_challenge", success=True, request_id=request_id)
     return event
 
 

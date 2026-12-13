@@ -30,6 +30,7 @@ import logging
 import os
 import sys
 import time
+from cognito_client import audit_log_attempt
 
 sys.path.insert(0, "/var/task")
 sys.path.insert(0, "/opt/python")  # Lambda layer path
@@ -105,6 +106,7 @@ def lambda_handler(event: dict, context) -> dict:
     id_token, access_token = extract_auth_token(event)
 
     if not id_token and not access_token:
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication required")
 
     try:
@@ -113,10 +115,12 @@ def lambda_handler(event: dict, context) -> dict:
         else:
             claims = verify_access_token(access_token)
     except JWTVerificationError as e:
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Session expired or invalid")
 
     user_sub = claims.get("sub")
     if not user_sub:
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Invalid session")
 
     # Step 2: Parse request body
@@ -126,6 +130,7 @@ def lambda_handler(event: dict, context) -> dict:
             body_raw = base64.b64decode(body_raw).decode("utf-8")
         body = json.loads(body_raw)
     except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="MALFORMED_BODY", request_id=request_id)
         return bad_request("Invalid request body", error_code="MALFORMED_BODY")
 
     challenge_id = body.get("challengeId")
@@ -133,8 +138,10 @@ def lambda_handler(event: dict, context) -> dict:
     friendly_name = body.get("friendlyName") or "Passkey"
 
     if not challenge_id or not isinstance(challenge_id, str):
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="MISSING_CHALLENGE", request_id=request_id)
         return bad_request("challengeId is required", error_code="MISSING_CHALLENGE")
     if not credential_dict or not isinstance(credential_dict, dict):
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="MISSING_CREDENTIAL", request_id=request_id)
         return bad_request("credential is required", error_code="MISSING_CREDENTIAL")
     if len(friendly_name) > 256:
         friendly_name = friendly_name[:256]
@@ -151,6 +158,7 @@ def lambda_handler(event: dict, context) -> dict:
         chal_item = chal_resp.get("Item")
     except ClientError:
         logger.exception("Failed to read challenge")
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to read challenge")
 
     if not chal_item:
@@ -168,6 +176,7 @@ def lambda_handler(event: dict, context) -> dict:
         )
 
     if chal_item.get("purpose") != "registration":
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="INVALID_CHALLENGE", request_id=request_id)
         return bad_request("Challenge is not for registration", error_code="INVALID_CHALLENGE")
 
     expected_challenge_b64 = chal_item.get("challenge")
@@ -200,6 +209,7 @@ def lambda_handler(event: dict, context) -> dict:
         )
     except Exception as e:
         logger.exception("Unexpected error during attestation verification")
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Verification failed")
 
     # Step 5: Store the credential in DynamoDB
@@ -228,6 +238,7 @@ def lambda_handler(event: dict, context) -> dict:
         })
     except ClientError:
         logger.exception("Failed to store credential")
+        audit_log_attempt(event_type="passkey_register_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to store credential")
 
     # Step 6: Clean up the challenge (single-use)
@@ -246,6 +257,7 @@ def lambda_handler(event: dict, context) -> dict:
         "request_id": request_id,
     }))
 
+    audit_log_attempt(event_type="passkey_register_verify", success=True, request_id=request_id, extra={"credential_id": credential_id_b64, "friendly_name": friendly_name})
     return success({
         "status": "registered",
         "credential_id": credential_id_b64,

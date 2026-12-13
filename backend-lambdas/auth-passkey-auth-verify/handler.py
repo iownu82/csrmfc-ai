@@ -37,6 +37,7 @@ import os
 import secrets
 import sys
 import time
+from cognito_client import audit_log_attempt
 
 sys.path.insert(0, "/var/task")
 sys.path.insert(0, "/opt/python")  # Lambda layer path
@@ -115,14 +116,17 @@ def lambda_handler(event: dict, context) -> dict:
             body_raw = base64.b64decode(body_raw).decode("utf-8")
         body = json.loads(body_raw)
     except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="MALFORMED_BODY", request_id=request_id)
         return bad_request("Invalid request body", error_code="MALFORMED_BODY")
 
     challenge_id = body.get("challengeId")
     credential_dict = body.get("credential")
 
     if not challenge_id or not isinstance(challenge_id, str):
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="MISSING_CHALLENGE", request_id=request_id)
         return bad_request("challengeId is required", error_code="MISSING_CHALLENGE")
     if not credential_dict or not isinstance(credential_dict, dict):
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="MISSING_CREDENTIAL", request_id=request_id)
         return bad_request("credential is required", error_code="MISSING_CREDENTIAL")
 
     table = dynamodb.Table(PASSKEY_TABLE)
@@ -149,11 +153,13 @@ def lambda_handler(event: dict, context) -> dict:
                 "challenge_id": challenge_id,
                 "request_id": request_id,
             }))
+            audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
             return unauthorized("Authentication failed")
 
         chal_item = items[0]
     except ClientError:
         logger.exception("Failed to query challenge")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to verify")
 
     # Step 3: Validate the challenge entry
@@ -168,6 +174,7 @@ def lambda_handler(event: dict, context) -> dict:
         return unauthorized("Authentication failed")  # generic for IA-6
 
     if chal_item.get("purpose") != "authentication":
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
 
     expected_challenge_b64 = chal_item.get("challenge")
@@ -182,11 +189,13 @@ def lambda_handler(event: dict, context) -> dict:
             table.delete_item(Key={"user_sub": user_sub, "credential_id": challenge_key})
         except ClientError:
             pass
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
 
     # Step 4: Look up the credential the user is presenting
     cred_id_str = credential_dict.get("id", "")
     if not cred_id_str:
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="MISSING_CREDENTIAL_ID", request_id=request_id)
         return bad_request("credential.id missing", error_code="MISSING_CREDENTIAL_ID")
 
     # Query by credential_id (GSI)
@@ -199,6 +208,7 @@ def lambda_handler(event: dict, context) -> dict:
         cred_items = cred_resp.get("Items", [])
     except ClientError:
         logger.exception("Failed to look up credential")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to verify")
 
     if not cred_items:
@@ -208,6 +218,7 @@ def lambda_handler(event: dict, context) -> dict:
             "user_sub": user_sub,
             "request_id": request_id,
         }))
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
 
     cred_item = cred_items[0]
@@ -220,6 +231,7 @@ def lambda_handler(event: dict, context) -> dict:
             "user_sub": user_sub,
             "request_id": request_id,
         }))
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
 
     # Step 5: Verify the assertion
@@ -249,9 +261,11 @@ def lambda_handler(event: dict, context) -> dict:
             "user_sub": user_sub,
             "request_id": request_id,
         }))
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
     except Exception:
         logger.exception("Unexpected error during assertion verification")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Verification failed")
 
     # Step 6: sign_count is owned by auth-verify-challenge (Cognito trigger).
@@ -300,9 +314,11 @@ def lambda_handler(event: dict, context) -> dict:
                 break
         if not user_email:
             logger.error("admin_get_user returned no email for verified user")
+            audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
             return internal_error("User lookup failed")
     except ClientError:
         logger.exception("Failed to look up user email")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("User lookup failed")
 
     # Step 8b: Initiate CUSTOM_AUTH flow
@@ -321,6 +337,7 @@ def lambda_handler(event: dict, context) -> dict:
         )
     except ClientError as e:
         logger.exception("admin_initiate_auth failed")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Authentication initiation failed")
 
     challenge_name = init_resp.get("ChallengeName")
@@ -331,6 +348,7 @@ def lambda_handler(event: dict, context) -> dict:
             "Unexpected initiate_auth response: challenge=%s session=%s",
             challenge_name, bool(cognito_session)
         )
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Unexpected auth flow state")
 
     # Step 8c: Respond to the CUSTOM_CHALLENGE with the assertion
@@ -349,11 +367,13 @@ def lambda_handler(event: dict, context) -> dict:
         )
     except ClientError as e:
         logger.exception("admin_respond_to_auth_challenge failed")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Authentication challenge response failed")
 
     auth_result = respond_resp.get("AuthenticationResult")
     if not auth_result:
         logger.error("CUSTOM_AUTH did not issue tokens: %s", respond_resp.get("ChallengeName"))
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication failed")
 
     # Now that Cognito has accepted the assertion, clean up the challenge row
@@ -368,6 +388,7 @@ def lambda_handler(event: dict, context) -> dict:
 
     if not all([access_token, id_token, refresh_token]):
         logger.error("Incomplete tokens returned from CUSTOM_AUTH")
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Token issuance failed")
 
     # Step 8d: Verify the ID token to extract user info for response body
@@ -376,6 +397,7 @@ def lambda_handler(event: dict, context) -> dict:
         user_info = extract_user_info(id_claims)
     except JWTVerificationError as e:
         logger.error("Failed to verify ID token after CUSTOM_AUTH: %s", e)
+        audit_log_attempt(event_type="passkey_auth_verify", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Token verification failed")
 
     # Step 8e: Generate CSRF + build cookies
@@ -396,6 +418,7 @@ def lambda_handler(event: dict, context) -> dict:
         "request_id": request_id,
     }))
 
+    audit_log_attempt(event_type="passkey_auth_verify", success=True, username=user_info.get("email"), request_id=request_id, extra={"user_id": user_info.get("user_id")})
     return success(
         data={
             "status": "authenticated",

@@ -27,6 +27,7 @@ import logging
 import os
 import secrets
 import sys
+from cognito_client import audit_log_attempt
 
 sys.path.insert(0, "/var/task")
 sys.path.insert(0, "/opt/python")  # Lambda layer path
@@ -105,6 +106,7 @@ def lambda_handler(event: dict, context) -> dict:
     id_token, access_token = extract_auth_token(event)
 
     if not id_token and not access_token:
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Authentication required to register a passkey")
 
     try:
@@ -114,6 +116,7 @@ def lambda_handler(event: dict, context) -> dict:
             claims = verify_access_token(access_token)
     except JWTVerificationError as e:
         logger.info("JWT verification failed: %s", str(e))
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="UNAUTHORIZED", request_id=request_id)
         return unauthorized("Session expired or invalid")
 
     user_sub = claims.get("sub")
@@ -122,6 +125,7 @@ def lambda_handler(event: dict, context) -> dict:
 
     if not user_sub:
         logger.error("No sub claim in verified token")
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Invalid session")
 
     # Step 2: Look up existing credentials for this user (we exclude them so
@@ -135,6 +139,7 @@ def lambda_handler(event: dict, context) -> dict:
         existing_credentials = response.get("Items", [])
     except ClientError as e:
         logger.exception("Failed to query existing credentials")
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to read credentials")
 
     exclude_credentials = []
@@ -187,6 +192,7 @@ def lambda_handler(event: dict, context) -> dict:
         )
     except Exception as e:
         logger.exception("Failed to generate registration options")
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to generate challenge")
 
     # Step 4: Save the challenge to DynamoDB with TTL so verify can validate it
@@ -206,6 +212,7 @@ def lambda_handler(event: dict, context) -> dict:
         })
     except ClientError as e:
         logger.exception("Failed to save challenge")
+        audit_log_attempt(event_type="passkey_register_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to issue challenge")
 
     # Step 5: Audit log
@@ -224,6 +231,7 @@ def lambda_handler(event: dict, context) -> dict:
         "challengeId": challenge_id,
         "expiresIn": CHALLENGE_TTL_SECONDS,
     }
+    audit_log_attempt(event_type="passkey_register_options", success=True, request_id=request_id)
     return success(response_body)
 
 

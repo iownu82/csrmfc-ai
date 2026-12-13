@@ -28,6 +28,7 @@ import os
 import secrets
 import sys
 import time
+from cognito_client import audit_log_attempt
 
 sys.path.insert(0, "/var/task")
 sys.path.insert(0, "/opt/python")  # Lambda layer path
@@ -98,12 +99,15 @@ def lambda_handler(event: dict, context) -> dict:
             body_raw = base64.b64decode(body_raw).decode("utf-8")
         body = json.loads(body_raw)
     except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="MALFORMED_BODY", request_id=request_id)
         return bad_request("Invalid request body", error_code="MALFORMED_BODY")
 
     email = body.get("email")
     if not email or not isinstance(email, str):
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="MISSING_EMAIL", request_id=request_id)
         return bad_request("Email is required", error_code="MISSING_EMAIL")
     if len(email) > 256 or "@" not in email:
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="INVALID_EMAIL", request_id=request_id)
         return bad_request("Invalid email format", error_code="INVALID_EMAIL")
 
     # Step 2: Look up the user's sub from Cognito (email -> user_sub)
@@ -127,6 +131,7 @@ def lambda_handler(event: dict, context) -> dict:
         }))
     except ClientError as e:
         logger.exception("Failed to look up user")
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to process request")
 
     # Step 3: Look up registered credentials for this user
@@ -178,6 +183,7 @@ def lambda_handler(event: dict, context) -> dict:
         )
     except Exception:
         logger.exception("Failed to generate authentication options")
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to generate challenge")
 
     # Step 5: Save the challenge to DynamoDB with TTL
@@ -201,6 +207,7 @@ def lambda_handler(event: dict, context) -> dict:
         })
     except ClientError:
         logger.exception("Failed to save challenge")
+        audit_log_attempt(event_type="passkey_auth_options", success=False, error_code="INTERNAL_ERROR", request_id=request_id)
         return internal_error("Failed to issue challenge")
 
     # Step 6: Audit log
@@ -220,6 +227,7 @@ def lambda_handler(event: dict, context) -> dict:
         "challengeId": challenge_id,
         "expiresIn": CHALLENGE_TTL_SECONDS,
     }
+    audit_log_attempt(event_type="passkey_auth_options", success=True, request_id=request_id)
     return success(response_body)
 
 
