@@ -1,0 +1,13 @@
+# backend-lambdas/requirements-test.txt
+#
+# Test-only dependencies. Installed into the dev/CI virtualenv but NEVER
+# packaged into a Lambda zip.
+#
+# pytest-env is used by pytest.ini's [pytest] env = block to set the
+# required env vars at test collection time (before any _shared/ module
+# can import and fail-fast on their absence).
+
+pytest==8.3.3
+pytest-env==1.1.5
+authlib==1.3.2     # same version pinned in production Lambda requirements
+cryptography>=42.0 # transitive, pinned loosely
