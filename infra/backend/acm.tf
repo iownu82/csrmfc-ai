@@ -1,6 +1,6 @@
 # infra/backend/acm.tf
 #
-# ACM cert for api.staging.app.bis3ai.com in us-gov-west-1.
+# ACM cert for api.staging.csrmfc.com in us-gov-west-1.
 # DNS validation via Cloudflare CNAME (manual step).
 
 resource "aws_acm_certificate" "api" {
@@ -13,7 +13,7 @@ resource "aws_acm_certificate" "api" {
 
   tags = {
     Name        = "bis3-defense-api-staging-cert"
-    Description = "ACM cert for api.staging.app.bis3ai.com"
+    Description = "ACM cert for api.staging.csrmfc.com"
     Domain      = "api.staging.app.bis3ai.com"
   }
 }

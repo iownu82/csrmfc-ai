@@ -1,6 +1,6 @@
 # infra/frontend/apigateway.tf
 #
-# REST API Gateway providing the public entry point for staging.app.bis3ai.com.
+# REST API Gateway providing the public entry point for staging.csrmfc.com.
 # We use REST API (not HTTP API) because WAFv2 only supports REST API stages.
 #
 # Architecture:
@@ -23,7 +23,7 @@
 
 resource "aws_api_gateway_rest_api" "frontend" {
   name        = "bis3-defense-frontend-api"
-  description = "REST API for BIS3 Defense staging frontend at staging.app.bis3ai.com"
+  description = "REST API for BIS3 Defense staging frontend at staging.csrmfc.com"
 
   endpoint_configuration {
     types = ["REGIONAL"]
@@ -33,7 +33,7 @@ resource "aws_api_gateway_rest_api" "frontend" {
 
   tags = {
     Name        = "bis3-defense-frontend-api"
-    Description = "Frontend REST API for staging.app.bis3ai.com"
+    Description = "Frontend REST API for staging.csrmfc.com"
     APIType     = "rest-api"
   }
 }
@@ -180,7 +180,7 @@ resource "aws_api_gateway_domain_name" "staging" {
 
   tags = {
     Name        = "bis3-defense-staging-domain"
-    Description = "Custom domain for staging.app.bis3ai.com"
+    Description = "Custom domain for staging.csrmfc.com"
   }
 }
 

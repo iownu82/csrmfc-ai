@@ -1,11 +1,11 @@
 # infra/frontend/acm.tf
 #
-# ACM certificate for staging.app.bis3ai.com in us-gov-west-1.
+# ACM certificate for staging.csrmfc.com in us-gov-west-1.
 # (NOT us-east-1 because we're not using commercial CloudFront - everything
 # stays in GovCloud per the security-first architecture decision.)
 #
 # DNS validation: ACM creates _acme-challenge CNAME records that we must
-# manually add to Cloudflare for bis3ai.com. After the records propagate,
+# manually add to Cloudflare for csrmfc.com. After the records propagate,
 # ACM auto-validates and issues the certificate.
 #
 # Federal compliance:
@@ -17,7 +17,7 @@ resource "aws_acm_certificate" "staging" {
   domain_name       = "staging.app.bis3ai.com"
   validation_method = "DNS"
 
-  # When we replace this cert (e.g., expand to *.bis3ai.com later), AWS
+  # When we replace this cert (e.g., expand to *.csrmfc.com later), AWS
   # creates the new cert before destroying the old to avoid downtime.
   lifecycle {
     create_before_destroy = true
@@ -25,7 +25,7 @@ resource "aws_acm_certificate" "staging" {
 
   tags = {
     Name        = "bis3-defense-staging-cert"
-    Description = "ACM cert for staging.app.bis3ai.com"
+    Description = "ACM cert for staging.csrmfc.com"
     Domain      = "staging.app.bis3ai.com"
   }
 }

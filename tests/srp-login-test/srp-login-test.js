@@ -33,7 +33,7 @@ const {
 // ============================================================================
 // CONFIG
 // ============================================================================
-const API_BASE = 'https://api.staging.app.bis3ai.com';
+const API_BASE = 'https://api.staging.csrmfc.com';
 const USER_POOL_ID = 'us-gov-west-1_0VaQnbcFH';
 const CLIENT_ID = 'anrf7jlfgfevp7c6esu705p7k';
 const TEST_EMAIL = 'test@bis3defense.com';

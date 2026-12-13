@@ -2,7 +2,7 @@
 #
 # AWS provider for GovCloud (us-gov-west-1).
 # Note: Environment="staging" (vs foundation's "shared") since this module
-# specifically deploys to the staging.app.bis3ai.com subdomain.
+# specifically deploys to the staging.csrmfc.com subdomain.
 
 provider "aws" {
   region  = "us-gov-west-1"

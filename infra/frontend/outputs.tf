@@ -9,7 +9,7 @@
 # ============================================================================
 
 output "acm_certificate_arn" {
-  description = "ARN of the ACM cert for staging.app.bis3ai.com"
+  description = "ARN of the ACM cert for staging.csrmfc.com"
   value       = aws_acm_certificate.staging.arn
 }
 
@@ -53,7 +53,7 @@ output "custom_domain_name" {
 }
 
 output "custom_domain_regional_target" {
-  description = "API Gateway regional target hostname. Add as CNAME at Cloudflare for staging.app.bis3ai.com."
+  description = "API Gateway regional target hostname. Add as CNAME at Cloudflare for staging.csrmfc.com."
   value       = aws_api_gateway_domain_name.staging.regional_domain_name
 }
 

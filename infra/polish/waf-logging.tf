@@ -27,7 +27,7 @@ resource "aws_cloudwatch_log_group" "waf_frontend" {
 
   tags = {
     Name        = "aws-waf-logs-bis3-defense-frontend"
-    Description = "WAFv2 logs for frontend ACL - staging.app.bis3ai.com"
+    Description = "WAFv2 logs for frontend ACL - staging.csrmfc.com"
     LogType     = "wafv2"
     WAFTarget   = "frontend"
   }
@@ -40,7 +40,7 @@ resource "aws_cloudwatch_log_group" "waf_backend" {
 
   tags = {
     Name        = "aws-waf-logs-bis3-defense-api"
-    Description = "WAFv2 logs for backend API ACL - api.staging.app.bis3ai.com"
+    Description = "WAFv2 logs for backend API ACL - api.staging.csrmfc.com"
     LogType     = "wafv2"
     WAFTarget   = "backend"
   }

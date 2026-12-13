@@ -162,7 +162,7 @@ DIB SMBs (companies NAICS 336413, 336412, 334511, 332710, 336414, 541712, 541330
 **Fredrick Ballard, CTO** · fredrick@bis3defense.com · [LinkedIn]
 **Sandra Ballard, CEO** · sandra@bis3defense.com
 **BIS3 Defense** · 2100 Legacy Drive, Apt 206, Plano TX 75023
-**Web:** app.csrmfc.com · csrmfc.com · bis3ai.com
+**Web:** app.csrmfc.com · csrmfc.com · csrmfc.com
 **SAM.gov:** UEI ZJ4MRJGQD9Q5 · CAGE 9HSD3
 
 ---

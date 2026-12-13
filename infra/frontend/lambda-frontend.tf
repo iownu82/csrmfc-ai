@@ -143,7 +143,7 @@ data "archive_file" "frontend_stub_zip" {
 
 resource "aws_lambda_function" "frontend_stub" {
   function_name = "bis3-defense-frontend-stub"
-  description   = "Stub Lambda returning placeholder HTML for staging.app.bis3ai.com (replaced in Stage 7)"
+  description   = "Stub Lambda returning placeholder HTML for staging.csrmfc.com (replaced in Stage 7)"
   role          = aws_iam_role.frontend_stub.arn
 
   # Inline package via archive_file data source

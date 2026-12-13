@@ -1,6 +1,6 @@
 # infra/backend/apigateway.tf
 #
-# REST API Gateway for api.staging.app.bis3ai.com.
+# REST API Gateway for api.staging.csrmfc.com.
 # 14 routes wired to 14 Lambda placeholders. Custom domain + base path mapping.
 # Account-level CloudWatch Logs role was registered in frontend module - reused here.
 #
@@ -17,7 +17,7 @@
 
 resource "aws_api_gateway_rest_api" "backend" {
   name        = "bis3-defense-backend-api"
-  description = "REST API for BIS3 Defense auth backend at api.staging.app.bis3ai.com"
+  description = "REST API for BIS3 Defense auth backend at api.staging.csrmfc.com"
 
   endpoint_configuration {
     types = ["REGIONAL"]
@@ -25,7 +25,7 @@ resource "aws_api_gateway_rest_api" "backend" {
 
   tags = {
     Name        = "bis3-defense-backend-api"
-    Description = "Backend REST API for api.staging.app.bis3ai.com"
+    Description = "Backend REST API for api.staging.csrmfc.com"
     APIType     = "rest-api"
   }
 }
@@ -230,7 +230,7 @@ resource "aws_api_gateway_domain_name" "api_staging" {
 
   tags = {
     Name        = "bis3-defense-api-staging-domain"
-    Description = "Custom domain for api.staging.app.bis3ai.com"
+    Description = "Custom domain for api.staging.csrmfc.com"
   }
 }
 

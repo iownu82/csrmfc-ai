@@ -65,7 +65,7 @@ output "api_custom_domain_name" {
 }
 
 output "api_custom_domain_regional_target" {
-  description = "API Gateway regional hostname. Add as CNAME at Cloudflare for api.staging.app.bis3ai.com"
+  description = "API Gateway regional hostname. Add as CNAME at Cloudflare for api.staging.csrmfc.com"
   value       = aws_api_gateway_domain_name.api_staging.regional_domain_name
 }
 

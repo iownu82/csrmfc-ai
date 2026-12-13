@@ -18,7 +18,7 @@ resource "aws_s3_bucket" "frontend" {
 
   tags = {
     Name        = "bis3-defense-app-staging"
-    Description = "Static SPA assets for staging.app.bis3ai.com - populated in Stage 7"
+    Description = "Static SPA assets for staging.csrmfc.com - populated in Stage 7"
     Purpose     = "frontend-spa-hosting"
   }
 }
