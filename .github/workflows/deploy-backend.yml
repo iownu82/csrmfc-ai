@@ -90,6 +90,10 @@ jobs:
                 echo "Skipping $lambda_dir_clean (SAM-managed, deployed via separate stack)"
                 continue
                 ;;
+              tests)
+                echo "Skipping tests (pytest suite, not a Lambda)"
+                continue
+                ;;
             esac
             
             lambda_name="bis3-defense-${lambda_dir_clean}"
