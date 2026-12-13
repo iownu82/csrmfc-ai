@@ -26,10 +26,15 @@ source "$secret_arns_file"
 # Get master connection details from RDS + Secrets Manager
 # ─────────────────────────────────────────────────────────────────────
 step "Fetching RDS endpoint"
-PGHOST=$(aws rds describe-db-instances \
-    --db-instance-identifier "$RDS_INSTANCE_ID" \
-    --query 'DBInstances[0].Endpoint.Address' --output text \
-    --profile "$AWS_PROFILE" --region "$AWS_REGION")
+if [[ -n "${PGHOST_OVERRIDE:-}" ]]; then
+    PGHOST="$PGHOST_OVERRIDE"
+    info "Using PGHOST_OVERRIDE: $PGHOST (SSM tunnel or similar)"
+else
+    PGHOST=$(aws rds describe-db-instances \
+        --db-instance-identifier "$RDS_INSTANCE_ID" \
+        --query 'DBInstances[0].Endpoint.Address' --output text \
+        --profile "$AWS_PROFILE" --region "$AWS_REGION")
+fi
 ok "Endpoint: $PGHOST"
 
 step "Fetching master credentials"
@@ -97,7 +102,7 @@ done
 # ─────────────────────────────────────────────────────────────────────
 banner "Setting per-role passwords to match Secrets Manager"
 for role in "${DB_ROLES[@]}"; do
-    role_upper="${role^^}"
+    role_upper="$(printf "%s" "$role" | tr "[:lower:]" "[:upper:]")"
     role_upper="${role_upper//-/_}"
     secret_var="SECRET_ARN_${role_upper}"
     secret_arn="${!secret_var:-}"

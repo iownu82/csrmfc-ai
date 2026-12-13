@@ -43,13 +43,31 @@ ALTER TABLE audit_log
 
 -- previous_hash is already TEXT NULLABLE from migration 001; we keep it and
 -- just add a CHECK that it's 64 hex chars when present.
-ALTER TABLE audit_log
-    ADD CONSTRAINT IF NOT EXISTS chk_audit_log_previous_hash_shape
-    CHECK (previous_hash IS NULL OR previous_hash ~ '^[0-9a-f]{64}$');
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_audit_log_previous_hash_shape'
+        AND conrelid = 'audit_log'::regclass
+    ) THEN
+        ALTER TABLE audit_log
+            ADD CONSTRAINT chk_audit_log_previous_hash_shape
+            CHECK (previous_hash IS NULL OR previous_hash ~ '^[0-9a-f]{64}$');
+    END IF;
+END $$;
 
-ALTER TABLE audit_log
-    ADD CONSTRAINT IF NOT EXISTS chk_audit_log_entry_hash_shape
-    CHECK (entry_hash IS NULL OR entry_hash ~ '^[0-9a-f]{64}$');
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_audit_log_entry_hash_shape'
+        AND conrelid = 'audit_log'::regclass
+    ) THEN
+        ALTER TABLE audit_log
+            ADD CONSTRAINT chk_audit_log_entry_hash_shape
+            CHECK (entry_hash IS NULL OR entry_hash ~ '^[0-9a-f]{64}$');
+    END IF;
+END $$;
 
 -- Index for fast "last row for this org" lookup. Partial index excludes rows
 -- without hashes (pre-migration rows) so the application's "SELECT MAX(id)
