@@ -11,12 +11,47 @@ Federal compliance:
     AC-3   Access Enforcement - httpOnly prevents JS access (XSS hardening)
 """
 
+import os
 from typing import Optional, Tuple
 
 
 # Cookie domain - locked to API subdomain only per federal best practice.
 # This means the frontend MUST use credentials: 'include' in fetch calls.
-COOKIE_DOMAIN = "api.staging.app.bis3ai.com"
+#
+# Env-var driven (H-7 fix). Each deploy environment sets its own domain:
+#   dev:     COOKIE_DOMAIN=api.dev.csrmfc.com
+#   staging: COOKIE_DOMAIN=api.staging.csrmfc.com
+#   prod:    COOKIE_DOMAIN=api.csrmfc.com
+# No module-level fail-fast because handlers that only parse incoming
+# cookies (audit-logs/poam/sprs → extract_auth_token) import this module
+# without needing to build outbound cookies. _require_cookie_domain()
+# below is called by every cookie-BUILDING function and fails there if
+# COOKIE_DOMAIN is unset.
+_COOKIE_DOMAIN = os.environ.get("COOKIE_DOMAIN", "")
+
+
+def _require_cookie_domain() -> str:
+    """
+    Return COOKIE_DOMAIN or raise. Called by every cookie-building function
+    so a Lambda that only parses cookies doesn't fail at import time, but a
+    Lambda that tries to build an outbound Set-Cookie without a domain
+    configured cannot silently leak the cookie to the wrong scope.
+    """
+    if not _COOKIE_DOMAIN:
+        raise RuntimeError(
+            "cookies: COOKIE_DOMAIN env var is required for cookie-building "
+            "operations. Set it in the SAM template for auth-login / "
+            "auth-refresh / auth-passkey-* / auth-setup-mfa Lambdas. "
+            "H-7 compliance fix (SC-23, AC-12)."
+        )
+    return _COOKIE_DOMAIN
+
+
+# Back-compat module-level constant for callers that read COOKIE_DOMAIN
+# directly. Reads the env var at module import — an empty string here
+# means outbound cookie building will fail via _require_cookie_domain(),
+# while cookie parsing continues to work.
+COOKIE_DOMAIN = _COOKIE_DOMAIN
 
 # Cookie names
 ACCESS_TOKEN_COOKIE = "bis3_access"
@@ -56,7 +91,7 @@ def build_cookie(
         Set-Cookie header value string
     """
     parts = [f"{name}={value}"]
-    parts.append(f"Domain={COOKIE_DOMAIN}")
+    parts.append(f"Domain={_require_cookie_domain()}")
     parts.append(f"Path={path}")
     parts.append(f"Max-Age={max_age}")
     parts.append(f"SameSite={same_site}")
