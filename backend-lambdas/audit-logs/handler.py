@@ -42,6 +42,7 @@ from jwt_verifier import (
 from responses import success, unauthorized, bad_request, internal_error
 import db
 from db import DBError
+import hash_chain
 
 
 logger = logging.getLogger()
@@ -157,19 +158,83 @@ def handle_post(event: dict, user_info: dict) -> dict:
     ip         = _get_client_ip(event)
     user_agent = _get_user_agent(event)
 
-    try:
-        row = db.insert_returning(
-            """
-            INSERT INTO audit_log
+    # ── Hash chain (AU-9) ──────────────────────────────────────────────
+    # Build the entry dict in the canonical form expected by hash_chain.
+    # `details` is parsed back from the JSON string so the chain hashes the
+    # structured content (not the string encoding) — the Python JSON
+    # round-trip loses nothing because details were JSON-safe on input.
+    entry = {
+        "org_id":      str(org_id) if org_id else None,
+        "actor_id":    str(actor_id) if actor_id else None,
+        "actor_role":  actor_role,
+        "action":      action,
+        "target_id":   str(target_id) if target_id else None,
+        "target_type": target_type,
+        "ip_address":  ip or None,
+        "user_agent":  user_agent or None,
+        "session_id":  session_id,
+        "nonce":       nonce,
+        "request_ts":  request_ts,   # timezone-aware datetime
+        "details":     json.loads(details_json) if details_json else {},
+    }
+
+    def _write_with_chain(conn):
+        """
+        One transaction:
+          1. pg_advisory_xact_lock serializes same-org writers
+          2. SELECT last row's entry_hash for this org (or genesis if none)
+          3. Compute SHA-256 of previous_hash || canonical_entry_json
+          4. INSERT with previous_hash + entry_hash set
+        The lock scope is the transaction, so commit releases it.
+        """
+        with conn.cursor() as cur:
+            # Lock per-tenant chain. hashtext() reduces the UUID string to a
+            # 32-bit int fitting pg_advisory_xact_lock's single-arg signature.
+            # Two writers for the same org serialize; two writers for
+            # different orgs do not block each other.
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (str(org_id),))
+
+            # Read the chain's current tail. Only rows that already have
+            # entry_hash participate (the partial index idx_audit_log_org_hashed_id
+            # makes this O(log n)).
+            cur.execute(
+                """SELECT entry_hash FROM audit_log
+                     WHERE org_id = %s AND entry_hash IS NOT NULL
+                     ORDER BY id DESC LIMIT 1""",
+                (org_id,),
+            )
+            tail = cur.fetchone()
+            previous_hash = tail["entry_hash"] if tail else hash_chain.genesis_hash(str(org_id))
+
+            # Compute the new row's hash BEFORE the INSERT so the chain
+            # binds to the exact bytes that get stored.
+            entry_hash = hash_chain.compute_row_hash(previous_hash, entry)
+
+            cur.execute(
+                """
+                INSERT INTO audit_log
+                    (org_id, actor_id, actor_role, action, target_id, target_type,
+                     ip_address, user_agent, session_id, nonce, request_ts, details,
+                     previous_hash, entry_hash)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s)
+                RETURNING id, created_at, entry_hash
+                """,
                 (org_id, actor_id, actor_role, action, target_id, target_type,
-                 ip_address, user_agent, session_id, nonce, request_ts, details)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
-            RETURNING id, created_at
-            """,
-            (org_id, actor_id, actor_role, action, target_id, target_type,
-             ip, user_agent, session_id, nonce, request_ts, details_json),
+                 ip, user_agent, session_id, nonce, request_ts, details_json,
+                 previous_hash, entry_hash),
+            )
+            return dict(cur.fetchone())
+
+    try:
+        row = db.execute_transaction(_write_with_chain)
+        return success(
+            {
+                "id":         row["id"],
+                "created_at": row["created_at"],
+                "entry_hash": row["entry_hash"],   # Client gets the hash for independent verification
+            },
+            status_code=201,
         )
-        return success({"id": row["id"], "created_at": row["created_at"]}, status_code=201)
     except DBError:
         return internal_error("Audit write failed")
 
@@ -228,7 +293,8 @@ def handle_get(event: dict, user_info: dict) -> dict:
     sql = f"""
         SELECT id, org_id, actor_id, actor_role, action,
                target_id, target_type, ip_address, user_agent,
-               session_id, request_ts, details, created_at
+               session_id, request_ts, details, created_at,
+               previous_hash, entry_hash
         FROM audit_log
         WHERE {' AND '.join(conditions)}
         ORDER BY created_at DESC

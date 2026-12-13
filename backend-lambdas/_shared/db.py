@@ -282,3 +282,40 @@ def insert_returning(sql: str, params: Optional[tuple] = None) -> Optional[dict[
         conn.rollback()
         logger.error("DB insert_returning failed: %s", type(e).__name__)
         raise DBError("Write failed")
+
+
+def execute_transaction(fn):
+    """
+    Run a callable inside a single DB transaction with the connection passed
+    as its only argument. Commits on success, rolls back on any exception.
+
+    Use when you need multiple statements to share a transaction (e.g. the
+    audit-logs hash chain: advisory lock + SELECT last hash + INSERT with
+    the new hash). All three must be in one transaction so another writer
+    for the same org can't interleave.
+
+    The callable receives the raw psycopg2 connection and MUST NOT call
+    commit() or rollback() itself — the wrapper handles both.
+
+    Usage:
+        def do_write(conn):
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (org_key,))
+                cur.execute("SELECT entry_hash FROM audit_log ...")
+                last = cur.fetchone()
+                cur.execute("INSERT INTO audit_log ... RETURNING id", (...))
+                return cur.fetchone()
+        new_row = db.execute_transaction(do_write)
+    """
+    conn = get_connection()
+    try:
+        result = fn(conn)
+        conn.commit()
+        return result
+    except DBError:
+        conn.rollback()
+        raise
+    except Exception as e:
+        conn.rollback()
+        logger.error("Transaction failed: %s", type(e).__name__)
+        raise DBError("Transaction failed")
