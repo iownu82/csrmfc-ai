@@ -32,21 +32,33 @@
 
 import React from 'react';
 
+// DoDM 5200.01 Vol 2 / CUI Marking Handbook color standard:
+//   UNCLASSIFIED  → Green  (#007A33)
+//   CUI           → Purple (#502B85)  ← this app's posture
+//   CONFIDENTIAL  → Blue
+//   SECRET        → Red
+//   TOP SECRET    → Orange
+//   TS/SCI        → Yellow
+// Yellow on a CUI banner would read as misclassification at 3PAO review;
+// white text on deep purple is the correct, unambiguous DoD visual identity.
 const LEVELS = {
   CUI: {
     text: 'CUI',
     full: 'CONTROLLED UNCLASSIFIED INFORMATION',
-    bg: '#FFC107',
-    fg: '#1A1A1A',
+    bg: '#502B85',  // DoD CUI purple
+    fg: '#FFFFFF',
   },
   FOUO: {
+    // FOUO is a deprecated legacy marking that maps to CUI under the
+    // current regime; use the CUI color so the visual identity is
+    // consistent and not mistakable for another classification.
     text: 'FOUO',
     full: 'FOR OFFICIAL USE ONLY',
-    bg: '#FFC107',
-    fg: '#1A1A1A',
+    bg: '#502B85',
+    fg: '#FFFFFF',
   },
-  // Intentionally no CLASSIFIED/SECRET levels — this app is not approved
-  // for classified data.
+  // Intentionally no CLASSIFIED/SECRET/TS levels — this app is not approved
+  // for classified data and the banner must never mislead about that.
   UNCLASS: null,
 };
 
