@@ -54,7 +54,7 @@ Resources:
   SprsFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub csrmfc-sprs-${Environment}
+      FunctionName: bis3-defense-sprs
       CodeUri: .
       Handler: handler.lambda_handler
       Description: SPRS assessment load/save, attached to shared API.

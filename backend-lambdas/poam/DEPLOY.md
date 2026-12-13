@@ -6,6 +6,35 @@ connection, VPC subnets, and security groups apply.
 
 ---
 
+
+## 🔄 After initial deploy — code updates ship via GitHub Actions
+
+This Lambda is named `bis3-defense-<dir>` so it's picked up automatically
+by `.github/workflows/deploy-backend.yml`. After the initial `sam deploy`
+has created the function, every merge to `main` that touches
+`backend-lambdas/**` will:
+
+1. Build a fresh zip bundling this handler + `_shared/` + pip-installed deps
+2. Call `aws lambda update-function-code` via the `github-actions-backend-deploy`
+   OIDC role
+3. Publish a new version and update the `live` alias
+
+So the typical change cycle after this first deploy is just:
+
+```bash
+# Edit handler.py
+git commit -am "fix(audit-logs): whatever"
+git push origin main
+# GH Actions does the deploy — no sam deploy, no cp _shared/*.py, no manual steps
+```
+
+The one place `sam deploy` is still needed is when the template itself
+changes (new route, new IAM permission, new Lambda env var) — those
+require a CloudFormation update, which the code-update workflow can't do.
+
+---
+
+
 ## 1. Apply the RDS migration
 
 ```bash

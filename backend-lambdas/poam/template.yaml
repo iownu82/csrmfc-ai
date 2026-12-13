@@ -54,7 +54,7 @@ Resources:
   PoamFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub csrmfc-poam-${Environment}
+      FunctionName: bis3-defense-poam
       CodeUri: .
       Handler: handler.lambda_handler
       Description: POAM CRUD, attached to shared API.

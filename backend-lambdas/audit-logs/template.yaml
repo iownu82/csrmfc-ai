@@ -62,7 +62,7 @@ Resources:
   AuditLogsFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Sub csrmfc-audit-logs-${Environment}
+      FunctionName: bis3-defense-audit-logs
       CodeUri: .
       Handler: handler.lambda_handler
       Description: Audit event ingest + query, attached to shared API.
