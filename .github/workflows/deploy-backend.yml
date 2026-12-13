@@ -81,6 +81,17 @@ jobs:
               continue
             fi
             
+            # Skip SAM-managed data Lambdas (audit-logs, poam, sprs) — those
+            # are deployed via their own CloudFormation stacks from
+            # backend-lambdas/<name>/template.yaml. This workflow is for the
+            # 18 auth/admin Lambdas only, which don't use SAM.
+            case "$lambda_dir_clean" in
+              audit-logs|poam|sprs)
+                echo "Skipping $lambda_dir_clean (SAM-managed, deployed via separate stack)"
+                continue
+                ;;
+            esac
+            
             lambda_name="bis3-defense-${lambda_dir_clean}"
             echo "::group::Deploying $lambda_name"
             
