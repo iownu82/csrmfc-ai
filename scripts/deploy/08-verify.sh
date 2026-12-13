@@ -21,13 +21,13 @@ pass_count=0
 
 check() {
     local label="$1" ; shift
-    if "$@" >/tmp/claude-0/s/010142461941/scratchpad/verify.out 2>&1; then
+    if "$@" >/tmp/csrmfc-verify.out 2>&1; then
         ok "$label"
-        ((pass_count++))
+        pass_count=$((pass_count + 1))
     else
         err "$label"
-        cat /tmp/claude-0/s/010142461941/scratchpad/verify.out >&2
-        ((fail_count++))
+        cat /tmp/csrmfc-verify.out >&2
+        fail_count=$((fail_count + 1))
     fi
 }
 
@@ -49,7 +49,7 @@ fi
 # ─────────────────────────────────────────────────────────────────────
 banner "2. Lambda functions"
 for lambda_name in "${DATA_LAMBDA_NAMES[@]}"; do
-    full_name="csrmfc-${lambda_name}-${ENVIRONMENT}"
+    full_name="$lambda_name"
     check "Lambda $full_name exists" \
         aws lambda get-function --function-name "$full_name" \
         --profile "$AWS_PROFILE" --region "$AWS_REGION"
@@ -67,15 +67,15 @@ done
 # 3. API Gateway endpoints respond (expect 401 — no token)
 # ─────────────────────────────────────────────────────────────────────
 banner "3. API Gateway endpoints"
-for path in audit-logs poam sprs; do
+for path in audit poam "sprs/dummy-system-id"; do
     status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
-        "https://${NEW_BACKEND_DOMAIN}/${path}")
+        "https://${SHARED_API_ID}.execute-api.${AWS_REGION}.amazonaws.com/${ENVIRONMENT}/${path}")
     if [[ "$status" == "401" ]]; then
         ok "GET /${path} returns 401 (Cognito gate working)"
-        ((pass_count++))
+        pass_count=$((pass_count + 1))
     else
         err "GET /${path} returned $status (expected 401)"
-        ((fail_count++))
+        fail_count=$((fail_count + 1))
     fi
 done
 
@@ -84,7 +84,7 @@ done
 # ─────────────────────────────────────────────────────────────────────
 banner "4. CloudWatch log groups"
 for lambda_name in "${DATA_LAMBDA_NAMES[@]}"; do
-    log_group="/aws/lambda/csrmfc-${lambda_name}-${ENVIRONMENT}"
+    log_group="/aws/lambda/${lambda_name}"
     latest=$(aws logs describe-log-streams \
         --log-group-name "$log_group" \
         --order-by LastEventTime --descending --limit 1 \
@@ -96,7 +96,7 @@ for lambda_name in "${DATA_LAMBDA_NAMES[@]}"; do
         age_min=$(( (now_ms - latest) / 60000 ))
         if [[ $age_min -lt 60 ]]; then
             ok "$log_group received logs ${age_min}m ago"
-            ((pass_count++))
+            pass_count=$((pass_count + 1))
         else
             warn "$log_group last log ${age_min}m ago (may be idle)"
         fi
@@ -111,7 +111,7 @@ done
 banner "5. S3 Object Lock (immutable audit archive)"
 
 # audit-archive bucket
-audit_bucket="csrmfc-audit-archive-${AWS_ACCOUNT_ID}"
+audit_bucket="bis3-defense-audit-archive-${ENVIRONMENT}-${AWS_ACCOUNT_ID}"
 if aws s3api head-bucket --bucket "$audit_bucket" \
     --profile "$AWS_PROFILE" --region "$AWS_REGION" 2>/dev/null; then
     lock_config=$(aws s3api get-object-lock-configuration \
@@ -120,10 +120,10 @@ if aws s3api head-bucket --bucket "$audit_bucket" \
         --profile "$AWS_PROFILE" --region "$AWS_REGION" 2>/dev/null || echo "")
     if [[ "$lock_config" == "COMPLIANCE" ]]; then
         ok "$audit_bucket Object Lock mode: COMPLIANCE"
-        ((pass_count++))
+        pass_count=$((pass_count + 1))
     else
         err "$audit_bucket Object Lock mode: $lock_config (expected COMPLIANCE)"
-        ((fail_count++))
+        fail_count=$((fail_count + 1))
     fi
 else
     warn "$audit_bucket not found (may be named differently — check infra/polish)"
@@ -135,7 +135,7 @@ fi
 banner "6. Firehose streams"
 streams=$(aws firehose list-delivery-streams \
     --profile "$AWS_PROFILE" --region "$AWS_REGION" \
-    --query 'DeliveryStreamNames[?starts_with(@, `csrmfc-`)]' --output text)
+    --query 'DeliveryStreamNames[?starts_with(@, `bis3-defense-`)]' --output text)
 if [[ -n "$streams" ]]; then
     for stream in $streams; do
         state=$(aws firehose describe-delivery-stream \
@@ -144,14 +144,14 @@ if [[ -n "$streams" ]]; then
             --profile "$AWS_PROFILE" --region "$AWS_REGION")
         if [[ "$state" == "ACTIVE" ]]; then
             ok "Firehose $stream: ACTIVE"
-            ((pass_count++))
+            pass_count=$((pass_count + 1))
         else
             err "Firehose $stream: $state"
-            ((fail_count++))
+            fail_count=$((fail_count + 1))
         fi
     done
 else
-    warn "No csrmfc Firehose streams found"
+    warn "No bis3-defense Firehose streams found"
 fi
 
 # ─────────────────────────────────────────────────────────────────────
@@ -163,10 +163,10 @@ flow_logs=$(aws ec2 describe-flow-logs \
     --profile "$AWS_PROFILE" --region "$AWS_REGION" --output text)
 if [[ -n "$flow_logs" ]]; then
     ok "VPC Flow Logs ACTIVE"
-    ((pass_count++))
+    pass_count=$((pass_count + 1))
 else
     err "No ACTIVE VPC Flow Logs found"
-    ((fail_count++))
+    fail_count=$((fail_count + 1))
 fi
 
 # ─────────────────────────────────────────────────────────────────────
@@ -178,7 +178,7 @@ if [[ -f "$secret_arns_file" ]]; then
     # shellcheck disable=SC1090
     source "$secret_arns_file"
     for role in "${DB_ROLES[@]}"; do
-        role_upper="${role^^}"
+        role_upper="$(printf "%s" "$role" | tr "[:lower:]" "[:upper:]")"
         role_upper="${role_upper//-/_}"
         secret_var="SECRET_ARN_${role_upper}"
         arn="${!secret_var:-}"
@@ -188,7 +188,7 @@ if [[ -f "$secret_arns_file" ]]; then
                 --profile "$AWS_PROFILE" --region "$AWS_REGION" 2>/dev/null || echo "")
             if [[ "$kms_key" == *"$KMS_KEY_ALIAS"* || "$kms_key" == "alias/bis3-defense-platform" ]]; then
                 ok "Secret $role encrypted with platform CMK"
-                ((pass_count++))
+                pass_count=$((pass_count + 1))
             else
                 warn "Secret $role encrypted with: $kms_key (expected $KMS_KEY_ALIAS)"
             fi
