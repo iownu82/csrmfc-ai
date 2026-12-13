@@ -62,6 +62,12 @@ MAX_SESSION_ID_LEN  = 64    # UUID is 36; 64 tolerates a scheme prefix.
 MAX_NONCE_LEN       = 128   # 32 bytes b64url = 43; 128 is comfortable.
 MAX_IP_ADDRESS_LEN  = 45    # IPv6 with brackets + zone id = 45.
 MAX_USER_AGENT_LEN  = 500   # Real-world UAs are <=~300.
+# M-8: details JSONB nesting cap. A deeply-nested JSON object
+# ({"a":{"a":{"a":... 1000 levels}}}) can pass the byte-length cap
+# while triggering Postgres JSONB parser recursion issues, downstream
+# query bloat, and audit-review UI pain. 10 levels is comfortably over
+# any legitimate structured-audit-event shape we've seen.
+MAX_DETAILS_DEPTH = 10
 
 # M-9 AC-3: only these roles can read ALL audit events within their
 # tenant. Everyone else is restricted to their OWN events.
@@ -104,6 +110,36 @@ def _get_user_agent(event: dict) -> str:
     return headers.get("User-Agent") or headers.get("user-agent") or ""
 
 
+def _json_depth(obj, _remaining: int = MAX_DETAILS_DEPTH) -> int:
+    """
+    Compute the maximum nesting depth of a JSON-decoded object.
+
+    Semantics (tested below):
+        scalar                      → 0
+        {} / []                     → 1
+        {"a": 1}                    → 1
+        {"a": {"b": 1}}             → 2
+        {"a": [1,2,{"b":1}]}        → 3
+
+    Short-circuits as soon as `_remaining` goes negative — a deeply
+    malicious input is detected after MAX_DETAILS_DEPTH+1 levels of
+    recursion, not all of them.
+    """
+    if _remaining < 0:
+        # Signal "over the cap" with a value that will definitely
+        # exceed MAX_DETAILS_DEPTH when the caller compares.
+        return MAX_DETAILS_DEPTH + 1
+    if isinstance(obj, dict):
+        if not obj:
+            return 1
+        return 1 + max(_json_depth(v, _remaining - 1) for v in obj.values())
+    if isinstance(obj, list):
+        if not obj:
+            return 1
+        return 1 + max(_json_depth(v, _remaining - 1) for v in obj)
+    return 0
+
+
 def handle_post(event: dict, user_info: dict) -> dict:
     """
     POST /audit — append an audit log entry.
@@ -142,6 +178,15 @@ def handle_post(event: dict, user_info: dict) -> dict:
 
     details = body.get("details")
     if details is not None:
+        # M-8: depth check BEFORE json.dumps. Prevents a malicious client
+        # from CPU-bombing the dumps call on a billion-level-nested input
+        # (the json module handles depth but we want to reject early).
+        if _json_depth(details) > MAX_DETAILS_DEPTH:
+            return bad_request(
+                f"'details' exceeds {MAX_DETAILS_DEPTH}-level nesting cap",
+                "INVALID_DETAILS_DEPTH",
+                event=event,
+            )
         try:
             details_json = json.dumps(details)
         except (TypeError, ValueError):

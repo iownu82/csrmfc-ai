@@ -90,12 +90,23 @@ def _get_path_id(event: dict) -> str | None:
 
 
 def _sanitize_text(v, max_len: int = MAX_TEXT_LEN) -> str | None:
-    """HTML-escape the few dangerous chars and clamp length. Returns None for None/empty."""
+    """
+    Validate + length-clamp a text field. Returns None for None/empty.
+
+    M-3 (2026-12-13): HTML escaping was REMOVED from this function. The
+    prior behavior corrupted legitimate text containing <, >, or " — a
+    POAM weakness containing "SELECT * FROM t WHERE x > 5" would round-trip
+    through the DB as "...WHERE x &gt; 5" and render that way in the UI.
+    XSS prevention is the RENDERER's job (React JSX auto-escapes every
+    interpolation; our frontend never uses dangerouslySetInnerHTML on POAM
+    text fields). Storing escaped content lies about what the user typed.
+
+    Length + type checks remain here; escaping moved to the display layer.
+    """
     if v is None:
         return None
     if not isinstance(v, str):
         v = str(v)
-    v = v.replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     v = v.strip()
     if not v:
         return None
@@ -343,6 +354,18 @@ PATCHABLE = {
     "residualRisk":  ("residual_risk", lambda v: v if v in VALID_RISK else None),
 }
 
+# M-5: fields that are NOT NULL in the schema. An explicit null on any of
+# these in a PATCH body is rejected as 400 rather than bubbling into the
+# UPDATE statement and producing a 500 on the NOT NULL constraint violation.
+REQUIRED_FIELDS = frozenset({
+    "weakness",
+    "source",
+    "cat",
+    "poc",
+    "scheduledDate",
+})
+
+
 
 def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
     """PATCH /poam/{id} — update mutable fields."""
@@ -363,9 +386,20 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
     for client_key, (db_col, parse_fn) in PATCHABLE.items():
         if client_key not in body:
             continue
-        parsed = parse_fn(body[client_key])
-        # Allow explicit null to clear an optional field
-        if parsed is None and body[client_key] not in (None, ""):
+        raw_val = body[client_key]
+
+        # M-5: explicit null on a NOT NULL column returns 400, not 500.
+        if raw_val is None and client_key in REQUIRED_FIELDS:
+            return bad_request(
+                f"'{client_key}' cannot be cleared (required field)",
+                "INVALID_REQUIRED_FIELD",
+                event=event,
+            )
+
+        parsed = parse_fn(raw_val)
+        # Allow explicit null to clear an OPTIONAL field; reject invalid
+        # non-null values.
+        if parsed is None and raw_val not in (None, ""):
             return bad_request(f"Invalid value for '{client_key}'", "INVALID_FIELD", event=event)
         set_fragments.append(f"{db_col} = %s")
         set_params.append(parsed)
