@@ -30,6 +30,13 @@
  *   whose auth logic itself is validated. Documented for the eMASS
  *   POA&M so the auditor sees the deliberate choice.
  *
+ * ── Token storage: sessionStorage (H-8) ──
+ *   The SDK defaults to localStorage, which survives tab close + browser
+ *   restart and gives any XSS payload a permanent exfiltration target.
+ *   We pass SessionStorageAdapter so the tokens live only until the tab
+ *   is closed. This is the max XSS-surface reduction we can ship without
+ *   the full httpOnly-cookie cutover (tracked under USE_COOKIE_AUTH flag).
+ *
  * Passkey/WebAuthn is the strategic direction (Stage 6C-2 shipped) and
  * will eventually replace password-based signin. This client is the
  * bridge that lets the app leave demo mode before passkey enrollment
@@ -37,6 +44,7 @@
  */
 
 import { setTokenProvider } from '../api/apiClient.js';
+import { SessionStorageAdapter } from './sessionStorageAdapter.js';
 
 function env() {
   return {
@@ -66,6 +74,10 @@ async function pool() {
     UserPoolId: env().poolId,
     ClientId:   env().clientId,
     endpoint:   `https://cognito-idp-fips.${env().region}.amazonaws.com/`, // FIPS endpoint
+    // H-8: narrow token XSS exposure from localStorage (permanent) to
+    // sessionStorage (tab-scoped). Full httpOnly-cookie migration is
+    // tracked under USE_COOKIE_AUTH feature flag.
+    Storage: SessionStorageAdapter,
   });
   return _pool;
 }
@@ -79,7 +91,11 @@ export async function signIn(email, password) {
   if (!COGNITO_CONFIGURED) throw new Error('COGNITO_NOT_CONFIGURED');
   const { CognitoUser, AuthenticationDetails } = await lib();
   const p = await pool();
-  const user = new CognitoUser({ Username: email.trim().toLowerCase(), Pool: p });
+  const user = new CognitoUser({
+    Username: email.trim().toLowerCase(),
+    Pool: p,
+    Storage: SessionStorageAdapter,  // H-8: match pool storage
+  });
   user.setAuthenticationFlowType('USER_PASSWORD_AUTH');
   const details = new AuthenticationDetails({ Username: email, Password: password });
 
@@ -136,6 +152,8 @@ export async function signOut() {
   const p = await pool();
   const user = p?.getCurrentUser();
   if (user) user.signOut();
+  // H-8: belt-and-suspenders — nuke any residual tokens in our namespace.
+  try { SessionStorageAdapter.clear(); } catch {}
 }
 
 /**

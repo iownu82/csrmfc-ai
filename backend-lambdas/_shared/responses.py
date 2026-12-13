@@ -63,7 +63,7 @@ _DEFAULT_SECURITY_HEADERS = {
     "Cache-Control": "no-store, no-cache, must-revalidate, private",
     "Pragma": "no-cache",
     # CSP: deny everything by default. Each Lambda can override if needed.
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 }
 
 # Minimum set of request headers allowed cross-origin. Trimmed from the
@@ -74,6 +74,14 @@ _ALLOWED_CORS_HEADERS = "Content-Type,Authorization,X-CSRF-Token"
 # Per-route Methods are set by each handler via extra_headers when needed;
 # default assumes only GET/POST/OPTIONS for the simplest surfaces.
 _DEFAULT_CORS_METHODS = "GET,POST,OPTIONS"
+
+# H-8 cookie-auth feature flag. When USE_COOKIE_AUTH=1 is set on the Lambda,
+# cross-origin responses carry Access-Control-Allow-Credentials: true so the
+# browser attaches httpOnly session cookies. Default off — we still support
+# the Authorization: Bearer flow for API clients, and only flip this on per
+# Lambda once that Lambda's route is served to a cookie-aware frontend.
+# Documented cutover procedure: docs/architecture/httpOnly-cookies-migration.md
+_USE_COOKIE_AUTH = os.environ.get("USE_COOKIE_AUTH", "") == "1"
 
 
 def _build_response(
@@ -115,8 +123,11 @@ def _build_response(
         headers["Access-Control-Allow-Methods"] = allowed_methods or _DEFAULT_CORS_METHODS
         # Vary signals to caches that the response differs by Origin header
         headers["Vary"] = "Origin"
-        # Credentials: we use bearer-token auth, not cookies; explicitly disable
-        headers["Access-Control-Allow-Credentials"] = "false"
+        # Credentials: on when USE_COOKIE_AUTH flag is set (H-8 cookie cutover).
+        # When false, the browser must use Authorization: Bearer; cookies
+        # would be ignored. Flipping this per-env lets us roll cookie auth
+        # out incrementally without touching the Lambda code.
+        headers["Access-Control-Allow-Credentials"] = "true" if _USE_COOKIE_AUTH else "false"
 
     response = {
         "statusCode": status_code,
