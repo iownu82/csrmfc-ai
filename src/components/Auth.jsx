@@ -38,11 +38,21 @@ const DEMO_ISSO = {
   slug:  'ballard-is3',
   cyber: '2027-01-15',
 };
-const SUPABASE_CONFIGURED = !!(
+// Live-mode signal for the GovCloud backend. Set these in .env to flip the UI
+// from demo/localStorage to real Cognito + API Gateway + RDS persistence.
+//   VITE_COGNITO_POOL_ID      e.g. us-gov-west-1_0VaQnbcFH
+//   VITE_COGNITO_CLIENT_ID    Cognito App Client ID
+//   VITE_API_URL              https://<id>.execute-api.us-gov-west-1.amazonaws.com/prod
+const BACKEND_CONFIGURED = !!(
   typeof import.meta !== 'undefined' &&
-  import.meta.env?.VITE_SUPABASE_URL &&
-  import.meta.env?.VITE_SUPABASE_ANON_KEY
+  import.meta.env?.VITE_COGNITO_POOL_ID &&
+  import.meta.env?.VITE_COGNITO_CLIENT_ID &&
+  import.meta.env?.VITE_API_URL
 );
+
+// Kept as an alias during migration so any grep finds its replacement.
+// Remove once supabase.js is deleted (see docs/migration/supabase-to-govcloud.md).
+const SUPABASE_CONFIGURED = BACKEND_CONFIGURED;
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 export const AuthContext = createContext({ user:null, member:null, org:null, isDemo:!SUPABASE_CONFIGURED });
