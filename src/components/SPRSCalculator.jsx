@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { loadSprsAssessment, saveSprsAssessment } from "../supabase.js";
+import { loadSprsAssessment, saveSprsAssessment } from "../services/sprsService.js";
 import { useAuth } from "./Auth.jsx";
 import { useColors, useTheme } from "../theme.js";
 
