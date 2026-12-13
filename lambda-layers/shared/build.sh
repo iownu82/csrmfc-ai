@@ -62,11 +62,12 @@ ls -1 "${LAYER_DST}" | head -20
 echo "..."
 echo "Total entries: $(find "${LAYER_DST}" | wc -l)"
 
-# Sanity: fail loudly if a non-cp312 .so slipped in (would crash on Lambda)
-bad_so=$(find "${LAYER_DST}" -name "*.so" ! -name "*cpython-312*" 2>/dev/null | head -5 || true)
+# Sanity: fail loudly if a .so slipped in that isn't either cp312-specific
+# or stable-ABI (abi3). cryptography ships _rust.abi3.so legitimately.
+bad_so=$(find "${LAYER_DST}" -name "*.so" ! -name "*cpython-312*" ! -name "*abi3*" 2>/dev/null | head -5 || true)
 if [[ -n "${bad_so}" ]]; then
-  echo "ERROR: layer contains .so files not built for cpython 3.12:" >&2
+  echo "ERROR: layer contains .so files not cp312 and not abi3:" >&2
   echo "${bad_so}" >&2
   exit 1
 fi
-echo "Layer wheels confirmed cpython-312."
+echo "Layer wheels confirmed cp312 or abi3 (Lambda-compatible)."
