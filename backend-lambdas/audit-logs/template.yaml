@@ -130,7 +130,14 @@ Resources:
               Action:
                 - logs:CreateLogStream
                 - logs:PutLogEvents
-              Resource: "*"
+              # M-4 AC-6: scope to THIS Lambda's log group only.
+              # Lambda creates /aws/lambda/<fn-name> automatically on first
+              # invocation; this policy lets the runtime write streams there
+              # and nowhere else. A compromised Lambda cannot inject log
+              # lines into another Lambda's log group to confuse review.
+              Resource:
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-audit-logs"
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-audit-logs:log-stream:*"
 
   # ── API Gateway: /audit resource ─────────────────────────────────────────
   AuditResource:

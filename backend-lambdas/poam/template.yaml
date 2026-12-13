@@ -104,7 +104,10 @@ Resources:
         - Statement:
             - Effect: Allow
               Action: [logs:CreateLogStream, logs:PutLogEvents]
-              Resource: "*"
+              # M-4 AC-6: scope to THIS Lambda's log group only.
+              Resource:
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-poam"
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-poam:log-stream:*"
 
   # /poam
   PoamResource:
