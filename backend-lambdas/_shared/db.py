@@ -56,6 +56,22 @@ DB_PORT          = int(os.environ.get("DB_PORT", "5432"))
 DB_NAME          = os.environ.get("DB_NAME", "csrmfc")
 DB_CONNECT_TIMEOUT = int(os.environ.get("DB_CONNECT_TIMEOUT", "5"))
 
+# Defense-in-depth role check for AU-9 enforcement.
+#
+# The SQL migrations create per-service roles (audit_app, poam_app, sprs_app)
+# with REVOKE DELETE, TRUNCATE. If a Lambda ever gets the RDS MASTER secret
+# by mistake (misconfigured SAM parameter, operator typo, stale config), the
+# REVOKEs are silently bypassed and the AU-9 compliance claim is a lie.
+#
+# This module refuses to open a DB connection unless the connected user's
+# role name is in the allowlist below. Set EXPECTED_DB_ROLE on each Lambda
+# so the check is role-specific and the master credential never passes.
+#
+# NIST SP 800-53: AU-9 (Protection of Audit Information), AC-6 (Least
+# Privilege), SC-3 (Security Function Isolation).
+EXPECTED_DB_ROLE = os.environ.get("EXPECTED_DB_ROLE", "")   # e.g. "audit_app"
+ALLOWED_DB_ROLES = frozenset({"audit_app", "poam_app", "sprs_app"})
+
 # Secrets Manager endpoint. In GovCloud we must use the FIPS endpoint for
 # SC-13 compliance. boto3 picks this up when we create the client.
 SECRETS_ENDPOINT = f"https://secretsmanager-fips.{AWS_REGION}.amazonaws.com"
@@ -122,10 +138,48 @@ def _open_connection() -> psycopg2.extensions.connection:
             cursor_factory=RealDictCursor,
         )
         conn.autocommit = False
-        return conn
     except OperationalError as e:
         logger.error("DB connection failed: %s", type(e).__name__)
         raise DBError("Database unavailable")
+
+    # Defense-in-depth role check — see AU-9 note at top of file.
+    # Rejects a connection whose current_user is not an app-scoped role.
+    # Rejects a connection whose role doesn't match EXPECTED_DB_ROLE when
+    # set (per-Lambda strict mode).
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_user AS u")
+            actual_role = cur.fetchone()["u"]
+    except Exception:
+        conn.close()
+        logger.error("DB role verification failed to execute")
+        raise DBError("Database unavailable")
+
+    if actual_role not in ALLOWED_DB_ROLES:
+        conn.close()
+        # Log the role name but not host/creds; the Lambda env is auditable
+        # by its CloudFormation stack if an operator needs to investigate.
+        logger.error(
+            "DB role forbidden: connected as %r; allowed roles are %r. "
+            "Refusing to serve. Check DB_SECRET_ARN points at an app-scoped "
+            "role secret, not the RDS master.",
+            actual_role, sorted(ALLOWED_DB_ROLES),
+        )
+        raise DBError("Database role not authorized")
+
+    if EXPECTED_DB_ROLE and actual_role != EXPECTED_DB_ROLE:
+        conn.close()
+        logger.error(
+            "DB role mismatch: connected as %r, expected %r. "
+            "Lambda env var EXPECTED_DB_ROLE must match the secret's user.",
+            actual_role, EXPECTED_DB_ROLE,
+        )
+        raise DBError("Database role mismatch")
+
+    # One-time cold-start log so operators see which role actually connected.
+    # Subsequent warm invocations reuse this connection (see get_connection).
+    logger.info("DB connection opened as role %r (AU-9/AC-6 check passed)", actual_role)
+    return conn
 
 
 def _is_alive(conn: psycopg2.extensions.connection) -> bool:

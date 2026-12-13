@@ -26,6 +26,11 @@ Parameters:
     Default: csrmfc
   DbSecretArn:
     Type: String
+    Description: >
+      Secrets Manager ARN for the poam_app DB credentials. MUST NOT be
+      the RDS master secret (poam_app != master is enforced at Lambda
+      cold-start via EXPECTED_DB_ROLE. See _shared/secrets-setup.md for the
+      one-time provisioning recipe.
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
   VpcSecurityGroupIds:
@@ -59,6 +64,13 @@ Resources:
           DB_HOST: !Ref DbHost
           DB_NAME: !Ref DbName
           DB_SECRET_ARN: !Ref DbSecretArn
+          # AU-9 defense-in-depth: _shared/db.py refuses to serve if the
+          # connected PostgreSQL role doesn't match this value. The secret
+          # pointed to by DbSecretArn MUST hold credentials for this role,
+          # not the RDS master. If an operator wires the master secret
+          # here by mistake the Lambda cold-starts in a failed state and
+          # every request returns 500 until the config is fixed.
+          EXPECTED_DB_ROLE: poam_app
           LOG_LEVEL: INFO
       VpcConfig:
         SubnetIds: !Ref VpcSubnetIds
