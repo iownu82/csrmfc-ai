@@ -12,7 +12,11 @@ CRITICAL SECURITY NOTES:
 - JWKS is fetched from Cognito on Lambda cold start and cached for the Lambda lifetime
 - The 'kid' (key ID) in the JWT header tells us which JWKS key to use
 - Cognito rotates signing keys; if we see a kid we don't have, we re-fetch JWKS
-- We use python-jose library because cryptography vetting is well-established
+- We use authlib because python-jose is unmaintained and carries CVE-2024-33663
+  (algorithm confusion) and CVE-2024-33664 (JWE DoS). authlib is actively
+  maintained by the Flask ecosystem maintainers and ships the same JOSE
+  primitives with a safer default posture (algorithms must be an allowlist,
+  claims validation is explicit). Fixes CRIT finding H-2.
 
 Federal compliance:
     IA-2     Identification and Authentication - JWT IS the auth mechanism
@@ -22,8 +26,11 @@ Federal compliance:
     SC-13    Cryptographic Protection - RS256 signature
     SC-23    Session Authenticity - signed JWTs proving identity
     AU-2     Audit Events - failed verifications logged
+    SA-15    Development Process Standards - supply-chain hygiene (H-2)
 """
 
+import base64
+import binascii
 import json
 import os
 import time
@@ -31,10 +38,19 @@ from typing import Any, Optional
 from urllib.request import urlopen
 from urllib.error import URLError
 
-# python-jose is the AWS-recommended JWT library for Python
-# Available via Lambda's built-in runtime if installed via pip
-from jose import jwt
-from jose.exceptions import JWTError, JWKError, ExpiredSignatureError
+# authlib replaces python-jose. We only need JOSE primitives (JWT + JWK), not
+# any of authlib's OAuth2/OIDC client layers. The explicit algorithms
+# allowlist on JsonWebToken(...) is the key safety improvement over
+# jose.jwt.decode(), where algorithms is per-call and easy to omit.
+from authlib.jose import JsonWebKey, JsonWebToken
+from authlib.jose.errors import (
+    BadSignatureError,
+    DecodeError,
+    ExpiredTokenError,
+    InvalidClaimError,
+    JoseError,
+    MissingClaimError,
+)
 
 
 # Cognito User Pool config (from environment variables set by Terraform).
@@ -60,6 +76,13 @@ COGNITO_ISSUER = f"https://cognito-idp.{AWS_REGION}.amazonaws.com/{USER_POOL_ID}
 
 # JWKS URL (public keys to verify token signatures)
 JWKS_URL = f"{COGNITO_ISSUER}/.well-known/jwks.json"
+
+# authlib JWT decoder — algorithm allowlist is pinned at construction time.
+# Only RS256 is accepted; any token header claiming a different alg (HS256,
+# none, etc.) is rejected by authlib before signature verification runs. This
+# is defense-in-depth against algorithm-confusion attacks of the kind that
+# plagued older JOSE implementations.
+_JWT_DECODER = JsonWebToken(algorithms=["RS256"])
 
 # Cache JWKS in module-level dict; Lambda invocations within same execution
 # environment reuse this. Cleared on cold starts.
@@ -111,7 +134,7 @@ def _find_signing_key(kid: str, force_refresh: bool = False) -> dict[str, Any]:
         force_refresh: bypass JWKS cache and fetch fresh keys
 
     Returns:
-        JWKS key dict suitable for jose.jwk.construct()
+        JWKS key dict suitable for JsonWebKey.import_key()
 
     Raises:
         JWTVerificationError: if no matching key found even after refresh
@@ -130,6 +153,50 @@ def _find_signing_key(kid: str, force_refresh: bool = False) -> dict[str, Any]:
     raise JWTVerificationError(f"JWT signed with unknown key (kid={kid})")
 
 
+def _get_unverified_header(token: str) -> dict[str, Any]:
+    """
+    Decode a JWT header without signature verification.
+
+    SECURITY: the header is used ONLY to look up which JWKS key to use for
+    the real signature verification that follows. We never trust any claim
+    read here. authlib's public API does not expose an unverified-header
+    helper (by design — it funnels everything through the verifier), so we
+    parse the base64url-encoded header ourselves. The only risk from a
+    malformed header is a lookup miss, which gets rejected downstream.
+
+    Args:
+        token: the full JWT string
+
+    Returns:
+        decoded header as dict
+
+    Raises:
+        JWTVerificationError: if the token is malformed or the header is not
+            valid base64url-encoded JSON
+    """
+    if not token or not isinstance(token, str):
+        raise JWTVerificationError("No token provided")
+
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise JWTVerificationError("Malformed JWT: expected 3 segments")
+
+    header_b64 = parts[0]
+    # base64url needs padding restored to a multiple of 4
+    header_b64 += "=" * (-len(header_b64) % 4)
+
+    try:
+        header_bytes = base64.urlsafe_b64decode(header_b64)
+        header = json.loads(header_bytes)
+    except (binascii.Error, ValueError, json.JSONDecodeError) as e:
+        raise JWTVerificationError(f"Malformed JWT header: {type(e).__name__}")
+
+    if not isinstance(header, dict):
+        raise JWTVerificationError("JWT header is not a JSON object")
+
+    return header
+
+
 def verify_token(
     token: str,
     *,
@@ -139,7 +206,8 @@ def verify_token(
     Verify a Cognito JWT token and return its claims.
 
     Validates: signature, issuer, expiration, token_use, and (for access tokens)
-    client_id.
+    client_id. For ID tokens the 'aud' claim is also validated against
+    USER_POOL_CLIENT_ID.
 
     Args:
         token: the JWT string (e.g. from a cookie or Authorization header)
@@ -155,43 +223,49 @@ def verify_token(
         raise JWTVerificationError("No token provided")
 
     # Step 1: Decode unverified header to get kid
-    try:
-        unverified_header = jwt.get_unverified_header(token)
-    except JWTError as e:
-        raise JWTVerificationError(f"Malformed JWT header: {type(e).__name__}")
-
+    unverified_header = _get_unverified_header(token)
     kid = unverified_header.get("kid")
     if not kid:
         raise JWTVerificationError("JWT header missing 'kid'")
 
     # Step 2: Find the signing key from JWKS
-    signing_key = _find_signing_key(kid)
+    signing_key_jwk = _find_signing_key(kid)
 
     # Step 3: Verify signature + standard claims
-    # python-jose handles signature verification, exp/nbf/iat checks
+    # authlib's JsonWebToken(algorithms=["RS256"]) enforces the RS256 allowlist
+    # at decoder construction time, blocking algorithm-confusion attacks
+    # before the signature step runs. claims_options drives iss/aud checks;
+    # claims.validate() runs exp/nbf/iat.
+    #
+    # For access tokens: aud is NOT in a Cognito access-token JWT (that's
+    # Cognito-specific behavior), so we verify client_id manually after
+    # decode.
+    # For id tokens: aud IS the client_id - validate it via claims_options.
+    claims_options: dict[str, Any] = {
+        "iss": {"essential": True, "value": COGNITO_ISSUER},
+    }
+    if expected_use == "id":
+        claims_options["aud"] = {"essential": True, "value": USER_POOL_CLIENT_ID}
+
     try:
-        # For access tokens: aud is NOT in the JWT (Cognito-specific behavior),
-        # so we verify client_id manually below.
-        # For id tokens: aud IS the client_id - verify directly via jwt.decode.
-        decode_kwargs: dict[str, Any] = {
-            "issuer": COGNITO_ISSUER,
-            "options": {"verify_aud": False},  # Manual aud check after decode
-        }
-
-        # ID tokens have aud claim; access tokens have client_id claim
-        if expected_use == "id":
-            decode_kwargs["audience"] = USER_POOL_CLIENT_ID
-            decode_kwargs["options"] = {"verify_aud": True}
-
-        claims = jwt.decode(
+        key = JsonWebKey.import_key(signing_key_jwk)
+        claims = _JWT_DECODER.decode(
             token,
-            signing_key,
-            algorithms=["RS256"],
-            **decode_kwargs,
+            key,
+            claims_options=claims_options,
         )
-    except ExpiredSignatureError:
+        # Runs exp/nbf/iat plus the iss/aud rules above.
+        claims.validate(now=int(time.time()), leeway=0)
+    except ExpiredTokenError:
         raise JWTVerificationError("Token expired")
-    except (JWTError, JWKError) as e:
+    except (
+        BadSignatureError,
+        DecodeError,
+        InvalidClaimError,
+        MissingClaimError,
+        JoseError,
+        ValueError,
+    ) as e:
         raise JWTVerificationError(f"JWT verification failed: {type(e).__name__}")
 
     # Step 4: Verify token_use claim matches expected
@@ -201,13 +275,17 @@ def verify_token(
             f"Wrong token type (expected '{expected_use}', got '{actual_use}')"
         )
 
-    # Step 5: For access tokens, verify client_id
+    # Step 5: For access tokens, verify client_id (Cognito-specific — access
+    # tokens carry client_id instead of aud).
     if expected_use == "access":
         actual_client_id = claims.get("client_id")
         if actual_client_id != USER_POOL_CLIENT_ID:
             raise JWTVerificationError("Token issued for different client")
 
-    return claims
+    # authlib's JWTClaims is dict-like but not a plain dict; normalize to a
+    # real dict so callers can json.dumps() it, mutate it, or assume stable
+    # dict semantics the way they did under python-jose.
+    return dict(claims)
 
 
 def verify_access_token(token: str) -> dict[str, Any]:

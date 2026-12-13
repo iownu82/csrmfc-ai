@@ -1,2 +1,2 @@
-# auth-refresh requires python-jose for JWT verification
-python-jose[cryptography]==3.3.0
+# auth-refresh requires authlib for JWT verification
+authlib==1.3.2

@@ -4,7 +4,7 @@
 # This layer provides:
 #   1. Shared helper modules from backend-lambdas/_shared/ (cookies, responses,
 #      jwt_verifier, cognito_client)
-#   2. PyPI dependencies used by auth Lambdas (python-jose for JWT verification)
+#   2. PyPI dependencies used by auth Lambdas (authlib for JWT verification)
 #
 # Run this script after editing _shared/*.py or requirements.txt, then run
 # `terraform apply` to publish a new layer version.

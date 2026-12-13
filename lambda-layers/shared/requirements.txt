@@ -1,1 +1,1 @@
-python-jose[cryptography]==3.3.0
+authlib==1.3.2
