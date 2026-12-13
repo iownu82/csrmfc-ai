@@ -1,0 +1,230 @@
+"""
+BIS3 Defense - RDS Postgres Connection Helper
+
+Thin wrapper around psycopg2 providing connection reuse across Lambda
+invocations and credential retrieval from AWS Secrets Manager.
+
+DESIGN DECISIONS:
+  1. Credentials from Secrets Manager, NOT environment variables or IAM auth.
+     - Env vars: visible in Lambda console, not rotatable without redeploy.
+     - IAM auth: cleaner long-term but needs RDS cluster config + extra IAM
+       role wiring; Secrets Manager works today with the RDS defaults Fred
+       already has (master user/password). Switch to IAM auth in a later
+       pass when RDS extra config is set up.
+     - Secrets Manager: rotatable, scoped by IAM, standard AWS pattern.
+
+  2. Connection reuse across invocations.
+     Lambda keeps the execution environment warm between invocations (often
+     for minutes). Opening a new psycopg2 connection every call wastes
+     100-500ms. We cache the connection at module scope and ping it before
+     each use; if it died (timeout, failover), we open a fresh one.
+
+  3. psycopg2-binary, NOT psycopg2.
+     The -binary variant ships pre-built with libpq so the Lambda layer
+     doesn't need to include C build tooling. Not recommended for prod
+     *inside EC2/ECS* but standard for Lambda deployments.
+
+  4. RealDictCursor by default — rows come back as dicts not tuples, which
+     JSON-serializes naturally in response bodies.
+
+Federal compliance:
+    SC-8    Transmission Confidentiality - sslmode=require enforces TLS
+    SC-13   Cryptographic Protection - FIPS endpoint for Secrets Manager
+    SC-28   Protection of Information at Rest - RDS storage encryption (configured in Terraform)
+    AU-9    Protection of Audit Information - connection logs go to CloudWatch
+    IA-5    Authenticator Management - credentials in Secrets Manager, rotatable
+"""
+
+import json
+import logging
+import os
+from typing import Any, Optional
+
+import boto3
+import psycopg2
+from psycopg2 import OperationalError, InterfaceError
+from psycopg2.extras import RealDictCursor
+
+
+logger = logging.getLogger()
+
+# ── Configuration from environment (set by Terraform / SAM) ────────────────
+AWS_REGION       = os.environ.get("AWS_REGION", "us-gov-west-1")
+DB_SECRET_ARN    = os.environ.get("DB_SECRET_ARN", "")      # Required
+DB_HOST          = os.environ.get("DB_HOST", "")            # Required
+DB_PORT          = int(os.environ.get("DB_PORT", "5432"))
+DB_NAME          = os.environ.get("DB_NAME", "csrmfc")
+DB_CONNECT_TIMEOUT = int(os.environ.get("DB_CONNECT_TIMEOUT", "5"))
+
+# Secrets Manager endpoint. In GovCloud we must use the FIPS endpoint for
+# SC-13 compliance. boto3 picks this up when we create the client.
+SECRETS_ENDPOINT = f"https://secretsmanager-fips.{AWS_REGION}.amazonaws.com"
+
+
+# ── Module-level caches (survive across warm invocations) ──────────────────
+_cached_credentials: Optional[dict[str, Any]] = None
+_cached_connection: Optional[psycopg2.extensions.connection] = None
+
+
+class DBError(Exception):
+    """Raised when DB operations fail. Never leaks internal details to clients."""
+    pass
+
+
+def _fetch_credentials() -> dict[str, Any]:
+    """
+    Fetch DB credentials from Secrets Manager. Cached at module scope.
+
+    The secret is expected to be a JSON blob like:
+        {"username": "...", "password": "..."}
+    (Standard AWS-managed RDS secret format.)
+    """
+    global _cached_credentials
+    if _cached_credentials is not None:
+        return _cached_credentials
+
+    if not DB_SECRET_ARN:
+        raise DBError("DB_SECRET_ARN not configured")
+
+    try:
+        client = boto3.client(
+            "secretsmanager",
+            region_name=AWS_REGION,
+            endpoint_url=SECRETS_ENDPOINT,
+        )
+        resp = client.get_secret_value(SecretId=DB_SECRET_ARN)
+        secret = json.loads(resp["SecretString"])
+        _cached_credentials = {
+            "username": secret["username"],
+            "password": secret["password"],
+        }
+        return _cached_credentials
+    except Exception as e:
+        logger.error("Failed to fetch DB credentials: %s", type(e).__name__)
+        raise DBError("Credential fetch failed")
+
+
+def _open_connection() -> psycopg2.extensions.connection:
+    """Open a fresh connection to RDS with TLS required."""
+    if not DB_HOST:
+        raise DBError("DB_HOST not configured")
+
+    creds = _fetch_credentials()
+    try:
+        conn = psycopg2.connect(
+            host=DB_HOST,
+            port=DB_PORT,
+            dbname=DB_NAME,
+            user=creds["username"],
+            password=creds["password"],
+            sslmode="require",                  # SC-8 - TLS enforced
+            connect_timeout=DB_CONNECT_TIMEOUT,
+            cursor_factory=RealDictCursor,
+        )
+        conn.autocommit = False
+        return conn
+    except OperationalError as e:
+        logger.error("DB connection failed: %s", type(e).__name__)
+        raise DBError("Database unavailable")
+
+
+def _is_alive(conn: psycopg2.extensions.connection) -> bool:
+    """Ping the connection to confirm it's still usable (handles idle timeouts)."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1")
+        return True
+    except (OperationalError, InterfaceError):
+        return False
+
+
+def get_connection() -> psycopg2.extensions.connection:
+    """
+    Return a usable connection, reusing the cached one when possible.
+
+    Usage:
+        conn = get_connection()
+        with conn.cursor() as cur:
+            cur.execute("SELECT ... WHERE id = %s", (id,))
+            row = cur.fetchone()
+        conn.commit()           # or conn.rollback() in except
+    """
+    global _cached_connection
+
+    if _cached_connection is not None and _is_alive(_cached_connection):
+        return _cached_connection
+
+    # Either no cached conn or it died; open a fresh one
+    if _cached_connection is not None:
+        try:
+            _cached_connection.close()
+        except Exception:
+            pass
+
+    _cached_connection = _open_connection()
+    return _cached_connection
+
+
+def execute(sql: str, params: Optional[tuple] = None) -> int:
+    """
+    Execute a write (INSERT/UPDATE/DELETE), commit, and return rowcount.
+
+    Raises DBError on any failure — caller should return a 500 response.
+    """
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+            rowcount = cur.rowcount
+        conn.commit()
+        return rowcount
+    except Exception as e:
+        conn.rollback()
+        logger.error("DB execute failed: %s", type(e).__name__)
+        raise DBError("Write failed")
+
+
+def fetch_one(sql: str, params: Optional[tuple] = None) -> Optional[dict[str, Any]]:
+    """Run a SELECT and return the first row as a dict, or None."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+            row = cur.fetchone()
+        return dict(row) if row else None
+    except Exception as e:
+        logger.error("DB fetch_one failed: %s", type(e).__name__)
+        raise DBError("Query failed")
+
+
+def fetch_all(sql: str, params: Optional[tuple] = None) -> list[dict[str, Any]]:
+    """Run a SELECT and return all rows as a list of dicts."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+            rows = cur.fetchall()
+        return [dict(r) for r in rows]
+    except Exception as e:
+        logger.error("DB fetch_all failed: %s", type(e).__name__)
+        raise DBError("Query failed")
+
+
+def insert_returning(sql: str, params: Optional[tuple] = None) -> Optional[dict[str, Any]]:
+    """
+    Run an INSERT ... RETURNING ..., commit, and return the returned row.
+
+    Separate from execute() because INSERT RETURNING needs fetchone() BEFORE
+    the commit, which the generic execute() path doesn't support.
+    """
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+            row = cur.fetchone()
+        conn.commit()
+        return dict(row) if row else None
+    except Exception as e:
+        conn.rollback()
+        logger.error("DB insert_returning failed: %s", type(e).__name__)
+        raise DBError("Write failed")

@@ -1,0 +1,7 @@
+# audit-logs Lambda dependencies
+# python-jose used by _shared/jwt_verifier
+python-jose[cryptography]==3.3.0
+# psycopg2-binary for RDS Postgres (binary wheel, no compile needed in Lambda zip)
+psycopg2-binary==2.9.9
+# boto3 is pre-installed in the AWS Lambda python3.12 runtime, pinning the
+# version in requirements.txt is not needed and just inflates the deploy zip

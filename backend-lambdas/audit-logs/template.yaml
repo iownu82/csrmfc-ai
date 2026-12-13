@@ -1,0 +1,163 @@
+# =============================================================================
+# SAM template for the audit-logs Lambda + API Gateway route
+# =============================================================================
+# Deploy with:
+#   sam build -t template.yaml
+#   sam deploy --guided                  # first time — answers get saved to samconfig.toml
+#   sam deploy                           # subsequent deploys
+#
+# This template deploys ONLY the audit-logs route. poam and sprs will follow
+# the same pattern in sibling templates; nothing here presumes they exist.
+#
+# Why parameters, not hardcoded values: Fred reviews every deploy and supplies
+# real values at deploy time — no AWS resource IDs are in version control
+# and the autonomous agent never sees GovCloud credentials.
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CSRMFC AI - audit-logs Lambda (Cognito-authorized, RDS-backed)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+    Description: Deployment environment tag.
+
+  CognitoUserPoolArn:
+    Type: String
+    Description: Full ARN of the Cognito user pool (e.g. arn:aws-us-gov:cognito-idp:us-gov-west-1:ACCOUNT:userpool/us-gov-west-1_0VaQnbcFH)
+
+  CognitoUserPoolId:
+    Type: String
+    Default: us-gov-west-1_0VaQnbcFH
+    Description: Cognito user pool ID (passed to Lambda env for JWT verification).
+
+  CognitoClientId:
+    Type: String
+    Default: anrf7jlfgfevp7c6esu705p7k
+    Description: Cognito app client ID (passed to Lambda env).
+
+  DbHost:
+    Type: String
+    Description: RDS endpoint hostname (e.g. csrmfc-db-prod.xxxx.us-gov-west-1.rds.amazonaws.com)
+
+  DbName:
+    Type: String
+    Default: csrmfc
+    Description: RDS database name.
+
+  DbSecretArn:
+    Type: String
+    Description: ARN of the Secrets Manager secret holding {username, password} for the audit_app role.
+
+  VpcSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Private subnets the Lambda runs in (must reach RDS).
+
+  VpcSecurityGroupIds:
+    Type: List<AWS::EC2::SecurityGroup::Id>
+    Description: Security groups allowing the Lambda outbound to RDS 5432 and to Secrets Manager.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 512
+    Timeout: 10
+    Architectures: [arm64]
+    Tracing: Active                     # X-Ray
+    Tags:
+      Project: csrmfc-ai
+      Component: audit-logs
+      Environment: !Ref Environment
+
+Resources:
+
+  # ── The Lambda ─────────────────────────────────────────────────────────────
+  AuditLogsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub csrmfc-audit-logs-${Environment}
+      CodeUri: .
+      Handler: handler.lambda_handler
+      Description: Audit event ingest + query, Cognito-authorized, RDS-backed.
+      Environment:
+        Variables:
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          COGNITO_USER_POOL_CLIENT_ID: !Ref CognitoClientId
+          DB_HOST: !Ref DbHost
+          DB_NAME: !Ref DbName
+          DB_SECRET_ARN: !Ref DbSecretArn
+          LOG_LEVEL: INFO
+      VpcConfig:
+        SubnetIds: !Ref VpcSubnetIds
+        SecurityGroupIds: !Ref VpcSecurityGroupIds
+      Policies:
+        # Read DB credentials from Secrets Manager
+        - Statement:
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+        # CloudWatch Logs (SAM adds basic logs policy automatically; this is a backstop)
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+      Events:
+        PostAudit:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /audit
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+        GetAudit:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /audit
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+        OptionsAudit:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /audit
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+  # ── API Gateway with Cognito authorizer ────────────────────────────────────
+  ApiGateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub csrmfc-api-${Environment}
+      StageName: !Ref Environment
+      EndpointConfiguration:
+        Type: REGIONAL
+      Cors:
+        # Allow-list the frontend origins. Tighten for prod.
+        AllowOrigin: "'*'"
+        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !Ref CognitoUserPoolArn
+            Identity:
+              Header: Authorization
+
+Outputs:
+  ApiEndpoint:
+    Description: "Base URL for the API (set as VITE_API_URL in the frontend .env)"
+    Value: !Sub "https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+  AuditLogsFunctionArn:
+    Description: "ARN of the deployed audit-logs Lambda"
+    Value: !GetAtt AuditLogsFunction.Arn

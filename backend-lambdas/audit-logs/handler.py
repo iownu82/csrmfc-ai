@@ -1,0 +1,264 @@
+"""
+BIS3 Defense - audit-logs Lambda
+
+Handles audit log ingestion (POST /audit) and query (GET /audit).
+This is the first endpoint in the GovCloud migration path — proves the
+Cognito → API Gateway → Lambda → RDS pipeline before poam and sprs
+follow the same pattern.
+
+Routes:
+    POST /audit          Append an audit event (from frontend auditLogger)
+    GET  /audit          Query recent events, filtered by actor/action/target
+
+Authentication:
+    All routes require a valid Cognito access token (Bearer or httpOnly cookie).
+    The verified JWT's sub claim is cross-checked against the body's actor_id
+    on POST — users can't log events under someone else's identity. GET is
+    scoped to the caller's tenant_id (custom:tenant_id claim).
+
+Federal compliance:
+    AU-2    Audit Events - what gets logged (any state-changing action)
+    AU-3    Content of Audit Records - timestamp, actor, action, target, details, IP
+    AU-9    Protection of Audit Information - append-only (no UPDATE/DELETE path)
+    AU-10   Non-repudiation - actor_id bound to verified JWT sub
+    AC-3    Access Enforcement - JWT required; tenant isolation on queries
+    IA-2    Identification and Authentication - JWT verification
+"""
+
+import json
+import logging
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, "/var/task")
+
+from cookies import extract_auth_token
+from jwt_verifier import (
+    verify_access_token,
+    verify_id_token,
+    extract_user_info,
+    JWTVerificationError,
+)
+from responses import success, unauthorized, bad_request, internal_error
+import db
+from db import DBError
+
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+
+# ── Validation constants ───────────────────────────────────────────────────
+# Keep these aligned with the frontend auditLogger.js shape.
+MAX_ACTION_LEN     = 128
+MAX_TARGET_TYPE_LEN = 64
+MAX_DETAILS_BYTES  = 32 * 1024   # 32KB JSON limit — protects DB from huge payloads
+MAX_QUERY_LIMIT    = 500
+
+
+def _verify_caller(event: dict) -> dict:
+    """
+    Extract and verify JWT from the request. Returns the user_info dict
+    or raises JWTVerificationError.
+    """
+    id_token, access_token = extract_auth_token(event)
+    if not id_token and not access_token:
+        raise JWTVerificationError("No token")
+
+    # Prefer id token for custom:tenant_id / custom:role claims
+    if id_token:
+        claims = verify_id_token(id_token)
+    else:
+        claims = verify_access_token(access_token)
+
+    return extract_user_info(claims)
+
+
+def _get_client_ip(event: dict) -> str:
+    """Extract client IP from API Gateway proxy event."""
+    try:
+        return event.get("requestContext", {}).get("identity", {}).get("sourceIp", "")
+    except Exception:
+        return ""
+
+
+def _get_user_agent(event: dict) -> str:
+    """Extract user-agent header from API Gateway proxy event."""
+    headers = event.get("headers") or {}
+    return headers.get("User-Agent") or headers.get("user-agent") or ""
+
+
+def handle_post(event: dict, user_info: dict) -> dict:
+    """
+    POST /audit — append an audit log entry.
+
+    Body (JSON):
+        {
+            "action": "poam.create",          required, ≤128 chars
+            "target_id": "uuid",              optional
+            "target_type": "poam",            optional, ≤64 chars
+            "details": {...},                 optional, ≤32KB when JSON-encoded
+            "session_id": "...",              optional
+            "nonce": "...",                   optional
+            "request_ts": "2026-12-12T20:00:00Z"   optional, else now()
+        }
+
+    The caller's identity (actor_id, actor_role, org_id) comes from the
+    verified JWT — the body CANNOT override it (AU-10 non-repudiation).
+    """
+    try:
+        body_raw = event.get("body") or "{}"
+        body = json.loads(body_raw) if isinstance(body_raw, str) else body_raw
+    except json.JSONDecodeError:
+        return bad_request("Invalid JSON body")
+
+    if not isinstance(body, dict):
+        return bad_request("Body must be a JSON object")
+
+    action = body.get("action")
+    if not action or not isinstance(action, str) or len(action) > MAX_ACTION_LEN:
+        return bad_request("Field 'action' required, ≤128 chars", "INVALID_ACTION")
+
+    target_id   = body.get("target_id") or None
+    target_type = body.get("target_type") or None
+    if target_type and (not isinstance(target_type, str) or len(target_type) > MAX_TARGET_TYPE_LEN):
+        return bad_request("'target_type' must be string ≤64 chars", "INVALID_TARGET_TYPE")
+
+    details = body.get("details")
+    if details is not None:
+        try:
+            details_json = json.dumps(details)
+        except (TypeError, ValueError):
+            return bad_request("'details' must be JSON-serializable", "INVALID_DETAILS")
+        if len(details_json.encode("utf-8")) > MAX_DETAILS_BYTES:
+            return bad_request("'details' exceeds 32KB", "DETAILS_TOO_LARGE")
+    else:
+        details_json = "{}"
+
+    session_id  = body.get("session_id") or None
+    nonce       = body.get("nonce") or None
+
+    # Parse request_ts if provided; else use server clock (authoritative)
+    request_ts_str = body.get("request_ts")
+    if request_ts_str:
+        try:
+            # Accept ISO 8601; fromisoformat handles both with and without 'Z'
+            request_ts = datetime.fromisoformat(request_ts_str.replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            return bad_request("'request_ts' must be ISO 8601", "INVALID_TIMESTAMP")
+    else:
+        request_ts = datetime.now(timezone.utc)
+
+    # Identity from VERIFIED JWT — never from body
+    actor_id   = user_info.get("user_id")
+    actor_role = user_info.get("role") or "unknown"
+    org_id     = user_info.get("tenant_id") or None
+
+    ip         = _get_client_ip(event)
+    user_agent = _get_user_agent(event)
+
+    try:
+        row = db.insert_returning(
+            """
+            INSERT INTO audit_log
+                (org_id, actor_id, actor_role, action, target_id, target_type,
+                 ip_address, user_agent, session_id, nonce, request_ts, details)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+            RETURNING id, created_at
+            """,
+            (org_id, actor_id, actor_role, action, target_id, target_type,
+             ip, user_agent, session_id, nonce, request_ts, details_json),
+        )
+        return success({"id": row["id"], "created_at": row["created_at"]}, status_code=201)
+    except DBError:
+        return internal_error("Audit write failed")
+
+
+def handle_get(event: dict, user_info: dict) -> dict:
+    """
+    GET /audit — query recent audit events, scoped to caller's org.
+
+    Query string params:
+        limit=100              default 100, max 500
+        actor_id=<uuid>        optional filter
+        action=<string>        optional exact-match filter
+        target_type=<string>   optional filter
+        since=<iso timestamp>  optional — events at or after this time
+    """
+    org_id = user_info.get("tenant_id")
+    if not org_id:
+        # No tenant means no data — never fall through to "all orgs"
+        return unauthorized("No tenant context")
+
+    qs = event.get("queryStringParameters") or {}
+
+    try:
+        limit = int(qs.get("limit", "100"))
+    except (ValueError, TypeError):
+        return bad_request("'limit' must be integer")
+    limit = max(1, min(limit, MAX_QUERY_LIMIT))
+
+    conditions = ["org_id = %s"]
+    params: list = [org_id]
+
+    if qs.get("actor_id"):
+        conditions.append("actor_id = %s")
+        params.append(qs["actor_id"])
+
+    if qs.get("action"):
+        if len(qs["action"]) > MAX_ACTION_LEN:
+            return bad_request("'action' too long")
+        conditions.append("action = %s")
+        params.append(qs["action"])
+
+    if qs.get("target_type"):
+        if len(qs["target_type"]) > MAX_TARGET_TYPE_LEN:
+            return bad_request("'target_type' too long")
+        conditions.append("target_type = %s")
+        params.append(qs["target_type"])
+
+    if qs.get("since"):
+        try:
+            since_ts = datetime.fromisoformat(qs["since"].replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            return bad_request("'since' must be ISO 8601")
+        conditions.append("created_at >= %s")
+        params.append(since_ts)
+
+    sql = f"""
+        SELECT id, org_id, actor_id, actor_role, action,
+               target_id, target_type, ip_address, user_agent,
+               session_id, request_ts, details, created_at
+        FROM audit_log
+        WHERE {' AND '.join(conditions)}
+        ORDER BY created_at DESC
+        LIMIT %s
+    """
+    params.append(limit)
+
+    try:
+        rows = db.fetch_all(sql, tuple(params))
+        return success({"events": rows, "count": len(rows)})
+    except DBError:
+        return internal_error("Audit query failed")
+
+
+def lambda_handler(event: dict, context) -> dict:
+    # CORS preflight — no auth needed
+    method = (event.get("httpMethod") or "").upper()
+    if method == "OPTIONS":
+        return success({}, status_code=204)
+
+    # Verify caller
+    try:
+        user_info = _verify_caller(event)
+    except JWTVerificationError as e:
+        logger.info("audit-logs auth failed: %s", str(e))
+        return unauthorized("Session expired or invalid")
+
+    if method == "POST":
+        return handle_post(event, user_info)
+    if method == "GET":
+        return handle_get(event, user_info)
+
+    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED")
