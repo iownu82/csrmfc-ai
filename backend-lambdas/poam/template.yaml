@@ -1,32 +1,24 @@
-# =============================================================================
-# SAM template for the poam Lambda
-# =============================================================================
-# Attaches to the shared API Gateway created by
-# backend-lambdas/_shared/infra/api-gateway.yaml.
-# =============================================================================
-
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CSRMFC AI - poam Lambda (attaches to shared Gateway)
+Description: CSRMFC AI - poam Lambda (shared Gateway via raw CFN routes)
 
 Parameters:
   Environment:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
-
   ApiId:
     Type: String
-    Description: RestApiId of the shared API Gateway (import from csrmfc-api-dev stack outputs).
-
+  ApiRootResourceId:
+    Type: String
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
-
   CognitoClientId:
     Type: String
     Default: anrf7jlfgfevp7c6esu705p7k
-
+  CognitoAuthorizerId:
+    Type: String
   DbHost:
     Type: String
   DbName:
@@ -34,8 +26,6 @@ Parameters:
     Default: csrmfc
   DbSecretArn:
     Type: String
-    Description: Secrets Manager ARN for the poam_app DB credentials.
-
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
   VpcSecurityGroupIds:
@@ -61,7 +51,7 @@ Resources:
       FunctionName: bis3-defense-poam
       CodeUri: .
       Handler: handler.lambda_handler
-      Description: POAM CRUD, attached to shared API.
+      Description: POAM CRUD, raw-CFN attached to shared API.
       Environment:
         Variables:
           COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
@@ -76,62 +66,196 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
-              Action:
-                - secretsmanager:GetSecretValue
+              Action: [secretsmanager:GetSecretValue]
               Resource: !Ref DbSecretArn
         - Statement:
             - Effect: Allow
-              Action:
-                - logs:CreateLogStream
-                - logs:PutLogEvents
+              Action: [logs:CreateLogStream, logs:PutLogEvents]
               Resource: "*"
-      Events:
-        ListPoam:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam
-            Method: GET
-        CreatePoam:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam
-            Method: POST
-        OptionsPoamRoot:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam
-            Method: OPTIONS
-            Auth:
-              Authorizer: NONE
-        GetPoamOne:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam/{id}
-            Method: GET
-        UpdatePoam:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam/{id}
-            Method: PATCH
-        DeletePoam:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam/{id}
-            Method: DELETE
-        OptionsPoamId:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /poam/{id}
-            Method: OPTIONS
-            Auth:
-              Authorizer: NONE
+
+  # /poam
+  PoamResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref ApiRootResourceId
+      PathPart: poam
+
+  # /poam/{id}
+  PoamIdResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref PoamResource
+      PathPart: "{id}"
+
+  # Methods on /poam (list + create + OPTIONS)
+  PoamListMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamResource
+      HttpMethod: GET
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoamFunction.Arn}/invocations
+
+  PoamCreateMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamResource
+      HttpMethod: POST
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoamFunction.Arn}/invocations
+
+  PoamOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode": 200}'
+        IntegrationResponses:
+          - StatusCode: 200
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            ResponseTemplates:
+              application/json: ''
+      MethodResponses:
+        - StatusCode: 200
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+            method.response.header.Access-Control-Allow-Origin: true
+
+  # Methods on /poam/{id} (get + patch + delete + OPTIONS)
+  PoamGetOneMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamIdResource
+      HttpMethod: GET
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      RequestParameters:
+        method.request.path.id: true
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoamFunction.Arn}/invocations
+
+  PoamPatchMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamIdResource
+      HttpMethod: PATCH
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      RequestParameters:
+        method.request.path.id: true
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoamFunction.Arn}/invocations
+
+  PoamDeleteMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamIdResource
+      HttpMethod: DELETE
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      RequestParameters:
+        method.request.path.id: true
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoamFunction.Arn}/invocations
+
+  PoamIdOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref PoamIdResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      RequestParameters:
+        method.request.path.id: true
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode": 200}'
+        IntegrationResponses:
+          - StatusCode: 200
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,PATCH,DELETE,OPTIONS'"
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            ResponseTemplates:
+              application/json: ''
+      MethodResponses:
+        - StatusCode: 200
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+            method.response.header.Access-Control-Allow-Origin: true
+
+  # Lambda permissions — one per authorized method
+  PoamListPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PoamFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/poam
+
+  PoamCreatePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PoamFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/POST/poam
+
+  PoamGetOnePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PoamFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/poam/*
+
+  PoamPatchPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PoamFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/PATCH/poam/*
+
+  PoamDeletePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PoamFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/DELETE/poam/*
 
 Outputs:
   PoamFunctionArn:
