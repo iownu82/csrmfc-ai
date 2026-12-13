@@ -321,3 +321,47 @@ resource "aws_api_gateway_integration_response" "options" {
     aws_api_gateway_integration.options,
   ]
 }
+
+# ============================================================================
+# NEW DOMAIN: api.staging.csrmfc.com (Phase 7 cutover, coexists with old)
+# ============================================================================
+# The cert itself is declared in infra/frontend/acm.tf as
+# aws_acm_certificate.backend_new so both csrmfc.com certs are managed in
+# one place. The backend workspace just looks it up.
+
+data "aws_acm_certificate" "api_csrmfc" {
+  domain      = "api.staging.csrmfc.com"
+  statuses    = ["ISSUED"]
+  most_recent = true
+}
+
+resource "aws_api_gateway_domain_name" "api_staging_csrmfc" {
+  domain_name              = "api.staging.csrmfc.com"
+  regional_certificate_arn = data.aws_acm_certificate.api_csrmfc.arn
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  security_policy = "TLS_1_2"
+
+  tags = {
+    Name        = "bis3-defense-api-staging-csrmfc-domain"
+    Description = "Custom domain for api.staging.csrmfc.com - csrmfc.com migration"
+  }
+}
+
+resource "aws_api_gateway_base_path_mapping" "api_staging_csrmfc" {
+  api_id      = aws_api_gateway_rest_api.backend.id
+  stage_name  = aws_api_gateway_stage.staging.stage_name
+  domain_name = aws_api_gateway_domain_name.api_staging_csrmfc.domain_name
+}
+
+output "api_staging_csrmfc_regional_target" {
+  description = "Regional target DNS name for api.staging.csrmfc.com - put this in Cloudflare CNAME"
+  value       = aws_api_gateway_domain_name.api_staging_csrmfc.regional_domain_name
+}
+
+output "api_staging_csrmfc_regional_zone_id" {
+  value = aws_api_gateway_domain_name.api_staging_csrmfc.regional_zone_id
+}

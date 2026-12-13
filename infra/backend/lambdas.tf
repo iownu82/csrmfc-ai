@@ -100,7 +100,7 @@ resource "aws_lambda_function" "auth" {
       ENDPOINT_NAME            = each.key
       LOG_LEVEL                = "INFO"
       COGNITO_USER_POOL_ID     = local.cognito_user_pool_id
-      COGNITO_CLIENT_ID        = local.cognito_client_id
+      COGNITO_USER_POOL_CLIENT_ID = local.cognito_client_id
       PASSKEY_TABLE            = aws_dynamodb_table.passkey_credentials.name
       WEBAUTHN_RP_ID           = local.env.webauthn_rp_id
       WEBAUTHN_RP_NAME         = local.env.webauthn_rp_name
@@ -153,7 +153,7 @@ resource "aws_lambda_function" "admin" {
       ENDPOINT_NAME            = each.key
       LOG_LEVEL                = "INFO"
       COGNITO_USER_POOL_ID     = local.cognito_user_pool_id
-      COGNITO_CLIENT_ID        = local.cognito_client_id
+      COGNITO_USER_POOL_CLIENT_ID = local.cognito_client_id
       PASSKEY_TABLE            = aws_dynamodb_table.passkey_credentials.name
       WEBAUTHN_RP_ID           = local.env.webauthn_rp_id
       WEBAUTHN_RP_NAME         = local.env.webauthn_rp_name

@@ -42,3 +42,54 @@ resource "aws_acm_certificate_validation" "staging" {
     create = "30m"
   }
 }
+
+# ============================================================================
+# NEW DOMAIN CERTS (csrmfc.com migration - Phase 7)
+# ============================================================================
+# Added during the staging.app.bis3ai.com -> staging.csrmfc.com cutover.
+# Both the new and old certs coexist until the cutover is fully verified
+# and the old domain is decommissioned.
+#
+# Compliance: SC-12, SC-13, SC-23 (same as the staging cert above).
+
+resource "aws_acm_certificate" "frontend_new" {
+  domain_name       = "staging.csrmfc.com"
+  validation_method = "DNS"
+  lifecycle { create_before_destroy = true }
+  tags = {
+    Name        = "bis3-defense-staging-csrmfc-frontend-cert"
+    Description = "ACM cert for staging.csrmfc.com frontend"
+    Domain      = "staging.csrmfc.com"
+  }
+}
+
+resource "aws_acm_certificate" "backend_new" {
+  domain_name       = "api.staging.csrmfc.com"
+  validation_method = "DNS"
+  lifecycle { create_before_destroy = true }
+  tags = {
+    Name        = "bis3-defense-staging-csrmfc-backend-cert"
+    Description = "ACM cert for api.staging.csrmfc.com"
+    Domain      = "api.staging.csrmfc.com"
+  }
+}
+
+output "frontend_new_cert_arn" {
+  description = "ARN of the staging.csrmfc.com cert (pending DNS validation)"
+  value       = aws_acm_certificate.frontend_new.arn
+}
+
+output "backend_new_cert_arn" {
+  description = "ARN of the api.staging.csrmfc.com cert (pending DNS validation)"
+  value       = aws_acm_certificate.backend_new.arn
+}
+
+output "frontend_new_cert_validation" {
+  description = "DNS validation records for frontend cert"
+  value       = aws_acm_certificate.frontend_new.domain_validation_options
+}
+
+output "backend_new_cert_validation" {
+  description = "DNS validation records for backend cert"
+  value       = aws_acm_certificate.backend_new.domain_validation_options
+}
