@@ -39,3 +39,30 @@ lambda-layers/shared/python/
 *.pre-gauge-fix.bak
 # Vite dev cache
 node_modules/.vite/
+.pr-body.md
+
+# ─── H-3 fix: untrack bundler caches and build outputs ──────────────────
+# These were tracked historically; now ignored and untracked in bulk via
+# `git rm -r --cached node_modules dist frontend/node_modules frontend/dist`
+# in the same commit that adds these entries. 5,697 files cleaned up.
+node_modules/
+dist/
+frontend/node_modules/
+frontend/dist/
+
+# ─── Explicit env files (defense in depth beyond .env*.local) ───────────
+.env
+.env.local
+.env.production
+.env.development
+.env.staging
+
+# ─── H-5 fix: wildcard backup patterns ──────────────────────────────────
+*.backup_*
+**/*.pre-*-fix.bak
+**/*.pre-step*.bak
+**/*.pre-isdemo-fix.bak
+**/*.pre-govcloud-migration.bak
+
+# Local backup archives
+backups/
