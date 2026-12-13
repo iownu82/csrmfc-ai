@@ -126,17 +126,34 @@ export function AuthProvider({ children }) {
         setPhase('active');
         return;
       } catch (e) {
-        // Cognito-side auth failure. Treat exactly like the demo-side invalid-cred path:
-        // increment attempt counter, maybe lock, show error.
-        const next = atm + 1;
-        localStorage.setItem(ak, next.toString());
-        if (next >= MAX_ATTEMPTS) {
-          localStorage.setItem(lk, Date.now().toString());
+        // ── Live-mode auth failure (H-9) ───────────────────────────────
+        // Trust Cognito's server-side lockout, NOT the localStorage counter.
+        // The client-side rr_atm_*/rr_lck_* keys are bypassable by anyone
+        // who can open DevTools (AC-7 "Unsuccessful Logon Attempts" compliance
+        // claim is defensible only on the server side). Cognito enforces
+        // the real lockout via the user pool's failed-attempt policy and
+        // returns a specific exception name when a user is locked.
+        const errName = e?.name || e?.code || '';
+        const cognitoLockedOut =
+          errName === 'PasswordAttemptsExceededException' ||
+          errName === 'TooManyFailedAttemptsException' ||
+          errName === 'UserLockedOutException';
+        if (cognitoLockedOut) {
           setLock(email); setPhase('locked');
-          auditLog(EVENTS.LOGIN_LOCKED, { actorId: email, details: { reason: 'max_attempts_exceeded', source: 'cognito' } });
+          auditLog(EVENTS.LOGIN_LOCKED, { actorId: email,
+            details: { reason: 'cognito_lockout', cognito_error: errName }
+          });
         } else {
-          setErr('Invalid credentials. ' + (MAX_ATTEMPTS - next) + ' attempt' + (MAX_ATTEMPTS-next===1?'':'s') + ' remaining.');
-          auditLog(EVENTS.LOGIN_FAIL, { actorId: email, details: { reason: e?.message || 'cognito_auth_failed', source: 'cognito' } });
+          // Generic failure. Cognito returns NotAuthorizedException for
+          // either bad username OR bad password (deliberately ambiguous
+          // per Cognito's own IA-6 posture). Mirror that — don't leak
+          // which half was wrong, don't maintain a client-side counter
+          // that can be reset.
+          setErr('Invalid credentials. Repeated failures will lock the account.');
+          auditLog(EVENTS.LOGIN_FAIL, { actorId: email,
+            details: { reason: e?.message || 'cognito_auth_failed',
+                       source: 'cognito', cognito_error: errName }
+          });
         }
         return;
       }
