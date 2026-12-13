@@ -1,32 +1,34 @@
 # =============================================================================
-# SAM template for the sprs Lambda
+# SAM template for the sprs Lambda (raw-CFN routes, shared Gateway)
 # =============================================================================
-# Attaches to the shared API Gateway created by
-# backend-lambdas/_shared/infra/api-gateway.yaml.
+# Same pattern as audit-logs: raw AWS::ApiGateway resources instead of SAM
+# Events: Api sugar, because SAM Events: Api rejects Parameter-referenced
+# RestApiId.
+#
+# Routes added: GET /sprs/{system_id}, PUT /sprs/{system_id}, OPTIONS /sprs/{system_id}
 # =============================================================================
 
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CSRMFC AI - sprs Lambda (attaches to shared Gateway)
+Description: CSRMFC AI - sprs Lambda (shared Gateway via raw CFN routes)
 
 Parameters:
   Environment:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
-
   ApiId:
     Type: String
-    Description: RestApiId of the shared API Gateway (import from csrmfc-api-dev stack outputs).
-
+  ApiRootResourceId:
+    Type: String
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
-
   CognitoClientId:
     Type: String
     Default: anrf7jlfgfevp7c6esu705p7k
-
+  CognitoAuthorizerId:
+    Type: String
   DbHost:
     Type: String
   DbName:
@@ -34,8 +36,6 @@ Parameters:
     Default: csrmfc
   DbSecretArn:
     Type: String
-    Description: Secrets Manager ARN for the sprs_app DB credentials.
-
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
   VpcSecurityGroupIds:
@@ -61,7 +61,7 @@ Resources:
       FunctionName: bis3-defense-sprs
       CodeUri: .
       Handler: handler.lambda_handler
-      Description: SPRS assessment load/save, attached to shared API.
+      Description: SPRS assessment load/save, raw-CFN attached to shared API.
       Environment:
         Variables:
           COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
@@ -85,27 +85,98 @@ Resources:
                 - logs:CreateLogStream
                 - logs:PutLogEvents
               Resource: "*"
-      Events:
-        GetSprs:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /sprs/{system_id}
-            Method: GET
-        PutSprs:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /sprs/{system_id}
-            Method: PUT
-        OptionsSprs:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /sprs/{system_id}
-            Method: OPTIONS
-            Auth:
-              Authorizer: NONE
+
+  # /sprs (intermediate parent resource)
+  SprsRootResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref ApiRootResourceId
+      PathPart: sprs
+
+  # /sprs/{system_id}
+  SprsSystemIdResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref SprsRootResource
+      PathPart: "{system_id}"
+
+  # Methods on /sprs/{system_id}
+  SprsGetMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref SprsSystemIdResource
+      HttpMethod: GET
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      RequestParameters:
+        method.request.path.system_id: true
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SprsFunction.Arn}/invocations
+
+  SprsPutMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref SprsSystemIdResource
+      HttpMethod: PUT
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      RequestParameters:
+        method.request.path.system_id: true
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${SprsFunction.Arn}/invocations
+
+  SprsOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref SprsSystemIdResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      RequestParameters:
+        method.request.path.system_id: true
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode": 200}'
+        IntegrationResponses:
+          - StatusCode: 200
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,PUT,OPTIONS'"
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            ResponseTemplates:
+              application/json: ''
+      MethodResponses:
+        - StatusCode: 200
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+            method.response.header.Access-Control-Allow-Origin: true
+
+  # Lambda permissions
+  SprsGetPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt SprsFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/sprs/*
+
+  SprsPutPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt SprsFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/PUT/sprs/*
 
 Outputs:
   SprsFunctionArn:
