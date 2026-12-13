@@ -97,10 +97,10 @@ def handle_get(event: dict, user_info: dict, system_id: str) -> dict:
         )
         if not row:
             # Frontend treats null as "no assessment yet" — return 404 with empty body
-            return err_response("No assessment found", status_code=404, error_code="NOT_FOUND")
-        return success(_row_to_dict(row))
+            return err_response("No assessment found", status_code=404, error_code="NOT_FOUND", event=event)
+        return success(_row_to_dict(row, event=event))
     except DBError:
-        return internal_error("SPRS fetch failed")
+        return internal_error("SPRS fetch failed", event=event)
 
 
 def handle_put(event: dict, user_info: dict, system_id: str) -> dict:
@@ -111,27 +111,27 @@ def handle_put(event: dict, user_info: dict, system_id: str) -> dict:
         body_raw = event.get("body") or "{}"
         body = json.loads(body_raw) if isinstance(body_raw, str) else body_raw
     except json.JSONDecodeError:
-        return bad_request("Invalid JSON body")
+        return bad_request("Invalid JSON body", event=event)
     if not isinstance(body, dict):
-        return bad_request("Body must be a JSON object")
+        return bad_request("Body must be a JSON object", event=event)
 
     statuses = body.get("statuses")
     if statuses is None:
         statuses = {}
     if not isinstance(statuses, dict):
-        return bad_request("'statuses' must be an object", "INVALID_STATUSES")
+        return bad_request("'statuses' must be an object", "INVALID_STATUSES", event=event)
     statuses_json = json.dumps(statuses)
     if len(statuses_json.encode("utf-8")) > MAX_STATUSES_BYTES:
-        return bad_request("'statuses' exceeds 128KB", "STATUSES_TOO_LARGE")
+        return bad_request("'statuses' exceeds 128KB", "STATUSES_TOO_LARGE", event=event)
 
     metadata = body.get("metadata")
     if metadata is None:
         metadata = {}
     if not isinstance(metadata, dict):
-        return bad_request("'metadata' must be an object", "INVALID_METADATA")
+        return bad_request("'metadata' must be an object", "INVALID_METADATA", event=event)
     metadata_json = json.dumps(metadata)
     if len(metadata_json.encode("utf-8")) > MAX_METADATA_BYTES:
-        return bad_request("'metadata' exceeds 32KB", "METADATA_TOO_LARGE")
+        return bad_request("'metadata' exceeds 32KB", "METADATA_TOO_LARGE", event=event)
 
     # Note: a system_id in the body is ignored. The URL path is authoritative,
     # so a client cannot write to one path while naming another in the body.
@@ -149,28 +149,29 @@ def handle_put(event: dict, user_info: dict, system_id: str) -> dict:
             """,
             (org_id, system_id, statuses_json, metadata_json, actor_id, actor_id),
         )
-        return success(_row_to_dict(row))
+        return success(_row_to_dict(row, event=event))
     except DBError:
-        return internal_error("SPRS save failed")
+        return internal_error("SPRS save failed", event=event)
 
 
 def lambda_handler(event: dict, context) -> dict:
     method = (event.get("httpMethod") or "").upper()
     if method == "OPTIONS":
-        return success({}, status_code=204)
+        return success({}, status_code=204, event=event)
 
     try:
         user_info = _verify_caller(event)
         _require_tenant(user_info)
     except JWTVerificationError as e:
         logger.info("sprs auth failed: %s", str(e))
-        return unauthorized("Session expired or invalid")
+        return unauthorized("Session expired or invalid", event=event)
 
     system_id = _get_system_id(event)
     if not system_id:
         return bad_request(
             "Path must include a valid system_id: [A-Za-z0-9_\\-.:]{1,128}",
             "INVALID_SYSTEM_ID",
+            event=event,
         )
 
     if method == "GET":
@@ -178,4 +179,4 @@ def lambda_handler(event: dict, context) -> dict:
     if method == "PUT":
         return handle_put(event, user_info, system_id)
 
-    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED")
+    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED", event=event)

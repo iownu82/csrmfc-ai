@@ -17,6 +17,16 @@ Parameters:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
+
+  AllowedOrigins:
+    Type: String
+    Default: "https://app.csrmfc.com"
+    Description: >
+      Comma-separated allowlist of browser origins allowed to make
+      cross-origin requests. The Lambda echoes the actual request Origin
+      back when it's in this list, with Vary: Origin so caches don't
+      conflate. Set to e.g. "https://app.csrmfc.com,https://staging.csrmfc.com"
+      for environments with multiple origins. Never include "*" (SC-7).
   ApiId:
     Type: String
   ApiRootResourceId:
@@ -81,6 +91,7 @@ Resources:
           # here by mistake the Lambda cold-starts in a failed state and
           # every request returns 500 until the config is fixed.
           EXPECTED_DB_ROLE: sprs_app
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
           LOG_LEVEL: INFO
       VpcConfig:
         SubnetIds: !Ref VpcSubnetIds
@@ -161,9 +172,11 @@ Resources:
         IntegrationResponses:
           - StatusCode: 200
             ResponseParameters:
-              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-CSRF-Token'"
               method.response.header.Access-Control-Allow-Methods: "'GET,PUT,OPTIONS'"
-              method.response.header.Access-Control-Allow-Origin: "'*'"
+              method.response.header.Access-Control-Allow-Origin: !Sub
+                - "'${PrimaryOrigin}'"
+                - PrimaryOrigin: !Select [0, !Split [",", !Ref AllowedOrigins]]
             ResponseTemplates:
               application/json: ''
       MethodResponses:

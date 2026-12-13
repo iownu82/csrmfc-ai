@@ -173,13 +173,13 @@ def handle_list(event: dict, user_info: dict) -> dict:
 
     if qs.get("status"):
         if qs["status"] not in VALID_STATUS:
-            return bad_request(f"'status' must be one of {sorted(VALID_STATUS)}")
+            return bad_request(f"'status' must be one of {sorted(VALID_STATUS, event=event)}")
         conditions.append("status = %s")
         params.append(qs["status"])
 
     if qs.get("cat"):
         if qs["cat"] not in VALID_CAT:
-            return bad_request(f"'cat' must be one of {sorted(VALID_CAT)}")
+            return bad_request(f"'cat' must be one of {sorted(VALID_CAT, event=event)}")
         conditions.append("cat = %s")
         params.append(qs["cat"])
 
@@ -194,7 +194,7 @@ def handle_list(event: dict, user_info: dict) -> dict:
     try:
         limit = int(qs.get("limit", "500"))
     except (ValueError, TypeError):
-        return bad_request("'limit' must be integer")
+        return bad_request("'limit' must be integer", event=event)
     limit = max(1, min(limit, MAX_QUERY_LIMIT))
 
     sql = f"""
@@ -213,9 +213,9 @@ def handle_list(event: dict, user_info: dict) -> dict:
     try:
         rows = db.fetch_all(sql, tuple(params))
         # Frontend expects a bare array for GET /poam
-        return success([_row_to_dict(r) for r in rows])
+        return success([_row_to_dict(r, event=event) for r in rows])
     except DBError:
-        return internal_error("POAM query failed")
+        return internal_error("POAM query failed", event=event)
 
 
 def handle_get_one(event: dict, user_info: dict, poam_id: str) -> dict:
@@ -227,10 +227,10 @@ def handle_get_one(event: dict, user_info: dict, poam_id: str) -> dict:
             (poam_id, org_id),
         )
         if not row:
-            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND")
-        return success(_row_to_dict(row))
+            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
+        return success(_row_to_dict(row, event=event))
     except DBError:
-        return internal_error("POAM fetch failed")
+        return internal_error("POAM fetch failed", event=event)
 
 
 def handle_create(event: dict, user_info: dict) -> dict:
@@ -242,10 +242,10 @@ def handle_create(event: dict, user_info: dict) -> dict:
         body_raw = event.get("body") or "{}"
         body = json.loads(body_raw) if isinstance(body_raw, str) else body_raw
     except json.JSONDecodeError:
-        return bad_request("Invalid JSON body")
+        return bad_request("Invalid JSON body", event=event)
 
     if not isinstance(body, dict):
-        return bad_request("Body must be a JSON object")
+        return bad_request("Body must be a JSON object", event=event)
 
     # Required fields
     weakness = _sanitize_text(body.get("weakness"))
@@ -255,15 +255,15 @@ def handle_create(event: dict, user_info: dict) -> dict:
     sched    = _parse_date(body.get("scheduledDate"))
 
     if not weakness:
-        return bad_request("'weakness' is required", "MISSING_WEAKNESS")
+        return bad_request("'weakness' is required", "MISSING_WEAKNESS", event=event)
     if not source:
-        return bad_request("'source' is required", "MISSING_SOURCE")
+        return bad_request("'source' is required", "MISSING_SOURCE", event=event)
     if cat not in VALID_CAT:
-        return bad_request(f"'cat' must be one of {sorted(VALID_CAT)}", "INVALID_CAT")
+        return bad_request(f"'cat' must be one of {sorted(VALID_CAT, event=event)}", "INVALID_CAT")
     if not poc:
-        return bad_request("'poc' is required", "MISSING_POC")
+        return bad_request("'poc' is required", "MISSING_POC", event=event)
     if not sched:
-        return bad_request("'scheduledDate' must be a valid date", "INVALID_SCHEDULED_DATE")
+        return bad_request("'scheduledDate' must be a valid date", "INVALID_SCHEDULED_DATE", event=event)
 
     # Optional fields
     raw_severity = _sanitize_text(body.get("rawSeverity"), MAX_SHORT_LEN)
@@ -281,26 +281,26 @@ def handle_create(event: dict, user_info: dict) -> dict:
     else:
         try:
             if not isinstance(milestones_raw, list):
-                return bad_request("'milestones' must be an array", "INVALID_MILESTONES")
+                return bad_request("'milestones' must be an array", "INVALID_MILESTONES", event=event)
             milestones_json = json.dumps(milestones_raw)
             if len(milestones_json.encode("utf-8")) > 32 * 1024:
-                return bad_request("'milestones' exceeds 32KB", "MILESTONES_TOO_LARGE")
+                return bad_request("'milestones' exceeds 32KB", "MILESTONES_TOO_LARGE", event=event)
         except (TypeError, ValueError):
-            return bad_request("'milestones' must be JSON-serializable", "INVALID_MILESTONES")
+            return bad_request("'milestones' must be JSON-serializable", "INVALID_MILESTONES", event=event)
 
     status = body.get("status") or "ongoing"
     if status not in VALID_STATUS:
-        return bad_request(f"'status' must be one of {sorted(VALID_STATUS)}")
+        return bad_request(f"'status' must be one of {sorted(VALID_STATUS, event=event)}")
 
     residual_risk = body.get("residualRisk")
     if residual_risk is not None and residual_risk not in VALID_RISK:
-        return bad_request(f"'residualRisk' must be one of {sorted(VALID_RISK)}")
+        return bad_request(f"'residualRisk' must be one of {sorted(VALID_RISK, event=event)}")
 
     try:
         # Atomically allocate the next human-readable POAM number
         num_row = db.fetch_one("SELECT next_poam_number(%s) AS n", (org_id,))
         if not num_row or not num_row.get("n"):
-            return internal_error("POAM number allocation failed")
+            return internal_error("POAM number allocation failed", event=event)
         poam_number = num_row["n"]
 
         row = db.insert_returning(
@@ -318,9 +318,9 @@ def handle_create(event: dict, user_info: dict) -> dict:
              raw_severity, cvss, cve, stig_id, control, poc, resources,
              sched, description, comments, milestones_json, status, residual_risk),
         )
-        return success(_row_to_dict(row), status_code=201)
+        return success(_row_to_dict(row, event=event), status_code=201)
     except DBError:
-        return internal_error("POAM create failed")
+        return internal_error("POAM create failed", event=event)
 
 
 # Fields the client is allowed to PATCH. org_id, poam_number, created_by,
@@ -353,9 +353,9 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
         body_raw = event.get("body") or "{}"
         body = json.loads(body_raw) if isinstance(body_raw, str) else body_raw
     except json.JSONDecodeError:
-        return bad_request("Invalid JSON body")
+        return bad_request("Invalid JSON body", event=event)
     if not isinstance(body, dict):
-        return bad_request("Body must be a JSON object")
+        return bad_request("Body must be a JSON object", event=event)
 
     set_fragments: list[str] = []
     set_params: list = []
@@ -366,7 +366,7 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
         parsed = parse_fn(body[client_key])
         # Allow explicit null to clear an optional field
         if parsed is None and body[client_key] not in (None, ""):
-            return bad_request(f"Invalid value for '{client_key}'", "INVALID_FIELD")
+            return bad_request(f"Invalid value for '{client_key}'", "INVALID_FIELD", event=event)
         set_fragments.append(f"{db_col} = %s")
         set_params.append(parsed)
 
@@ -374,13 +374,13 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
     if "milestones" in body:
         m = body["milestones"]
         if not isinstance(m, list):
-            return bad_request("'milestones' must be an array", "INVALID_MILESTONES")
+            return bad_request("'milestones' must be an array", "INVALID_MILESTONES", event=event)
         try:
             m_json = json.dumps(m)
             if len(m_json.encode("utf-8")) > 32 * 1024:
-                return bad_request("'milestones' exceeds 32KB")
+                return bad_request("'milestones' exceeds 32KB", event=event)
         except (TypeError, ValueError):
-            return bad_request("'milestones' must be JSON-serializable")
+            return bad_request("'milestones' must be JSON-serializable", event=event)
         set_fragments.append("milestones = %s::jsonb")
         set_params.append(m_json)
 
@@ -389,7 +389,7 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
         set_fragments.append("completed_at = now()")
 
     if not set_fragments:
-        return bad_request("No updatable fields in request body")
+        return bad_request("No updatable fields in request body", event=event)
 
     set_fragments.append("updated_by = %s")
     set_params.append(actor_id)
@@ -405,10 +405,10 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
     try:
         row = db.insert_returning(sql, tuple(set_params))
         if not row:
-            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND")
-        return success(_row_to_dict(row))
+            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
+        return success(_row_to_dict(row, event=event))
     except DBError:
-        return internal_error("POAM update failed")
+        return internal_error("POAM update failed", event=event)
 
 
 def handle_delete(event: dict, user_info: dict, poam_id: str) -> dict:
@@ -433,10 +433,10 @@ def handle_delete(event: dict, user_info: dict, poam_id: str) -> dict:
             (actor_id, poam_id, org_id),
         )
         if not row:
-            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND")
-        return success({"id": str(row["id"]), "status": "deferred"})
+            return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
+        return success({"id": str(row["id"], event=event), "status": "deferred"})
     except DBError:
-        return internal_error("POAM delete failed")
+        return internal_error("POAM delete failed", event=event)
 
 
 # ── Router ─────────────────────────────────────────────────────────────────
@@ -444,14 +444,14 @@ def handle_delete(event: dict, user_info: dict, poam_id: str) -> dict:
 def lambda_handler(event: dict, context) -> dict:
     method = (event.get("httpMethod") or "").upper()
     if method == "OPTIONS":
-        return success({}, status_code=204)
+        return success({}, status_code=204, event=event)
 
     try:
         user_info = _verify_caller(event)
         _require_tenant(user_info)
     except JWTVerificationError as e:
         logger.info("poam auth failed: %s", str(e))
-        return unauthorized("Session expired or invalid")
+        return unauthorized("Session expired or invalid", event=event)
 
     poam_id = _get_path_id(event)
 
@@ -462,17 +462,17 @@ def lambda_handler(event: dict, context) -> dict:
 
     if method == "POST":
         if poam_id:
-            return bad_request("POST does not take an id in the path")
+            return bad_request("POST does not take an id in the path", event=event)
         return handle_create(event, user_info)
 
     if method == "PATCH":
         if not poam_id:
-            return bad_request("PATCH requires /poam/{id}")
+            return bad_request("PATCH requires /poam/{id}", event=event)
         return handle_update(event, user_info, poam_id)
 
     if method == "DELETE":
         if not poam_id:
-            return bad_request("DELETE requires /poam/{id}")
+            return bad_request("DELETE requires /poam/{id}", event=event)
         return handle_delete(event, user_info, poam_id)
 
-    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED")
+    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED", event=event)

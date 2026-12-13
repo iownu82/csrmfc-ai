@@ -31,10 +31,16 @@ Parameters:
 
   AllowedCorsOrigin:
     Type: String
-    Default: "*"
+    Default: "https://app.csrmfc.com"
     Description: >
-      Browser origin allowed by CORS. Use "*" for dev; tighten to the real
-      frontend origin in prod (e.g. https://app.csrmfc.com).
+      Primary browser origin allowed by CORS on the shared Gateway's MOCK
+      OPTIONS integrations. This is a single origin — for multiple origins
+      (dev, staging, prod), set this to the primary prod origin and pass
+      the full comma-separated list as ALLOWED_ORIGINS env var to each
+      Lambda stack; the Lambda will then echo the actual request Origin
+      back (with Vary: Origin) when it's on the allowlist. Never use "*"
+      for authenticated routes (SC-7). Fixes CRITICAL finding C-5 from
+      2026-12-12 audit.
 
 Resources:
 

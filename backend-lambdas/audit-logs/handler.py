@@ -111,28 +111,28 @@ def handle_post(event: dict, user_info: dict) -> dict:
         body_raw = event.get("body") or "{}"
         body = json.loads(body_raw) if isinstance(body_raw, str) else body_raw
     except json.JSONDecodeError:
-        return bad_request("Invalid JSON body")
+        return bad_request("Invalid JSON body", event=event)
 
     if not isinstance(body, dict):
-        return bad_request("Body must be a JSON object")
+        return bad_request("Body must be a JSON object", event=event)
 
     action = body.get("action")
     if not action or not isinstance(action, str) or len(action) > MAX_ACTION_LEN:
-        return bad_request("Field 'action' required, ≤128 chars", "INVALID_ACTION")
+        return bad_request("Field 'action' required, ≤128 chars", "INVALID_ACTION", event=event)
 
     target_id   = body.get("target_id") or None
     target_type = body.get("target_type") or None
     if target_type and (not isinstance(target_type, str) or len(target_type) > MAX_TARGET_TYPE_LEN):
-        return bad_request("'target_type' must be string ≤64 chars", "INVALID_TARGET_TYPE")
+        return bad_request("'target_type' must be string ≤64 chars", "INVALID_TARGET_TYPE", event=event)
 
     details = body.get("details")
     if details is not None:
         try:
             details_json = json.dumps(details)
         except (TypeError, ValueError):
-            return bad_request("'details' must be JSON-serializable", "INVALID_DETAILS")
+            return bad_request("'details' must be JSON-serializable", "INVALID_DETAILS", event=event)
         if len(details_json.encode("utf-8")) > MAX_DETAILS_BYTES:
-            return bad_request("'details' exceeds 32KB", "DETAILS_TOO_LARGE")
+            return bad_request("'details' exceeds 32KB", "DETAILS_TOO_LARGE", event=event)
     else:
         details_json = "{}"
 
@@ -146,7 +146,7 @@ def handle_post(event: dict, user_info: dict) -> dict:
             # Accept ISO 8601; fromisoformat handles both with and without 'Z'
             request_ts = datetime.fromisoformat(request_ts_str.replace("Z", "+00:00"))
         except (ValueError, TypeError):
-            return bad_request("'request_ts' must be ISO 8601", "INVALID_TIMESTAMP")
+            return bad_request("'request_ts' must be ISO 8601", "INVALID_TIMESTAMP", event=event)
     else:
         request_ts = datetime.now(timezone.utc)
 
@@ -234,9 +234,10 @@ def handle_post(event: dict, user_info: dict) -> dict:
                 "entry_hash": row["entry_hash"],   # Client gets the hash for independent verification
             },
             status_code=201,
+            event=event,
         )
     except DBError:
-        return internal_error("Audit write failed")
+        return internal_error("Audit write failed", event=event)
 
 
 def handle_get(event: dict, user_info: dict) -> dict:
@@ -253,14 +254,14 @@ def handle_get(event: dict, user_info: dict) -> dict:
     org_id = user_info.get("tenant_id")
     if not org_id:
         # No tenant means no data — never fall through to "all orgs"
-        return unauthorized("No tenant context")
+        return unauthorized("No tenant context", event=event)
 
     qs = event.get("queryStringParameters") or {}
 
     try:
         limit = int(qs.get("limit", "100"))
     except (ValueError, TypeError):
-        return bad_request("'limit' must be integer")
+        return bad_request("'limit' must be integer", event=event)
     limit = max(1, min(limit, MAX_QUERY_LIMIT))
 
     conditions = ["org_id = %s"]
@@ -272,13 +273,13 @@ def handle_get(event: dict, user_info: dict) -> dict:
 
     if qs.get("action"):
         if len(qs["action"]) > MAX_ACTION_LEN:
-            return bad_request("'action' too long")
+            return bad_request("'action' too long", event=event)
         conditions.append("action = %s")
         params.append(qs["action"])
 
     if qs.get("target_type"):
         if len(qs["target_type"]) > MAX_TARGET_TYPE_LEN:
-            return bad_request("'target_type' too long")
+            return bad_request("'target_type' too long", event=event)
         conditions.append("target_type = %s")
         params.append(qs["target_type"])
 
@@ -286,7 +287,7 @@ def handle_get(event: dict, user_info: dict) -> dict:
         try:
             since_ts = datetime.fromisoformat(qs["since"].replace("Z", "+00:00"))
         except (ValueError, TypeError):
-            return bad_request("'since' must be ISO 8601")
+            return bad_request("'since' must be ISO 8601", event=event)
         conditions.append("created_at >= %s")
         params.append(since_ts)
 
@@ -304,27 +305,27 @@ def handle_get(event: dict, user_info: dict) -> dict:
 
     try:
         rows = db.fetch_all(sql, tuple(params))
-        return success({"events": rows, "count": len(rows)})
+        return success({"events": rows, "count": len(rows, event=event)})
     except DBError:
-        return internal_error("Audit query failed")
+        return internal_error("Audit query failed", event=event)
 
 
 def lambda_handler(event: dict, context) -> dict:
     # CORS preflight — no auth needed
     method = (event.get("httpMethod") or "").upper()
     if method == "OPTIONS":
-        return success({}, status_code=204)
+        return success({}, status_code=204, event=event)
 
     # Verify caller
     try:
         user_info = _verify_caller(event)
     except JWTVerificationError as e:
         logger.info("audit-logs auth failed: %s", str(e))
-        return unauthorized("Session expired or invalid")
+        return unauthorized("Session expired or invalid", event=event)
 
     if method == "POST":
         return handle_post(event, user_info)
     if method == "GET":
         return handle_get(event, user_info)
 
-    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED")
+    return bad_request(f"Method {method} not supported", "METHOD_NOT_ALLOWED", event=event)
