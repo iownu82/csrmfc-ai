@@ -8,6 +8,7 @@
  */
 
 import { supabase, SUPABASE_CONFIGURED } from '../supabase.js';
+import { api, API_CONFIGURED } from '../api/apiClient.js';
 
 const DEMO_LOG_KEY = 'rr_audit_log';
 const MAX_DEMO_ENTRIES = 500;
@@ -59,8 +60,26 @@ export async function auditLog(action, ctx = {}) {
     // Client writes the entry; server handles hash chaining
   };
 
+  // ── GovCloud path — POST to Lambda /api/audit when configured ────────
+  if (API_CONFIGURED) {
+    try {
+      const r = await api.post('/audit', entry, { timeoutMs: 5000 });
+      // Fail-silent on API error, drop to localStorage backup below so the UI
+      // never blocks on audit. Audit is append-only in the backend (AU-9).
+      if (import.meta.env?.DEV) {
+        const tag = r.ok ? '[AUDIT->API]' : '[AUDIT->API-FAIL]';
+        console.log('%c' + tag, 'color:' + (r.ok?'#00cc66':'#cc6666') + ';font-weight:bold', action, r.status, r.error || 'ok');
+      }
+      if (r.ok) return entry;
+      // API failed — fall through to legacy path (Supabase if configured, else localStorage)
+    } catch(e) {
+      console.error('Audit log API write failed:', e);
+      // fall through
+    }
+  }
+
+  // ── Demo mode: write to localStorage ─────────────────────────────────
   if (!SUPABASE_CONFIGURED) {
-    // Demo mode: write to localStorage
     try {
       const existing = JSON.parse(localStorage.getItem(DEMO_LOG_KEY) || '[]');
       existing.unshift(entry);
@@ -76,7 +95,7 @@ export async function auditLog(action, ctx = {}) {
     return entry;
   }
 
-  // Production: write to Supabase (append-only table, no DELETE policy)
+  // ── Legacy Supabase path (kept during migration; deleted in step 9) ──
   try {
     const { error } = await supabase.from('audit_log').insert([entry]);
     if (error) console.error('Audit log DB write failed:', error);
