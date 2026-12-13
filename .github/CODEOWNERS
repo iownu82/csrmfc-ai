@@ -1,0 +1,32 @@
+# CSRMFC AI — Code Ownership Policy
+#
+# GitHub enforces CODEOWNERS review on protected branches. Every file matched
+# here requires an approving review from the listed owner before merge to
+# main. Combined with branch protection on main, this prevents unreviewed
+# code from reaching the GH Actions deploy pipeline.
+#
+# Audit finding H-10 (CM-3 Configuration Change Control, AC-5 Separation of Duties):
+# backend-lambdas/ and infra/ changes ship directly to GovCloud via OIDC on main.
+# Reviewed changes only.
+
+# Fallback: everything requires Fred's review
+*                         @iownu82
+
+# Security-critical surfaces — explicit ownership for 3PAO evidence
+/backend-lambdas/         @iownu82
+/infra/                   @iownu82
+/docs/architecture/       @iownu82
+/docs/hosting-policy.md   @iownu82
+/docs/audits/             @iownu82
+/.github/                 @iownu82
+
+# Build tooling
+/vite.config.js           @iownu82
+/package.json             @iownu82
+/package-lock.json        @iownu82
+
+# Database migrations — require an extra careful look
+/backend-lambdas/_shared/migrations/   @iownu82
+
+# Shared backend code that every Lambda depends on
+/backend-lambdas/_shared/               @iownu82

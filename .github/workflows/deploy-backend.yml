@@ -2,9 +2,13 @@ name: Deploy Backend Lambdas
 
 on:
   push:
+    # H-10 fix: narrowed branches to main only; added tag filter so
+    # production releases can ship via `git tag v1.10.4 && git push --tags`.
+    # Feature branches matching v1.10-* no longer auto-deploy to GovCloud.
     branches:
       - main
-      - 'v1.10-*'
+    tags:
+      - 'v*'
     paths:
       - 'backend-lambdas/**'
       - '.github/workflows/deploy-backend.yml'
