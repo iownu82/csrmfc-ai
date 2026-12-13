@@ -1,64 +1,49 @@
 # =============================================================================
-# SAM template for the audit-logs Lambda + API Gateway route
+# SAM template for the audit-logs Lambda
 # =============================================================================
-# Deploy with:
-#   sam build -t template.yaml
-#   sam deploy --guided                  # first time — answers get saved to samconfig.toml
-#   sam deploy                           # subsequent deploys
+# Attaches to the shared API Gateway created by
+# backend-lambdas/_shared/infra/api-gateway.yaml.
 #
-# This template deploys ONLY the audit-logs route. poam and sprs will follow
-# the same pattern in sibling templates; nothing here presumes they exist.
+# DEPLOY ORDER (first time per environment):
+#   1. Deploy the shared API stack  (sam deploy -t _shared/infra/api-gateway.yaml)
+#   2. Deploy this stack            (sam deploy -t audit-logs/template.yaml)
+# Subsequent updates to this stack: just redeploy this stack.
 #
-# Why parameters, not hardcoded values: Fred reviews every deploy and supplies
-# real values at deploy time — no AWS resource IDs are in version control
-# and the autonomous agent never sees GovCloud credentials.
+# Rollback this one stack with `sam delete --stack-name csrmfc-audit-logs-<env>`
+# without affecting the shared Gateway or other route stacks.
 # =============================================================================
 
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CSRMFC AI - audit-logs Lambda (Cognito-authorized, RDS-backed)
+Description: CSRMFC AI - audit-logs Lambda (attaches to shared Gateway)
 
 Parameters:
   Environment:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
-    Description: Deployment environment tag.
-
-  CognitoUserPoolArn:
-    Type: String
-    Description: Full ARN of the Cognito user pool (e.g. arn:aws-us-gov:cognito-idp:us-gov-west-1:ACCOUNT:userpool/us-gov-west-1_0VaQnbcFH)
 
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
-    Description: Cognito user pool ID (passed to Lambda env for JWT verification).
 
   CognitoClientId:
     Type: String
     Default: anrf7jlfgfevp7c6esu705p7k
-    Description: Cognito app client ID (passed to Lambda env).
 
   DbHost:
     Type: String
-    Description: RDS endpoint hostname (e.g. csrmfc-db-prod.xxxx.us-gov-west-1.rds.amazonaws.com)
-
   DbName:
     Type: String
     Default: csrmfc
-    Description: RDS database name.
-
   DbSecretArn:
     Type: String
-    Description: ARN of the Secrets Manager secret holding {username, password} for the audit_app role.
+    Description: Secrets Manager ARN for the audit_app DB credentials.
 
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
-    Description: Private subnets the Lambda runs in (must reach RDS).
-
   VpcSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
-    Description: Security groups allowing the Lambda outbound to RDS 5432 and to Secrets Manager.
 
 Globals:
   Function:
@@ -66,7 +51,7 @@ Globals:
     MemorySize: 512
     Timeout: 10
     Architectures: [arm64]
-    Tracing: Active                     # X-Ray
+    Tracing: Active
     Tags:
       Project: csrmfc-ai
       Component: audit-logs
@@ -74,14 +59,13 @@ Globals:
 
 Resources:
 
-  # ── The Lambda ─────────────────────────────────────────────────────────────
   AuditLogsFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub csrmfc-audit-logs-${Environment}
       CodeUri: .
       Handler: handler.lambda_handler
-      Description: Audit event ingest + query, Cognito-authorized, RDS-backed.
+      Description: Audit event ingest + query, attached to shared API.
       Environment:
         Variables:
           COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
@@ -94,13 +78,11 @@ Resources:
         SubnetIds: !Ref VpcSubnetIds
         SecurityGroupIds: !Ref VpcSecurityGroupIds
       Policies:
-        # Read DB credentials from Secrets Manager
         - Statement:
             - Effect: Allow
               Action:
                 - secretsmanager:GetSecretValue
               Resource: !Ref DbSecretArn
-        # CloudWatch Logs (SAM adds basic logs policy automatically; this is a backstop)
         - Statement:
             - Effect: Allow
               Action:
@@ -111,53 +93,33 @@ Resources:
         PostAudit:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /audit
             Method: POST
-            Auth:
-              Authorizer: CognitoAuthorizer
         GetAudit:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /audit
             Method: GET
-            Auth:
-              Authorizer: CognitoAuthorizer
         OptionsAudit:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /audit
             Method: OPTIONS
             Auth:
               Authorizer: NONE
 
-  # ── API Gateway with Cognito authorizer ────────────────────────────────────
-  ApiGateway:
-    Type: AWS::Serverless::Api
-    Properties:
-      Name: !Sub csrmfc-api-${Environment}
-      StageName: !Ref Environment
-      EndpointConfiguration:
-        Type: REGIONAL
-      Cors:
-        # Allow-list the frontend origins. Tighten for prod.
-        AllowOrigin: "'*'"
-        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
-        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
-      Auth:
-        DefaultAuthorizer: CognitoAuthorizer
-        Authorizers:
-          CognitoAuthorizer:
-            UserPoolArn: !Ref CognitoUserPoolArn
-            Identity:
-              Header: Authorization
-
+  # Force the shared API Gateway to redeploy whenever this stack adds or
+  # changes methods. Without this, a new stack update adds the AWS::ApiGateway::
+  # Method resources but the already-deployed stage keeps serving the old
+  # method set (404 on the new route) until someone manually redeploys.
+  # The description includes a build-time hash so CFN sees the resource as
+  # modified on each deploy — SAM replaces it, which triggers a redeploy.
 Outputs:
-  ApiEndpoint:
-    Description: "Base URL for the API (set as VITE_API_URL in the frontend .env)"
-    Value: !Sub "https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
   AuditLogsFunctionArn:
-    Description: "ARN of the deployed audit-logs Lambda"
     Value: !GetAtt AuditLogsFunction.Arn

@@ -1,0 +1,107 @@
+# =============================================================================
+# Shared API Gateway + Cognito Authorizer (base stack)
+# =============================================================================
+# Deploy this ONCE per environment. Every Lambda stack (audit-logs, poam,
+# sprs, threat-brief, future routes) imports this stack's RestApiId and
+# attaches its own routes.
+#
+# Why one Gateway: identical authorizer, identical CORS config, identical
+# VPC egress. Two Gateways would be two sets of logs and usage plans for
+# zero functional gain. Lambdas still deploy independently (own stacks,
+# own rollback).
+#
+# Deploy with:
+#   sam build -t api-gateway.yaml
+#   sam deploy --guided --stack-name csrmfc-api-dev
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CSRMFC AI - Shared API Gateway + Cognito authorizer (one per environment)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+  CognitoUserPoolArn:
+    Type: String
+    Description: Full ARN of the Cognito user pool, e.g. arn:aws-us-gov:cognito-idp:us-gov-west-1:ACCOUNT:userpool/us-gov-west-1_0VaQnbcFH
+
+  AllowedCorsOrigin:
+    Type: String
+    Default: "*"
+    Description: >
+      Browser origin allowed by CORS. Use "*" for dev; tighten to the real
+      frontend origin in prod (e.g. https://app.csrmfc.com).
+
+Resources:
+
+  SharedApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub csrmfc-api-${Environment}
+      StageName: !Ref Environment
+      EndpointConfiguration:
+        Type: REGIONAL
+      Cors:
+        AllowOrigin: !Sub "'${AllowedCorsOrigin}'"
+        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+        AllowMethods: "'GET,POST,PUT,PATCH,DELETE,OPTIONS'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false   # OPTIONS stays public
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !Ref CognitoUserPoolArn
+            Identity:
+              Header: Authorization
+      # No DefinitionBody — the actual routes get added by the Lambda stacks
+      # via AWS::Serverless::Function Events with RestApiId: !ImportValue ...
+      # Must declare at least one method for SAM to produce a valid API; add
+      # a benign GET /_health route here as both a liveness check and a seed.
+      DefinitionBody:
+        openapi: "3.0.1"
+        info:
+          title: csrmfc-api
+          version: "1.0"
+        paths:
+          /_health:
+            get:
+              x-amazon-apigateway-integration:
+                type: MOCK
+                requestTemplates:
+                  application/json: "{\"statusCode\": 200}"
+                responses:
+                  default:
+                    statusCode: "200"
+                    responseTemplates:
+                      application/json: "{\"status\":\"ok\"}"
+              responses:
+                "200":
+                  description: Health check
+
+Outputs:
+  ApiId:
+    Description: RestApiId of the shared API Gateway. Import in each Lambda stack.
+    Value: !Ref SharedApi
+    Export:
+      Name: !Sub csrmfc-api-id-${Environment}
+
+  ApiRootResourceId:
+    Description: Root resource ID — needed for stacks that use low-level Resource/Method.
+    Value: !GetAtt SharedApi.RootResourceId
+    Export:
+      Name: !Sub csrmfc-api-root-id-${Environment}
+
+  ApiEndpoint:
+    Description: Base URL. Set this as VITE_API_URL in the frontend .env.
+    Value: !Sub "https://${SharedApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+    Export:
+      Name: !Sub csrmfc-api-endpoint-${Environment}
+
+  ApiStageName:
+    Value: !Ref Environment
+    Export:
+      Name: !Sub csrmfc-api-stage-${Environment}

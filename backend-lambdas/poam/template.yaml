@@ -1,32 +1,28 @@
 # =============================================================================
-# SAM template for the poam Lambda + API Gateway routes
+# SAM template for the poam Lambda
 # =============================================================================
-# Deploy in a SEPARATE stack from audit-logs so each route can be rolled
-# back independently. Uses the same Cognito authorizer pattern and the same
-# VPC config, but its own DB secret (poam_app role vs audit_app role).
-#
-# Deploy with:
-#   sam build -t template.yaml
-#   sam deploy --guided --stack-name csrmfc-poam-dev
+# Attaches to the shared API Gateway created by
+# backend-lambdas/_shared/infra/api-gateway.yaml.
 # =============================================================================
 
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CSRMFC AI - poam Lambda (Cognito-authorized, RDS-backed POAM CRUD)
+Description: CSRMFC AI - poam Lambda (attaches to shared Gateway)
 
 Parameters:
   Environment:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
-  CognitoUserPoolArn:
-    Type: String
+
   CognitoUserPoolId:
     Type: String
     Default: us-gov-west-1_0VaQnbcFH
+
   CognitoClientId:
     Type: String
     Default: anrf7jlfgfevp7c6esu705p7k
+
   DbHost:
     Type: String
   DbName:
@@ -34,7 +30,8 @@ Parameters:
     Default: csrmfc
   DbSecretArn:
     Type: String
-    Description: Secret holding {username, password} for the poam_app role (NOT audit_app).
+    Description: Secrets Manager ARN for the poam_app DB credentials.
+
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
   VpcSecurityGroupIds:
@@ -60,7 +57,7 @@ Resources:
       FunctionName: !Sub csrmfc-poam-${Environment}
       CodeUri: .
       Handler: handler.lambda_handler
-      Description: POAM CRUD, Cognito-authorized, RDS-backed.
+      Description: POAM CRUD, attached to shared API.
       Environment:
         Variables:
           COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
@@ -88,23 +85,22 @@ Resources:
         ListPoam:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam
             Method: GET
-            Auth:
-              Authorizer: CognitoAuthorizer
         CreatePoam:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam
             Method: POST
-            Auth:
-              Authorizer: CognitoAuthorizer
         OptionsPoamRoot:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam
             Method: OPTIONS
             Auth:
@@ -112,58 +108,34 @@ Resources:
         GetPoamOne:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam/{id}
             Method: GET
-            Auth:
-              Authorizer: CognitoAuthorizer
         UpdatePoam:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam/{id}
             Method: PATCH
-            Auth:
-              Authorizer: CognitoAuthorizer
         DeletePoam:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam/{id}
             Method: DELETE
-            Auth:
-              Authorizer: CognitoAuthorizer
         OptionsPoamId:
           Type: Api
           Properties:
-            RestApiId: !Ref ApiGateway
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
             Path: /poam/{id}
             Method: OPTIONS
             Auth:
               Authorizer: NONE
 
-  ApiGateway:
-    Type: AWS::Serverless::Api
-    Properties:
-      Name: !Sub csrmfc-poam-api-${Environment}
-      StageName: !Ref Environment
-      EndpointConfiguration:
-        Type: REGIONAL
-      Cors:
-        AllowOrigin: "'*'"
-        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
-        AllowMethods: "'GET,POST,PATCH,DELETE,OPTIONS'"
-      Auth:
-        DefaultAuthorizer: CognitoAuthorizer
-        Authorizers:
-          CognitoAuthorizer:
-            UserPoolArn: !Ref CognitoUserPoolArn
-            Identity:
-              Header: Authorization
-
 Outputs:
-  ApiEndpoint:
-    Description: "Base URL for the POAM API"
-    Value: !Sub "https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
   PoamFunctionArn:
     Value: !GetAtt PoamFunction.Arn
