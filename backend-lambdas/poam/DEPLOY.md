@@ -78,6 +78,8 @@ sam deploy --guided \
     --capabilities CAPABILITY_IAM \
     --parameter-overrides \
         Environment=dev \
+        CognitoUserPoolId=us-gov-west-1_0VaQnbcFH \
+        CognitoClientId=anrf7jlfgfevp7c6esu705p7k \
         DbHost=<SAME RDS ENDPOINT> \
         DbSecretArn=<POAM_APP SECRET ARN FROM STEP 2> \
         VpcSubnetIds=<SAME SUBNETS AS AUDIT-LOGS> \

@@ -23,10 +23,16 @@ Parameters:
     Type: String
   CognitoUserPoolId:
     Type: String
-    Default: us-gov-west-1_0VaQnbcFH
+    Description: >
+      Cognito User Pool ID. REQUIRED — no default. Pass the correct value
+      per environment at deploy time. Hard-coded defaults removed per
+      audit finding H-6 (IA-5, CM-6) to prevent a prod Lambda from
+      silently accepting dev-pool tokens.
   CognitoClientId:
     Type: String
-    Default: anrf7jlfgfevp7c6esu705p7k
+    Description: >
+      Cognito App Client ID. REQUIRED — no default. See CognitoUserPoolId
+      note; same H-6 rationale.
   CognitoAuthorizerId:
     Type: String
   DbHost:

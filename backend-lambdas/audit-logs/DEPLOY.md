@@ -141,6 +141,8 @@ sam deploy --guided \
     --capabilities CAPABILITY_IAM \
     --parameter-overrides \
         Environment=dev \
+        CognitoUserPoolId=us-gov-west-1_0VaQnbcFH \
+        CognitoClientId=anrf7jlfgfevp7c6esu705p7k \
         DbHost=<RDS ENDPOINT> \
         DbSecretArn=<SECRET ARN> \
         VpcSubnetIds=subnet-aaa,subnet-bbb \

@@ -21,8 +21,15 @@ from botocore.exceptions import ClientError
 
 
 # Cognito config (Terraform sets these env vars)
-USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "us-gov-west-1_0VaQnbcFH")
-USER_POOL_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "anrf7jlfgfevp7c6esu705p7k")
+# NO DEFAULTS — see H-6 fix in jwt_verifier.py for rationale.
+USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "")
+USER_POOL_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "")
+
+if not USER_POOL_ID or not USER_POOL_CLIENT_ID:
+    raise RuntimeError(
+        "cognito_client: COGNITO_USER_POOL_ID and COGNITO_USER_POOL_CLIENT_ID "
+        "env vars are required."
+    )
 AWS_REGION = os.environ.get("AWS_REGION", "us-gov-west-1")
 
 

@@ -37,10 +37,23 @@ from jose import jwt
 from jose.exceptions import JWTError, JWKError, ExpiredSignatureError
 
 
-# Cognito User Pool config (from environment variables set by Terraform)
-USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "us-gov-west-1_0VaQnbcFH")
-USER_POOL_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "anrf7jlfgfevp7c6esu705p7k")
+# Cognito User Pool config (from environment variables set by Terraform).
+# NO DEFAULTS. If either env var is unset the Lambda fails fast at cold-start
+# instead of silently accepting tokens from whatever pool the default pointed
+# at. Fixes CRIT finding H-6 — hardcoded defaults could cause a prod Lambda
+# to accept dev-pool tokens on a misconfigured env, which is a tenant-crossing
+# bug. Controls: IA-5, CM-6, SC-3.
+USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "")
+USER_POOL_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "")
 AWS_REGION = os.environ.get("AWS_REGION", "us-gov-west-1")
+
+if not USER_POOL_ID or not USER_POOL_CLIENT_ID:
+    raise RuntimeError(
+        "jwt_verifier: COGNITO_USER_POOL_ID and COGNITO_USER_POOL_CLIENT_ID "
+        "env vars are required. Set them in the SAM template's Lambda "
+        "Environment block. Refusing to serve to avoid accepting tokens "
+        "from an unintended pool (H-6 / IA-5 / CM-6)."
+    )
 
 # Cognito issues tokens with this issuer URL
 COGNITO_ISSUER = f"https://cognito-idp.{AWS_REGION}.amazonaws.com/{USER_POOL_ID}"
