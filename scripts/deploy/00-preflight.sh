@@ -27,6 +27,7 @@ check_cmd sam
 check_cmd psql
 check_cmd jq
 check_cmd git
+check_cmd python3.12   # Lambda runtime — never let 3.13+/3.15 build layer or venv
 ok "All required commands present"
 
 # ─────────────────────────────────────────────────────────────────────
@@ -84,9 +85,19 @@ ok "Layer rebuilt clean (authlib present, no jose residue)"
 step "Running pytest sanity check"
 backend_dir="$(git rev-parse --show-toplevel)/backend-lambdas"
 if [[ -f "$backend_dir/pytest.ini" ]]; then
+    # Nuke a venv built with the wrong Python (anything other than 3.12 will
+    # cause hash_chain test failures and a layer that won't load on Lambda).
+    if [[ -d "$backend_dir/.venv" ]]; then
+        venv_version=$("$backend_dir/.venv/bin/python" --version 2>&1 || echo "")
+        if [[ "$venv_version" != *"Python 3.12"* ]]; then
+            warn "Existing .venv is '$venv_version' — not Python 3.12. Rebuilding."
+            rm -rf "$backend_dir/.venv"
+        fi
+    fi
     if [[ ! -d "$backend_dir/.venv" ]]; then
         warn "No .venv yet at $backend_dir/.venv — creating + installing"
-        (cd "$backend_dir" && python3 -m venv .venv && \
+        (cd "$backend_dir" && python3.12 -m venv .venv && \
+         .venv/bin/pip install -q --upgrade pip && \
          .venv/bin/pip install -q -r requirements-test.txt)
     fi
     (cd "$backend_dir" && .venv/bin/pytest -q 2>&1 | tail -3)
