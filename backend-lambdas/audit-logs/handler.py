@@ -42,7 +42,7 @@ from jwt_verifier import (
     extract_user_info,
     JWTVerificationError,
 )
-from responses import success, unauthorized, bad_request, internal_error
+from responses import success, unauthorized, bad_request, forbidden, internal_error
 import db
 from db import DBError
 import hash_chain
