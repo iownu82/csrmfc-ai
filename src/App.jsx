@@ -30,6 +30,11 @@ import UpdatesFeed from "./components/UpdatesFeed.jsx";
 import CSRMFCAIAdvisor from './components/RiskRadarAI.jsx';
 import STIGEvidence from './components/STIGEvidence.jsx';
 import STIGAlerts from './components/STIGAlerts.jsx';
+// N-L-2: DoDI 5200.48 CUI classification banner at top + bottom of every
+// authenticated view. Classification level comes from VITE_CUI_LEVEL at
+// build time (default: CUI). Set VITE_CUI_LEVEL=UNCLASS to hide (demo).
+import CUIBanner from './components/CUIBanner.jsx';
+const CUI_LEVEL = import.meta.env?.VITE_CUI_LEVEL || 'CUI';
 
 const mono = { fontFamily:"'Courier New',monospace" };
 
@@ -268,8 +273,11 @@ export default function App() {
   }
 
   return (
-    <AuthProvider>
+    <>
+      <CUIBanner level={CUI_LEVEL} />
+      <AuthProvider>
       <Dashboard />
     </AuthProvider>
+    </>
   );
 }
