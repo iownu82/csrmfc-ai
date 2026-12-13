@@ -7,7 +7,35 @@ import { generateSessionId } from '../auth/crypto.js';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const MAX_ATTEMPTS       = 3;
-const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+// L-9 helper: 48-bit hex prefix of SHA-256(email). Non-reversible,
+// uniformly distributed, safe to leave in localStorage as a rate-limit key.
+async function sha256Prefix(input) {
+  try {
+    const bytes = new TextEncoder().encode(String(input).toLowerCase());
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hex = Array.from(new Uint8Array(digest))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+    return hex.slice(0, 12);
+  } catch {
+    // SubtleCrypto unavailable (insecure context, very old browser).
+    // Fall back to a 12-char opaque string that still won't leak the email.
+    let h = 0;
+    for (let i = 0; i < input.length; i++) {
+      h = ((h << 5) - h + input.charCodeAt(i)) | 0;
+    }
+    return 'nocry' + Math.abs(h).toString(36).padStart(7, '0').slice(0, 7);
+  }
+}
+
+// N-L-4/L-10 AC-11: configurable per policy. VITE_SESSION_TIMEOUT_MS is
+// in milliseconds; invalid/unset values fall back to the federal 15-min
+// default. A 3PAO reviewing AC-11 wants to see this knob exists.
+const SESSION_TIMEOUT_MS = (() => {
+  const raw = import.meta.env?.VITE_SESSION_TIMEOUT_MS;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 15 * 60 * 1000;
+})();
 const S = { BANNER:'rr_banner_v1', ATM:'rr_atm_', LCK:'rr_lck_' };
 
 // Add React.lazy for the demo UI loader.
@@ -99,8 +127,15 @@ export function AuthProvider({ children }) {
       return;
     }
     recordAttempt('login', email);
-    const ak = S.ATM + btoa(email).slice(0,12);
-    const lk = S.LCK + btoa(email).slice(0,12);
+    // L-9: use a stable per-email hash for rate-limit keys instead of
+    // btoa(email).slice(0,12). btoa is just a base64 encoding — the first
+    // 12 chars of a short common email leak the email itself to anyone
+    // reading localStorage. A SHA-256 prefix is uniformly distributed and
+    // reveals nothing. Collision probability at 48 bits across a tenant's
+    // users is negligible.
+    const emailKey = await sha256Prefix(email);
+    const ak = S.ATM + emailKey;
+    const lk = S.LCK + emailKey;
     if (localStorage.getItem(lk)) { setLock(email); setPhase('locked'); return; }
     const atm = parseInt(localStorage.getItem(ak) || '0');
 

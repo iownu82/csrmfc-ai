@@ -175,7 +175,7 @@ export function migrateLocalStorageToSession() {
     }
 
     if (typeof console !== 'undefined') {
-      console.info(
+      import.meta.env.DEV && console.info(
         `[auth] Migrated ${toMigrate.length} Cognito token(s) from ` +
         `localStorage to sessionStorage (H-8). Tokens are now tab-scoped.`
       )

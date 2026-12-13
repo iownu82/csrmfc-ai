@@ -80,7 +80,7 @@ export async function auditLog(action, ctx = {}) {
       const r = await api.post('/audit', entry, { timeoutMs: 5000 });
       if (import.meta.env?.DEV) {
         const tag = r.ok ? '[AUDIT->API]' : '[AUDIT->API-FAIL]';
-        console.log('%c' + tag, 'color:' + (r.ok?'#00cc66':'#cc6666') + ';font-weight:bold', action, r.status, r.error || 'ok');
+        import.meta.env.DEV && console.log('%c' + tag, 'color:' + (r.ok?'#00cc66':'#cc6666') + ';font-weight:bold', action, r.status, r.error || 'ok');
       }
       if (r.ok) return entry;
       // API failed — fall through to localStorage mirror so the event is
@@ -94,7 +94,7 @@ export async function auditLog(action, ctx = {}) {
   // ── Local mirror (always-on fallback + demo mode) ────────────────────
   writeLocal(entry);
   if (import.meta.env?.DEV) {
-    console.log('%c[AUDIT]', 'color:#00cc66;font-weight:bold', action, entry);
+    import.meta.env.DEV && console.log('%c[AUDIT]', 'color:#00cc66;font-weight:bold', action, entry);
   }
   return entry;
 }
