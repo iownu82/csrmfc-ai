@@ -56,14 +56,20 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 
-RP_ID = os.environ.get("WEBAUTHN_RP_ID", "staging.app.bis3ai.com")
-EXPECTED_ORIGIN = os.environ.get(
-    "WEBAUTHN_EXPECTED_ORIGIN",
-    "https://staging.app.bis3ai.com",
-)
+RP_ID = os.environ.get("WEBAUTHN_RP_ID", "")
+EXPECTED_ORIGIN = os.environ.get("WEBAUTHN_EXPECTED_ORIGIN", "")
 PASSKEY_TABLE = os.environ.get("PASSKEY_TABLE", "bis3-defense-passkey-credentials")
-COGNITO_USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "us-gov-west-1_0VaQnbcFH")
-COGNITO_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "anrf7jlfgfevp7c6esu705p7k")
+COGNITO_USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "")
+COGNITO_CLIENT_ID = os.environ.get("COGNITO_USER_POOL_CLIENT_ID", "")
+# N-H-1-N-H-2-fail-fast-auth-passkey-auth-verify
+
+if not RP_ID or not EXPECTED_ORIGIN or not COGNITO_USER_POOL_ID or not COGNITO_CLIENT_ID:
+    raise RuntimeError(
+        "auth-passkey-auth-verify: RP_ID, EXPECTED_ORIGIN, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID env vars are required. "
+        "Set them in the Lambda template Environment block. "
+        "Fail-fast posture — refusing to serve with wrong defaults "
+        "(N-H-1 / N-H-2 / IA-5 / CM-6)."
+    )
 
 dynamodb = boto3.resource("dynamodb")
 cognito = boto3.client("cognito-idp", region_name="us-gov-west-1")

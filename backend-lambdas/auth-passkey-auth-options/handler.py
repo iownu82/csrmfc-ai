@@ -49,9 +49,18 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 
-RP_ID = os.environ.get("WEBAUTHN_RP_ID", "staging.app.bis3ai.com")
+RP_ID = os.environ.get("WEBAUTHN_RP_ID", "")
 PASSKEY_TABLE = os.environ.get("PASSKEY_TABLE", "bis3-defense-passkey-credentials")
-COGNITO_USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "us-gov-west-1_0VaQnbcFH")
+COGNITO_USER_POOL_ID = os.environ.get("COGNITO_USER_POOL_ID", "")
+# N-H-1-N-H-2-fail-fast-auth-passkey-auth-options
+
+if not RP_ID or not COGNITO_USER_POOL_ID:
+    raise RuntimeError(
+        "auth-passkey-auth-options: RP_ID, COGNITO_USER_POOL_ID env vars are required. "
+        "Set them in the Lambda template Environment block. "
+        "Fail-fast posture — refusing to serve with wrong defaults "
+        "(N-H-1 / N-H-2 / IA-5 / CM-6)."
+    )
 
 CHALLENGE_TTL_SECONDS = 300  # 5 minutes
 
@@ -71,7 +80,7 @@ def lambda_handler(event: dict, context) -> dict:
     Response (always - even for non-existent users, IA-6 enumeration prevention):
         {
             "options": {
-                "rpId": "staging.app.bis3ai.com",
+                "rpId": "<WEBAUTHN_RP_ID>",
                 "challenge": "...",
                 "timeout": 60000,
                 "allowCredentials": [...],

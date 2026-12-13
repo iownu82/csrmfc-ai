@@ -49,10 +49,16 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 
-EXPECTED_ORIGIN = os.environ.get(
-    "WEBAUTHN_EXPECTED_ORIGIN",
-    "https://staging.app.bis3ai.com",
-)
+EXPECTED_ORIGIN = os.environ.get("WEBAUTHN_EXPECTED_ORIGIN", "")
+# N-H-1-N-H-2-fail-fast-auth-verify-challenge
+
+if not EXPECTED_ORIGIN:
+    raise RuntimeError(
+        "auth-verify-challenge: EXPECTED_ORIGIN env vars are required. "
+        "Set them in the Lambda template Environment block. "
+        "Fail-fast posture — refusing to serve with wrong defaults "
+        "(N-H-1 / N-H-2 / IA-5 / CM-6)."
+    )
 PASSKEY_TABLE = os.environ.get("PASSKEY_TABLE", "bis3-defense-passkey-credentials")
 
 dynamodb = boto3.resource("dynamodb")

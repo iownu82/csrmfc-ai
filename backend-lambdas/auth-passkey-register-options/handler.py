@@ -54,7 +54,16 @@ logger.setLevel(logging.INFO)
 
 
 # WebAuthn relying party config
-RP_ID = os.environ.get("WEBAUTHN_RP_ID", "staging.app.bis3ai.com")
+RP_ID = os.environ.get("WEBAUTHN_RP_ID", "")
+# N-H-1-N-H-2-fail-fast-auth-passkey-register-options
+
+if not RP_ID:
+    raise RuntimeError(
+        "auth-passkey-register-options: RP_ID env vars are required. "
+        "Set them in the Lambda template Environment block. "
+        "Fail-fast posture — refusing to serve with wrong defaults "
+        "(N-H-1 / N-H-2 / IA-5 / CM-6)."
+    )
 RP_NAME = "BIS3 Defense"
 PASSKEY_TABLE = os.environ.get("PASSKEY_TABLE", "bis3-defense-passkey-credentials")
 
@@ -78,7 +87,7 @@ def lambda_handler(event: dict, context) -> dict:
     Response:
         {
             "options": {
-                "rp": {"name": "BIS3 Defense", "id": "staging.app.bis3ai.com"},
+                "rp": {"name": "BIS3 Defense", "id": "<WEBAUTHN_RP_ID>"},
                 "user": {"id": "...", "name": "user@example.com", "displayName": "..."},
                 "challenge": "...",
                 "pubKeyCredParams": [...],

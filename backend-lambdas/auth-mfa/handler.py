@@ -78,7 +78,7 @@ def lambda_handler(event: dict, context) -> dict:
                 "tenant_id": "..."
             }
         }
-        + Set-Cookie: bis3_access=... ; Domain=api.staging.app.bis3ai.com; HttpOnly; Secure; SameSite=Strict
+        + Set-Cookie: bis3_access=... ; Domain=api.<WEBAUTHN_RP_ID>; HttpOnly; Secure; SameSite=Strict
         + Set-Cookie: bis3_refresh=... ; (same attrs, 30-day max-age)
         + Set-Cookie: bis3_csrf=... ; (NOT httpOnly so JS can read it)
     """

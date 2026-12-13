@@ -27,7 +27,7 @@ Parameters:
 
   CognitoUserPoolArn:
     Type: String
-    Description: Full ARN of the Cognito user pool, e.g. arn:aws-us-gov:cognito-idp:us-gov-west-1:ACCOUNT:userpool/us-gov-west-1_0VaQnbcFH
+    Description: Full ARN of the Cognito user pool, e.g. arn:aws-us-gov:cognito-idp:us-gov-west-1:ACCOUNT:userpool/<POOL_ID>
 
   AllowedCorsOrigin:
     Type: String
