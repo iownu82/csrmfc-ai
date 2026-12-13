@@ -154,7 +154,8 @@ export async function refresh() {
       const rt = new CognitoRefreshToken({ RefreshToken: session.getRefreshToken().getToken() });
       user.refreshSession(rt, (err2, newSession) => {
         if (err2 || !newSession) { resolve(null); return; }
-        resolve(newSession.getAccessToken().getJwtToken());
+        // Return the refreshed ID token — see wireApiClient() for why.
+        resolve(newSession.getIdToken().getJwtToken());
       });
     });
   });
@@ -163,11 +164,19 @@ export async function refresh() {
 // ── Wire apiClient so it can read tokens without importing this module ──
 // Call once at app startup. Cheap no-op in demo mode — the callbacks are
 // never invoked unless VITE_API_URL is set AND apiClient hits a 401.
+//
+// ⚠ TOKEN CHOICE: we send the ID token (not the access token) in the
+// Authorization: Bearer header because backend-lambdas/_shared/cookies.py
+// treats bearer_token as the ID token, and _shared/jwt_verifier.verify_id_token
+// enforces token_use == "id" + audience == client_id. Sending the access
+// token here produces a 401 (JWT verification failed) on every request.
+// Also: the ID token carries custom:tenant_id and custom:role claims, which
+// is what the handlers actually need for AC-3 tenant isolation.
 export function wireApiClient() {
   setTokenProvider(
     async () => {
       const s = await currentSession();
-      return s?.accessToken || null;
+      return s?.idToken || null;
     },
     async () => await refresh()
   );
