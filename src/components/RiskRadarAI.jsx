@@ -209,23 +209,26 @@ export default function CSRMFCAIAdvisor() {
     setMessages(newMessages);
     setLoading(true);
 
+    // N-M-2: Risk Radar AI's prior backend was /api/ai, a Vercel
+    // serverless function that proxied to Anthropic with no auth and
+    // CORS: *. After the Vercel account was removed (see
+    // docs/hosting-policy.md incident log), the endpoint 404s.
+    //
+    // Rather than ship a broken feature, we surface a clean
+    // "unavailable in this build" state. Replacement path: a GovCloud
+    // Bedrock-backed Lambda behind the shared Gateway + Cognito
+    // authorizer, when product priority allows.
     try {
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          system: cfg.systemPrompt,
-          messages: newMessages.map(m => ({ role: m.role, content: m.content })),
-        }),
-      });
-
-      const data = await res.json();
-      const reply = data.content?.[0]?.text || "No response received.";
-      setMessages([...newMessages, { role: "assistant", content: reply }]);
-    } catch (e) {
-      setError("Connection error. Please try again.");
+      setMessages([
+        ...newMessages,
+        {
+          role: "assistant",
+          content:
+            "Risk Radar AI is unavailable in this build. The feature is " +
+            "being rebuilt on a GovCloud Bedrock backend behind Cognito " +
+            "authentication; until then this panel is informational only.",
+        },
+      ]);
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
