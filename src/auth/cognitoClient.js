@@ -6,7 +6,18 @@
  * current-session access so the rest of the app only talks to
  * `cognito.signIn()` etc., never to the lib directly.
  *
- * Auth flow choice: USER_PASSWORD_AUTH
+ * ── Dynamic-import pattern ──
+ *   amazon-cognito-identity-js references Node globals (`global`,
+ *   `Buffer`, `process`) that aren't defined in a vanilla Vite browser
+ *   build. A static top-level `import` evaluates the lib at page load
+ *   and crashes the whole app before React mounts.
+ *
+ *   So we load the lib lazily, inside the functions that need it.
+ *   In demo mode nothing calls signIn/currentSession/refresh, so the
+ *   lib never loads and the app boots clean. When a real sign-in
+ *   fires, we load it once and cache the handle.
+ *
+ * ── Auth flow choice: USER_PASSWORD_AUTH ──
  *   NOT USER_SRP_AUTH, because amazon-cognito-identity-js's SRP
  *   implementation is on the UNVALIDATED crypto list from the
  *   2026-09-12 FIPS inventory. USER_PASSWORD_AUTH sends credentials
@@ -25,7 +36,6 @@
  * ships to every user.
  */
 
-import { CognitoUserPool, CognitoUser, AuthenticationDetails, CognitoRefreshToken } from 'amazon-cognito-identity-js';
 import { setTokenProvider } from '../api/apiClient.js';
 
 function env() {
@@ -38,10 +48,20 @@ function env() {
 
 export const COGNITO_CONFIGURED = !!(env().poolId && env().clientId);
 
+// ── Lazy lib loader ─────────────────────────────────────────────────────────
+// Cached module handle so we only pay the import cost once.
+let _lib = null;
+async function lib() {
+  if (_lib) return _lib;
+  _lib = await import('amazon-cognito-identity-js');
+  return _lib;
+}
+
 let _pool = null;
-function pool() {
+async function pool() {
   if (!COGNITO_CONFIGURED) return null;
   if (_pool) return _pool;
+  const { CognitoUserPool } = await lib();
   _pool = new CognitoUserPool({
     UserPoolId: env().poolId,
     ClientId:   env().clientId,
@@ -54,11 +74,12 @@ function pool() {
 
 /**
  * Sign in with username/password. USER_PASSWORD_AUTH flow.
- * @returns {Promise<{accessToken,idToken,refreshToken,email,sub,groups}>}
  */
 export async function signIn(email, password) {
   if (!COGNITO_CONFIGURED) throw new Error('COGNITO_NOT_CONFIGURED');
-  const user = new CognitoUser({ Username: email.trim().toLowerCase(), Pool: pool() });
+  const { CognitoUser, AuthenticationDetails } = await lib();
+  const p = await pool();
+  const user = new CognitoUser({ Username: email.trim().toLowerCase(), Pool: p });
   user.setAuthenticationFlowType('USER_PASSWORD_AUTH');
   const details = new AuthenticationDetails({ Username: email, Password: password });
 
@@ -77,7 +98,7 @@ export async function signIn(email, password) {
         });
       },
       onFailure: (err) => reject(err),
-      mfaRequired: () => reject(new Error('MFA_REQUIRED')),       // Phase 2
+      mfaRequired: () => reject(new Error('MFA_REQUIRED')),
       newPasswordRequired: () => reject(new Error('NEW_PASSWORD_REQUIRED')),
     });
   });
@@ -89,7 +110,8 @@ export async function signIn(email, password) {
  */
 export async function currentSession() {
   if (!COGNITO_CONFIGURED) return null;
-  const user = pool()?.getCurrentUser();
+  const p = await pool();
+  const user = p?.getCurrentUser();
   if (!user) return null;
   return new Promise((resolve) => {
     user.getSession((err, session) => {
@@ -109,8 +131,10 @@ export async function currentSession() {
 }
 
 /** Clear tokens + end the session. */
-export function signOut() {
-  const user = pool()?.getCurrentUser();
+export async function signOut() {
+  if (!COGNITO_CONFIGURED) return;
+  const p = await pool();
+  const user = p?.getCurrentUser();
   if (user) user.signOut();
 }
 
@@ -119,7 +143,10 @@ export function signOut() {
  * Called by apiClient on 401.
  */
 export async function refresh() {
-  const user = pool()?.getCurrentUser();
+  if (!COGNITO_CONFIGURED) return null;
+  const { CognitoRefreshToken } = await lib();
+  const p = await pool();
+  const user = p?.getCurrentUser();
   if (!user) return null;
   return new Promise((resolve) => {
     user.getSession((err, session) => {
@@ -134,7 +161,8 @@ export async function refresh() {
 }
 
 // ── Wire apiClient so it can read tokens without importing this module ──
-// Call once at app startup. Cheap no-op in demo mode.
+// Call once at app startup. Cheap no-op in demo mode — the callbacks are
+// never invoked unless VITE_API_URL is set AND apiClient hits a 401.
 export function wireApiClient() {
   setTokenProvider(
     async () => {
