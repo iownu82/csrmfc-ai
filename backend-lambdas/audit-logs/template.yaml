@@ -1,21 +1,18 @@
 # =============================================================================
-# SAM template for the audit-logs Lambda
+# SAM template for the audit-logs Lambda (attaches to shared Gateway)
 # =============================================================================
-# Attaches to the shared API Gateway created by
-# backend-lambdas/_shared/infra/api-gateway.yaml.
+# Uses RAW CloudFormation ApiGateway resources instead of SAM's Events: Api
+# sugar, because SAM's Events: Api refuses to accept a Parameter for RestApiId
+# (requires an in-template AWS::Serverless::Api). Raw CFN resources accept
+# a Parameter just fine, so we get the shared-Gateway architecture at the
+# cost of writing a few more resource blocks.
 #
-# DEPLOY ORDER (first time per environment):
-#   1. Deploy the shared API stack  (sam deploy -t _shared/infra/api-gateway.yaml)
-#   2. Deploy this stack            (sam deploy -t audit-logs/template.yaml)
-# Subsequent updates to this stack: just redeploy this stack.
-#
-# Rollback this one stack with `sam delete --stack-name csrmfc-audit-logs-<env>`
-# without affecting the shared Gateway or other route stacks.
+# Routes added by this stack: POST /audit, GET /audit, OPTIONS /audit
 # =============================================================================
 
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CSRMFC AI - audit-logs Lambda (attaches to shared Gateway)
+Description: CSRMFC AI - audit-logs Lambda (attaches to shared Gateway via raw CFN routes)
 
 Parameters:
   Environment:
@@ -25,7 +22,11 @@ Parameters:
 
   ApiId:
     Type: String
-    Description: RestApiId of the shared API Gateway (import from csrmfc-api-dev stack outputs).
+    Description: RestApiId of the shared API Gateway.
+
+  ApiRootResourceId:
+    Type: String
+    Description: Root resource ID of the shared API Gateway (RootResourceId output of csrmfc-api-dev).
 
   CognitoUserPoolId:
     Type: String
@@ -35,6 +36,10 @@ Parameters:
     Type: String
     Default: anrf7jlfgfevp7c6esu705p7k
 
+  CognitoAuthorizerId:
+    Type: String
+    Description: Cognito Authorizer ID on the shared Gateway (query via aws apigateway get-authorizers).
+
   DbHost:
     Type: String
   DbName:
@@ -42,7 +47,6 @@ Parameters:
     Default: csrmfc
   DbSecretArn:
     Type: String
-    Description: Secrets Manager ARN for the audit_app DB credentials.
 
   VpcSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
@@ -63,13 +67,14 @@ Globals:
 
 Resources:
 
+  # ── Lambda ────────────────────────────────────────────────────────────────
   AuditLogsFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: bis3-defense-audit-logs
       CodeUri: .
       Handler: handler.lambda_handler
-      Description: Audit event ingest + query, attached to shared API.
+      Description: Audit event ingest + query, raw-CFN attached to shared API.
       Environment:
         Variables:
           COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
@@ -93,34 +98,86 @@ Resources:
                 - logs:CreateLogStream
                 - logs:PutLogEvents
               Resource: "*"
-      Events:
-        PostAudit:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /audit
-            Method: POST
-        GetAudit:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /audit
-            Method: GET
-        OptionsAudit:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiId
-            Path: /audit
-            Method: OPTIONS
-            Auth:
-              Authorizer: NONE
 
-  # Force the shared API Gateway to redeploy whenever this stack adds or
-  # changes methods. Without this, a new stack update adds the AWS::ApiGateway::
-  # Method resources but the already-deployed stage keeps serving the old
-  # method set (404 on the new route) until someone manually redeploys.
-  # The description includes a build-time hash so CFN sees the resource as
-  # modified on each deploy — SAM replaces it, which triggers a redeploy.
+  # ── API Gateway: /audit resource ─────────────────────────────────────────
+  AuditResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref ApiRootResourceId
+      PathPart: audit
+
+  # ── Methods ──────────────────────────────────────────────────────────────
+  AuditPostMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref AuditResource
+      HttpMethod: POST
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuditLogsFunction.Arn}/invocations
+
+  AuditGetMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref AuditResource
+      HttpMethod: GET
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuditLogsFunction.Arn}/invocations
+
+  AuditOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref AuditResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode": 200}'
+        IntegrationResponses:
+          - StatusCode: 200
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,POST,OPTIONS'"
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+            ResponseTemplates:
+              application/json: ''
+      MethodResponses:
+        - StatusCode: 200
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+            method.response.header.Access-Control-Allow-Origin: true
+
+  # ── Lambda permissions ───────────────────────────────────────────────────
+  # One permission per method, allowing API Gateway to invoke the Lambda.
+  AuditPostPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt AuditLogsFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/POST/audit
+
+  AuditGetPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt AuditLogsFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/audit
+
 Outputs:
   AuditLogsFunctionArn:
     Value: !GetAtt AuditLogsFunction.Arn
