@@ -71,3 +71,4 @@ backups/
 scripts/deploy/config.env
 scripts/deploy/.secret-arns.env
 scripts/deploy/*.plan
+backend-lambdas/*/.aws-sam/

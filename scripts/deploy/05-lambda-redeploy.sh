@@ -44,15 +44,16 @@ ok "ApiRootResourceId: $SHARED_API_ROOT_RESOURCE_ID"
 # ─────────────────────────────────────────────────────────────────────
 backend_dir="$(git rev-parse --show-toplevel)/backend-lambdas"
 
-declare -A role_for_lambda=(
-    [audit-logs]=audit_app
-    [poam]=poam_app
-    [sprs]=sprs_app
-)
+# bash 3.2 (macOS default) doesn't support associative arrays or ^^
+# case conversion. Inline the mapping with a case statement + tr.
 
 for lambda_dir in audit-logs poam sprs; do
-    role="${role_for_lambda[$lambda_dir]}"
-    role_upper="${role^^}"
+    case "$lambda_dir" in
+        audit-logs) role="audit_app" ;;
+        poam)       role="poam_app" ;;
+        sprs)       role="sprs_app" ;;
+    esac
+    role_upper="$(printf "%s" "$role" | tr "[:lower:]" "[:upper:]")"
     role_upper="${role_upper//-/_}"
     secret_var="SECRET_ARN_${role_upper}"
     secret_arn="${!secret_var:-}"
@@ -66,7 +67,7 @@ for lambda_dir in audit-logs poam sprs; do
     # ─────────────────────────────────────────────────────────────────
     manual_step "Deploy $lambda_dir (review + run):" \
         "cd $backend_dir/$lambda_dir" \
-        "sam deploy --stack-name csrmfc-${lambda_dir}-${ENVIRONMENT} \\" \
+        "sam deploy --stack-name csrmfc-${lambda_dir}-${ENVIRONMENT} --resolve-s3 \\" \
         "    --region $AWS_REGION --profile $AWS_PROFILE \\" \
         "    --no-fail-on-empty-changeset \\" \
         "    --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \\" \
