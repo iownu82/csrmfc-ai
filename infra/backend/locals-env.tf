@@ -41,7 +41,7 @@ locals {
       rds_storage_throughput    = 125
       rds_multi_az              = false
       rds_backup_retention      = 7
-      rds_deletion_protection   = false
+      rds_deletion_protection   = true
       rds_pi_retention          = 7  # Free tier
     }
     staging = {
