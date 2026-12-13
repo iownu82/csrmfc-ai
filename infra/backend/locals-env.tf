@@ -40,7 +40,7 @@ locals {
       rds_iops                  = 3000
       rds_storage_throughput    = 125
       rds_multi_az              = false
-      rds_backup_retention      = 7
+      rds_backup_retention      = 35  # AWS maximum (was 7, bumped for FedRAMP+CP-9)
       rds_deletion_protection   = true
       rds_pi_retention          = 7  # Free tier
     }
@@ -58,7 +58,7 @@ locals {
       rds_iops                  = 3000
       rds_storage_throughput    = 125
       rds_multi_az              = true
-      rds_backup_retention      = 14
+      rds_backup_retention      = 35  # AWS maximum
       rds_deletion_protection   = true
       rds_pi_retention          = 93  # Long enough for monthly audit review
     }
