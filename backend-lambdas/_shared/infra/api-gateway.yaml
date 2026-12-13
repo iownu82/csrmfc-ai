@@ -58,6 +58,18 @@ Resources:
       Auth:
         DefaultAuthorizer: CognitoAuthorizer
         AddDefaultAuthorizerToCorsPreflight: false   # OPTIONS stays public
+      # N-M-6: SC-5 DoS throttle on every method of the shared Gateway.
+      # Matches the per-Lambda ReservedConcurrentExecutions=100 cap set on
+      # audit-logs / poam / sprs. Prevents a flood on one route from
+      # starving account-wide Lambda concurrency.
+      MethodSettings:
+        - ResourcePath: /*
+          HttpMethod: '*'
+          ThrottlingBurstLimit: 200
+          ThrottlingRateLimit: 100
+          MetricsEnabled: true
+          LoggingLevel: INFO
+          DataTraceEnabled: false
         Authorizers:
           CognitoAuthorizer:
             UserPoolArn: !Ref CognitoUserPoolArn

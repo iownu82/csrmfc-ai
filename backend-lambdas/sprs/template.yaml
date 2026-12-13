@@ -67,6 +67,10 @@ Globals:
     Runtime: python3.12
     MemorySize: 512
     Timeout: 10
+    # N-M-6: SC-5 DoS protection — caps this Lambda's slice of the
+    # 1000-unit account concurrency so a flood here can't starve
+    # auth-login (which lives in the same account-wide pool).
+    ReservedConcurrentExecutions: 100
     Architectures: [arm64]
     Tracing: Active
     Tags:

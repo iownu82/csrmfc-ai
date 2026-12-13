@@ -190,6 +190,23 @@ resource "aws_api_gateway_stage" "staging" {
 
   xray_tracing_enabled = true
 
+  # N-M-6: SC-5 Denial-of-Service Protection. Stage-wide throttle on every
+  # method keeps a single caller/botnet from exhausting backend Lambda
+  # concurrency across the account. 100 req/s steady with 200 burst is
+  # consistent with the per-Lambda ReservedConcurrentExecutions=100 cap.
+  method_settings {
+    method_path = "*/*"
+    settings {
+      throttling_burst_limit = 200
+      throttling_rate_limit  = 100
+      # Cache off — API returns authenticated per-tenant data, cache would
+      # cross-contaminate tenants. SI-4, SC-23.
+      caching_enabled = false
+      metrics_enabled = true
+      logging_level   = "INFO"
+    }
+  }
+
   tags = {
     Name        = "bis3-defense-backend-staging-stage"
     Description = "Staging stage for backend REST API"

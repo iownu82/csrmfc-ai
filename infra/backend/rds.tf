@@ -441,7 +441,11 @@ resource "aws_secretsmanager_secret_policy" "rds_master" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret",
         ]
-        Resource = "*"
+        # N-M-5: scope explicitly to this secret's ARN. Resource="*" inside
+        # a resource-policy is already limited by the attachment point, but
+        # explicit scoping defends against the policy being reattached to
+        # a different (or wider) secret in a future refactor.
+        Resource = aws_db_instance.main.master_user_secret[0].secret_arn
       },
     ]
   })
