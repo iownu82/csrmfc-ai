@@ -1,0 +1,25 @@
+# Local Terraform state files - NEVER commit these
+*.tfstate
+*.tfstate.backup
+*.tfstate.lock.info
+
+# Terraform working directory (provider plugins, modules cache)
+.terraform/
+
+# Sensitive variable files (may contain secrets/credentials)
+*.tfvars
+!*.tfvars.example
+
+# Plan output files
+*.tfplan
+*.plan
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Mac OS metadata
+.DS_Store
+
+# Terraform build artifacts
+.terraform-build/

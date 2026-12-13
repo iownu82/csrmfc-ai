@@ -30,6 +30,11 @@ import UpdatesFeed from "./components/UpdatesFeed.jsx";
 import CSRMFCAIAdvisor from './components/RiskRadarAI.jsx';
 import STIGEvidence from './components/STIGEvidence.jsx';
 import STIGAlerts from './components/STIGAlerts.jsx';
+// N-L-2: DoDI 5200.48 CUI classification banner at top + bottom of every
+// authenticated view. Classification level comes from VITE_CUI_LEVEL at
+// build time (default: CUI). Set VITE_CUI_LEVEL=UNCLASS to hide (demo).
+import CUIBanner from './components/CUIBanner.jsx';
+const CUI_LEVEL = import.meta.env?.VITE_CUI_LEVEL || 'CUI';
 
 const mono = { fontFamily:"'Courier New',monospace" };
 
@@ -121,7 +126,16 @@ function Dashboard() {
     <>
       {showROB && <RulesOfBehaviorModal onAccept={()=>setShowROB(false)} />}
       <ThemeContext.Provider value={theme}>
-      <div style={{ display:"flex", minHeight:"100vh", background:t.bg, color:t.text }}>
+      <div style={{
+        display:"flex", minHeight:"100vh", background:t.bg, color:t.text,
+        "--panel": t.panel, "--panel-alt": t.panelAlt, "--panel-active": t.borderMd,
+        "--input-bg": t.input, "--input-border": t.inputBorder,
+        "--border": t.border, "--border-dim": t.border, "--border-md": t.borderMd,
+        "--row-a": t.rowA, "--row-b": t.rowB,
+        "--text": t.text, "--text-dim": t.textDim, "--text-mute": t.textMute,
+        "--white": t.white, "--bg": t.bg, "--header-bg": t.headerBg,
+        "--gauge-track": t.gaugeTrack,
+      }}>
         <style>{`::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:${t.bg}}::-webkit-scrollbar-thumb{background:${t.scroll};border-radius:2px}*{box-sizing:border-box;margin:0;padding:0;transition:background-color 0.2s,border-color 0.2s,color 0.2s}`}</style>
 
         {/* ── Sidebar ─────────────────────────────────────────────────── */}
@@ -259,8 +273,11 @@ export default function App() {
   }
 
   return (
-    <AuthProvider>
+    <>
+      <CUIBanner level={CUI_LEVEL} />
+      <AuthProvider>
       <Dashboard />
     </AuthProvider>
+    </>
   );
 }

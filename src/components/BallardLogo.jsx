@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useContext } from 'react';
+import { ThemeContext } from '../theme.js';
 
 const ARCS = [
   "M 38,24 A 14,14 0 0,1 33.37,34.40",
@@ -9,7 +10,12 @@ const ARCS = [
   "M 31.00,11.88 A 14,14 0 0,1 37.69,21.09",
 ];
 
+// Brand mark — red ring stays constant, inner arcs follow theme for contrast.
 export function IS3Mark({ size = 36 }) {
+  const theme = useContext(ThemeContext);
+  const isLight = theme === 'light';
+  // Arcs: dark grey on light bg, light grey on dark bg
+  const arcColor = isLight ? '#3A5878' : '#6b7f94';
   return (
     <svg viewBox="0 0 48 48" fill="none" width={size} height={size} style={{ flexShrink: 0, overflow: 'visible' }}>
       {[0, 1].map(i => (
@@ -19,48 +25,34 @@ export function IS3Mark({ size = 36 }) {
       ))}
       <circle cx="24" cy="24" r="22" stroke="#cc1a2e" strokeWidth="3" fill="none" />
       {ARCS.map((d, i) => (
-        <path key={i} d={d} stroke="#6b7f94" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <path key={i} d={d} stroke={arcColor} strokeWidth="1.8" fill="none" strokeLinecap="round" />
       ))}
     </svg>
   );
 }
 
-function useIsLight() {
-  const [isLight, setIsLight] = useState(false);
-  useEffect(() => {
-    const detect = () => {
-      const sidebar = document.querySelector('[style*="220px"]');
-      if (!sidebar) return;
-      const bg = window.getComputedStyle(sidebar).backgroundColor;
-      setIsLight(bg === 'rgb(255, 255, 255)' || bg.startsWith('rgb(24') || bg.startsWith('rgb(23'));
-    };
-    detect();
-    const obs = new MutationObserver(detect);
-    obs.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['style'] });
-    return () => obs.disconnect();
-  }, []);
-  return isLight;
-}
-
 export function SidebarLogo() {
-  const isLight = useIsLight();
+  const theme = useContext(ThemeContext);
+  const isLight = theme === 'light';
+  // "RADAR" word: black on light bg, near-white on dark bg (per Fred's spec)
+  const radarColor = isLight ? '#0A1525' : '#F0F8FF';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflow: 'hidden' }}>
       <IS3Mark size={36} />
       <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-        <span style={{ fontFamily: "'Courier New', monospace", fontSize: '20px',
-                       fontWeight: 900, letterSpacing: '2px', lineHeight: 1, whiteSpace: 'nowrap' }}>
-          <span style={{ color: '#cc1a2e' }}>RISK</span>
-          <span style={{ color: isLight ? '#060E1A' : '#f0f8ff' }}>RADAR</span>
+        <span style={{ fontFamily: "'Courier New', monospace", fontSize: '18px',
+                       fontWeight: 900, letterSpacing: '1.5px', lineHeight: 1, whiteSpace: 'nowrap' }}>
+          <span style={{ color: radarColor }}>CSRMFC</span>
+          <span style={{ color: '#cc1a2e' }}> AI</span>
         </span>
-        
       </div>
     </div>
   );
 }
 
 export function LayerBadge({ layer, label }) {
-  const isLight = useIsLight();
+  const theme = useContext(ThemeContext);
+  const isLight = theme === 'light';
   return (
     <div style={{ padding: '10px 12px 3px', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
       <span style={{ fontFamily: 'monospace', fontSize: '9px', color: '#cc1a2e',

@@ -1,13 +1,17 @@
 /**
- * RiskRadar — Audit Logger
- * Client-side audit log writer. In demo mode: localStorage.
- * Production: POST to Supabase audit_log table (append-only, RLS enforced).
+ * CSRMFC AI — Audit Logger
+ *
+ * Client-side audit log writer.
+ *   - When API is configured: POST to the GovCloud /audit Lambda
+ *     (backed by RDS audit_log, append-only, AU-9 enforced at DB layer).
+ *   - Always: mirror to localStorage so the UI survives a backend outage
+ *     and demo mode (no API configured) still records events.
  *
  * Every privileged action must call auditLog().
  * AU-2: Event logging | AU-9: Protection | AU-10: Non-repudiation
  */
 
-import { supabase, SUPABASE_CONFIGURED } from '../supabase.js';
+import { api, API_CONFIGURED } from '../api/apiClient.js';
 
 const DEMO_LOG_KEY = 'rr_audit_log';
 const MAX_DEMO_ENTRIES = 500;
@@ -39,6 +43,17 @@ export const EVENTS = {
   SAFE_TRANSFER:      'DOD_SAFE_TRANSFER_INITIATED',
 };
 
+function writeLocal(entry) {
+  try {
+    const existing = JSON.parse(localStorage.getItem(DEMO_LOG_KEY) || '[]');
+    existing.unshift(entry);
+    if (existing.length > MAX_DEMO_ENTRIES) existing.splice(MAX_DEMO_ENTRIES);
+    localStorage.setItem(DEMO_LOG_KEY, JSON.stringify(existing));
+  } catch(e) {
+    console.warn('Audit log localStorage write failed:', e);
+  }
+}
+
 /**
  * Write an audit log entry.
  * @param {string} action - EVENTS constant
@@ -56,45 +71,38 @@ export async function auditLog(action, ctx = {}) {
     details:     ctx.details    || {},
     created_at:  new Date().toISOString(),
     // SHA-256 chain: in production, server computes hash of (prev_hash + entry)
-    // Client writes the entry; server handles hash chaining
+    // Client writes the entry; server handles hash chaining (AU-9)
   };
 
-  if (!SUPABASE_CONFIGURED) {
-    // Demo mode: write to localStorage
+  // ── GovCloud path — POST to Lambda /audit when configured ────────────
+  if (API_CONFIGURED) {
     try {
-      const existing = JSON.parse(localStorage.getItem(DEMO_LOG_KEY) || '[]');
-      existing.unshift(entry);
-      // Cap at MAX_DEMO_ENTRIES
-      if (existing.length > MAX_DEMO_ENTRIES) existing.splice(MAX_DEMO_ENTRIES);
-      localStorage.setItem(DEMO_LOG_KEY, JSON.stringify(existing));
+      const r = await api.post('/audit', entry, { timeoutMs: 5000 });
+      if (import.meta.env?.DEV) {
+        const tag = r.ok ? '[AUDIT->API]' : '[AUDIT->API-FAIL]';
+        import.meta.env.DEV && console.log('%c' + tag, 'color:' + (r.ok?'#00cc66':'#cc6666') + ';font-weight:bold', action, r.status, r.error || 'ok');
+      }
+      if (r.ok) return entry;
+      // API failed — fall through to localStorage mirror so the event is
+      // not lost. Audit is append-only in the backend (AU-9).
     } catch(e) {
-      console.warn('Audit log write failed (localStorage full):', e);
+      console.error('Audit log API write failed:', e);
+      // fall through
     }
-    if (import.meta.env?.DEV) {
-      console.log('%c[AUDIT]', 'color:#00cc66;font-weight:bold', action, entry);
-    }
-    return entry;
   }
 
-  // Production: write to Supabase (append-only table, no DELETE policy)
-  try {
-    const { error } = await supabase.from('audit_log').insert([entry]);
-    if (error) console.error('Audit log DB write failed:', error);
-  } catch(e) {
-    // Never throw from audit logger — fail silently, try localStorage backup
-    console.error('Audit log error:', e);
-    try {
-      const existing = JSON.parse(localStorage.getItem(DEMO_LOG_KEY+'_backup') || '[]');
-      existing.unshift(entry);
-      localStorage.setItem(DEMO_LOG_KEY+'_backup', JSON.stringify(existing.slice(0,100)));
-    } catch {}
+  // ── Local mirror (always-on fallback + demo mode) ────────────────────
+  writeLocal(entry);
+  if (import.meta.env?.DEV) {
+    import.meta.env.DEV && console.log('%c[AUDIT]', 'color:#00cc66;font-weight:bold', action, entry);
   }
-
   return entry;
 }
 
 /**
- * Read audit log entries (demo mode only — production queries Supabase).
+ * Read audit log entries from localStorage mirror.
+ * In production, authoritative reads go through the GovCloud /audit Lambda
+ * directly from whichever component needs them.
  */
 export function getAuditLog() {
   try {

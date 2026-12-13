@@ -129,7 +129,7 @@ const StatusBar = ({ label, score, color }) => (
       <span style={{ ...mono, fontSize:11, color:"#3A5570" }}>{label}</span>
       <span style={{ ...mono, fontSize:11, fontWeight:700, color }}>{score}%</span>
     </div>
-    <div style={{ height:4, background:C.input, borderRadius:2, overflow:"hidden" }}>
+    <div style={{ height:4, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:2, overflow:"hidden" }}>
       <div style={{ width:`${score}%`, height:"100%", background:color, borderRadius:2, transition:"width 0.8s ease" }} />
     </div>
   </div>
@@ -139,21 +139,21 @@ const PackageCard = ({ pkg, selected, onToggle }) => {
   const C = useColors();
   return (
   <div onClick={onToggle} style={{ background:selected?`${pkg.color}0A`:C.panel, border:`2px solid ${selected?pkg.color:C.border}`, borderRadius:10, padding:18, cursor:"pointer", transition:"all 0.2s", position:"relative" }}>
-    {selected && <div style={{ position:"absolute", top:10, right:12, ...mono, fontSize:10, color:pkg.color, fontWeight:700 }}>✓ SELECTED</div>}
+    {selected && <div style={{ position:"absolute", top:10, right:12, ...mono, fontSize:11, color:pkg.color, fontWeight:700 }}>✓ SELECTED</div>}
     <div style={{ display:"flex", gap:12, alignItems:"flex-start", marginBottom:12 }}>
       <div style={{ fontSize:28 }}>{pkg.icon}</div>
       <div>
         <div style={{ fontSize:14, fontWeight:700, color:C.white }}>{pkg.label}</div>
-        <div style={{ ...mono, fontSize:10, color:pkg.color, marginTop:2 }}>{pkg.subtitle}</div>
-        <div style={{ fontSize:10, color:"#3A5570", marginTop:2 }}>For: {pkg.audience}</div>
+        <div style={{ ...mono, fontSize:11, color:pkg.color, marginTop:2 }}>{pkg.subtitle}</div>
+        <div style={{ fontSize:11, color:"#3A5570", marginTop:2 }}>For: {pkg.audience}</div>
       </div>
     </div>
     <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginBottom:10 }}>
       {pkg.frameworks.map(f => (
-        <span key={f} style={{ ...mono, fontSize:10, color:pkg.color, background:`${pkg.color}10`, border:`1px solid ${pkg.color}25`, borderRadius:3, padding:"2px 6px" }}>{f}</span>
+        <span key={f} style={{ ...mono, fontSize:11, color:pkg.color, background:`${pkg.color}10`, border:`1px solid ${pkg.color}25`, borderRadius:3, padding:"2px 6px" }}>{f}</span>
       ))}
     </div>
-    <div style={{ ...mono, fontSize:10, color:"#3A5570" }}>{pkg.deliverables.length} deliverables · {pkg.deliverables.filter(d=>d.required).length} required</div>
+    <div style={{ ...mono, fontSize:11, color:"#3A5570" }}>{pkg.deliverables.length} deliverables · {pkg.deliverables.filter(d=>d.required).length} required</div>
   </div>
 );
 };
@@ -167,8 +167,8 @@ const DeliverableRow = ({ d, pkgColor, included }) => (
       <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:3 }}>
         <span style={{ fontSize:12, color:C.white, fontWeight:500 }}>{d.name}</span>
         <FormatBadge format={d.format} />
-        {d.required && <span style={{ ...mono, fontSize:10, color:"#FF4444" }}>REQUIRED</span>}
-        {d.pages && <span style={{ ...mono, fontSize:10, color:"#3A5570" }}>{d.pages} pages</span>}
+        {d.required && <span style={{ ...mono, fontSize:11, color:"#FF4444" }}>REQUIRED</span>}
+        {d.pages && <span style={{ ...mono, fontSize:11, color:"#3A5570" }}>{d.pages} pages</span>}
       </div>
       <div style={{ fontSize:11, color:"#7A9AB8" }}>{d.desc}</div>
     </div>
@@ -193,7 +193,7 @@ const DownloadBtn = ({ label, format, size, color, pkg }) => (
   <button style={{ background:`${color}10`, border:`1px solid ${color}30`, borderRadius:6, padding:"10px 14px", cursor:"pointer", display:"flex", alignItems:"center", gap:10, width:"100%", marginBottom:8 }}
     onClick={() => {
       // In production: triggers actual file download from RiskRadar API
-      alert(`Downloading: ${label}\n\nIn production, this downloads an encrypted ${format} file from the RiskRadar API.\n\nThe file is:\n• Encrypted with your org's KMS key\n• Watermarked with your EDIPI\n• Logged to the immutable audit trail`);
+      alert(`Downloading: ${label}\n\nIn production, this downloads an encrypted ${format} file from the CSRMFC AI API.\n\nThe file is:\n• Encrypted with your org's KMS key\n• Watermarked with your EDIPI\n• Logged to the immutable audit trail`);
     }}>
     <span style={{ fontSize:18 }}>{format==="DOCX"?"📄":format==="XLSX"?"📊":format==="PDF"?"📋":format==="XML"?"📝":"📁"}</span>
     <div style={{ flex:1, textAlign:"left" }}>
@@ -250,15 +250,15 @@ export default function ATOGenerator() {
         <div style={{ display:"flex", alignItems:"center", gap:12 }}>
           <div style={{ width:30, height:30, background:`linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
-            <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — ATO Package Generator</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>EMASS · DIBCAC · SPRS · SAV · F-35 JSF PROGRAM</div>
+            <div style={{ fontSize:13, fontWeight:700, color:C.white }}>CSRMFC AI — ATO Package Generator</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>EMASS · DIBCAC · SPRS · SAV · F-35 JSF PROGRAM</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:10, alignItems:"center" }}>
           {/* Step indicator */}
           {["configure","review","generating","complete"].map((s, i, arr) => (
             <div key={s} style={{ display:"flex", alignItems:"center", gap:6 }}>
-              <div style={{ width:24, height:24, borderRadius:"50%", background:step===s?"rgba(0,212,170,0.15)":arr.indexOf(step)>i?C.green:C.borderMd, border:`2px solid ${step===s?C.teal:arr.indexOf(step)>i?C.green:C.border}`, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:10, fontWeight:700, color:step===s?C.teal:arr.indexOf(step)>i?C.green:C.textMute }}>
+              <div style={{ width:24, height:24, borderRadius:"50%", background:step===s?"rgba(0,212,170,0.15)":arr.indexOf(step)>i?C.green:C.borderMd, border:`2px solid ${step===s?C.teal:arr.indexOf(step)>i?C.green:C.border}`, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:11, fontWeight:700, color:step===s?C.teal:arr.indexOf(step)>i?C.green:C.textMute }}>
                 {arr.indexOf(step) > i ? "✓" : i+1}
               </div>
               <span style={{ ...mono, fontSize:11, color:step===s?C.teal:C.textMute, textTransform:"uppercase" }}>{s}</span>
@@ -280,11 +280,11 @@ export default function ATOGenerator() {
               </div>
               <div style={{ display:"flex", gap:10 }}>
                 <button className="btn-h" onClick={() => setSelected(new Set(Object.keys(PACKAGES)))}
-                  style={{ ...mono, background:"rgba(0,212,170,0.06)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:10 }}>
+                  style={{ ...mono, background:"rgba(0,212,170,0.06)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:11 }}>
                   ☑ Select All Packages
                 </button>
                 <button className="btn-h" onClick={() => setSelected(new Set())}
-                  style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:10 }}>
+                  style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:11 }}>
                   ☐ Clear All
                 </button>
               </div>
@@ -350,7 +350,7 @@ export default function ATOGenerator() {
                       <span style={{ fontSize:16 }}>{pkg.icon}</span>
                       <div>
                         <div style={{ fontSize:11, color:C.white, fontWeight:500 }}>{pkg.label}</div>
-                        <div style={{ ...mono, fontSize:10, color:pkg.color }}>{pkg.deliverables.length} deliverables</div>
+                        <div style={{ ...mono, fontSize:11, color:pkg.color }}>{pkg.deliverables.length} deliverables</div>
                       </div>
                     </div>
                   </div>
@@ -359,7 +359,7 @@ export default function ATOGenerator() {
               <div style={{ borderTop:`1px solid ${C.border}`, paddingTop:12, marginTop:12 }}>
                 <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:6 }}>TOTAL DELIVERABLES</div>
                 <div style={{ ...mono, fontSize:24, fontWeight:800, color:C.teal }}>{totalDeliverables}</div>
-                <div style={{ fontSize:10, color:C.textMute, marginTop:4 }}>
+                <div style={{ fontSize:11, color:C.textMute, marginTop:4 }}>
                   {[...selected].reduce((s,id) => s + PACKAGES[id].deliverables.filter(d=>d.required).length, 0)} required · {[...selected].reduce((s,id) => s + PACKAGES[id].deliverables.filter(d=>!d.required).length, 0)} optional
                 </div>
               </div>
@@ -377,7 +377,7 @@ export default function ATOGenerator() {
                       </div>
                       <div style={{ display:"flex", gap:6 }}>
                         {pkg.frameworks.map(f => (
-                          <span key={f} style={{ ...mono, fontSize:10, color:pkg.color, background:`${pkg.color}10`, border:`1px solid ${pkg.color}25`, borderRadius:3, padding:"2px 6px" }}>{f}</span>
+                          <span key={f} style={{ ...mono, fontSize:11, color:pkg.color, background:`${pkg.color}10`, border:`1px solid ${pkg.color}25`, borderRadius:3, padding:"2px 6px" }}>{f}</span>
                         ))}
                       </div>
                     </div>
@@ -386,7 +386,7 @@ export default function ATOGenerator() {
                     ))}
                     <div style={{ marginTop:12, padding:"10px 14px", background:"rgba(0,212,170,0.05)", border:`1px solid rgba(0,212,170,0.15)`, borderRadius:6 }}>
                       <div style={{ fontSize:11, color:C.textDim, lineHeight:1.7 }}>
-                        💡 All documents are auto-populated from your RiskRadar assessment data — control statements, POAM entries, scan results, and evidence links. You review and approve before final submission to the AO or C3PAO.
+                        💡 All documents are auto-populated from your CSRMFC AI assessment data — control statements, POAM entries, scan results, and evidence links. You review and approve before final submission to the AO or C3PAO.
                       </div>
                     </div>
                   </div>
@@ -425,7 +425,7 @@ export default function ATOGenerator() {
               <div style={{ fontSize:32 }}>✅</div>
               <div>
                 <div style={{ fontSize:16, fontWeight:700, color:C.green }}>ATO Package Generated Successfully</div>
-                <div style={{ ...mono, fontSize:10, color:C.textMute }}>All packages encrypted with org KMS key · Access logged to immutable audit trail · Packages expire in 30 days</div>
+                <div style={{ ...mono, fontSize:11, color:C.textMute }}>All packages encrypted with org KMS key · Access logged to immutable audit trail · Packages expire in 30 days</div>
               </div>
             </div>
             <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:14 }}>
@@ -469,11 +469,11 @@ export default function ATOGenerator() {
             )}
             <div style={{ marginTop:12, display:"flex", gap:10 }}>
               <button className="btn-h" onClick={() => { setStep("configure"); setGenProgress({}); }}
-                style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:10 }}>
+                style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:11 }}>
                 ← Generate Another Package
               </button>
               <button className="btn-h"
-                style={{ ...mono, background:"rgba(0,212,170,0.08)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:10 }}>
+                style={{ ...mono, background:"rgba(0,212,170,0.08)", border:`1px solid rgba(0,212,170,0.2)`, color:C.teal, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:11 }}>
                 📋 View Access Audit Log
               </button>
             </div>

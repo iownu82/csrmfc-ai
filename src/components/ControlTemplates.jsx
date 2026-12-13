@@ -124,16 +124,16 @@ export default function ControlTemplates() {
         <div style={{ display:"flex", alignItems:"center", gap:12 }}>
           <div style={{ width:30, height:30, background:"linear-gradient(135deg,#00D4AA,#1A7AFF)", borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.bg }}>S</div>
           <div>
-            <div style={{ fontSize:13, fontWeight:700, color:C.white }}>RiskRadar — Control Statement Templates</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8 }}>800-53 REV 5 COMPLETE · 20 FAMILIES · ALL BASE CONTROLS + ENHANCEMENTS · LAZY-LOADED</div>
+            <div style={{ fontSize:13, fontWeight:700, color:C.white }}>CSRMFC AI — Control Statement Templates</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>800-53 REV 5 COMPLETE · 20 FAMILIES · ALL BASE CONTROLS + ENHANCEMENTS · LAZY-LOADED</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:10, alignItems:"center" }}>
           <button onClick={() => setShowTools(!showTools)}
-            style={{ ...mono, background:showTools?`${C.teal}1A`:"transparent", border:`1px solid ${showTools?`${C.teal}4D`:C.border}`, color:showTools?C.teal:C.textDim, borderRadius:5, padding:"6px 14px", cursor:"pointer", fontSize:10 }}>
+            style={{ ...mono, background:showTools?`${C.teal}1A`:"transparent", border:`1px solid ${showTools?`${C.teal}4D`:C.border}`, color:showTools?C.teal:C.textDim, borderRadius:5, padding:"6px 14px", cursor:"pointer", fontSize:11 }}>
             ⚙ ENVIRONMENT TOOLS ({activeTools.size}/{ALL_TOOLS.length})
           </button>
-          <div style={{ ...mono, fontSize:10, color:C.green, background:`${C.green}0F`, border:"1px solid rgba(0,204,136,0.2)", borderRadius:4, padding:"4px 10px" }}>
+          <div style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}0F`, border:"1px solid rgba(0,204,136,0.2)", borderRadius:4, padding:"4px 10px" }}>
             {Object.keys(savedStatements).length} STATEMENTS SAVED
           </div>
         </div>
@@ -143,9 +143,9 @@ export default function ControlTemplates() {
         <span style={{ ...mono, fontSize:11, color:C.textMute, whiteSpace:"nowrap" }}>YOUR ORG:</span>
         {Object.entries(orgFields).map(([k,v]) => (
           <div key={k} style={{ display:"flex", alignItems:"center", gap:5 }}>
-            <span style={{ ...mono, fontSize:10, color:C.textMute }}>{k}:</span>
+            <span style={{ ...mono, fontSize:11, color:C.textMute }}>{k}:</span>
             <input value={v} onChange={e => setOrgFields(p=>({...p,[k]:e.target.value}))}
-              style={{ background:C.input||C.panel, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:4, color:C.text, padding:"3px 8px", fontSize:10, fontFamily:"monospace", outline:"none", width:140 }} />
+              style={{ background:C.input||C.panel, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:4, color:C.text, padding:"3px 8px", fontSize:11, fontFamily:"monospace", outline:"none", width:140 }} />
           </div>
         ))}
       </div>
@@ -156,7 +156,7 @@ export default function ControlTemplates() {
           <div style={{ display:"flex", gap:20, flexWrap:"wrap" }}>
             {toolCategories.map(cat => (
               <div key={cat}>
-                <div style={{ ...mono, fontSize:10, color:C.teal, marginBottom:8, fontWeight:700 }}>{cat.toUpperCase()}</div>
+                <div style={{ ...mono, fontSize:11, color:C.teal, marginBottom:8, fontWeight:700 }}>{cat.toUpperCase()}</div>
                 {ALL_TOOLS.filter(t=>t.cat===cat).map(tool => {
                   const on = activeTools.has(tool.id);
                   return (
@@ -179,7 +179,7 @@ export default function ControlTemplates() {
         {/* Col 1: Families */}
         <div style={{ borderRight:`1px solid ${C.border}`, overflowY:"auto", background:C.panel }}>
           <div style={{ padding:"10px 12px", borderBottom:`1px solid ${C.border}` }}>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:1 }}>20 FAMILIES</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1 }}>20 FAMILIES</div>
           </div>
           {ALL_FAMILIES.map(f => {
             const loaded = isFamilyLoaded(f.id);
@@ -191,11 +191,11 @@ export default function ControlTemplates() {
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
                   <span style={{ ...mono, fontWeight:700, fontSize:12, color:activeFamily===f.id?C.teal:C.textDim }}>{f.id}</span>
                   <div style={{ display:"flex", gap:4, alignItems:"center" }}>
-                    {loaded && <span style={{ ...mono, fontSize:9, color:C.green }}>●</span>}
-                    <span style={{ ...mono, fontSize:10, color:C.textMute }}>{f.baseCount + f.enhCount}</span>
+                    {loaded && <span style={{ ...mono, fontSize:11, color:C.green }}>●</span>}
+                    <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.baseCount + f.enhCount}</span>
                   </div>
                 </div>
-                <div style={{ fontSize:10, color:C.textMute, marginTop:2, lineHeight:1.3 }}>{f.name}</div>
+                <div style={{ fontSize:11, color:C.textMute, marginTop:2, lineHeight:1.3 }}>{f.name}</div>
               </div>
             );
           })}
@@ -204,10 +204,10 @@ export default function ControlTemplates() {
         <div style={{ borderRight:`1px solid ${C.border}`, overflowY:"auto", background:C.panel2||C.panel }}>
           <div style={{ padding:"10px 14px", borderBottom:`1px solid ${C.border}` }}>
             <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.teal }}>{family?.id} — {family?.name}</div>
-            <div style={{ ...mono, fontSize:10, color:C.textMute, marginTop:2 }}>{family?.baseCount} base · {family?.enhCount} enhancements</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:2 }}>{family?.baseCount} base · {family?.enhCount} enhancements</div>
           </div>
           {loading ? (
-            <div style={{ padding:"20px 14px", ...mono, fontSize:10, color:C.textMute }}>Loading {activeFamily} controls...</div>
+            <div style={{ padding:"20px 14px", ...mono, fontSize:11, color:C.textMute }}>Loading {activeFamily} controls...</div>
           ) : (
             familyControls.map(ctrlId => {
               const tmpl = familyTemplates[ctrlId];
@@ -219,7 +219,7 @@ export default function ControlTemplates() {
                   style={{ padding:isEnh?"8px 14px 8px 24px":"11px 14px", borderBottom:`1px solid ${C.border}`, cursor:"pointer", background:isActive?`${C.teal}14`:"transparent", borderLeft:isActive?"3px solid #00D4AA":"3px solid transparent" }}>
                   <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:2 }}>
                     <span style={{ ...mono, fontWeight:700, fontSize:isEnh?10:11, color:isActive?C.teal:isEnh?C.textMute:C.blue }}>{ctrlId}</span>
-                    {saved && <span style={{ ...mono, fontSize:9, color:C.green, background:`${C.green}1A`, border:"1px solid rgba(0,204,136,0.3)", borderRadius:3, padding:"1px 4px" }}>✓</span>}
+                    {saved && <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}1A`, border:"1px solid rgba(0,204,136,0.3)", borderRadius:3, padding:"1px 4px" }}>✓</span>}
                   </div>
                   <div style={{ fontSize:isEnh?9:10, color:isActive?C.text:C.textDim, lineHeight:1.4 }}>{tmpl?.title}</div>
                 </div>
@@ -236,11 +236,11 @@ export default function ControlTemplates() {
                 <div style={{ flex:1 }}>
                   <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:4 }}>
                     <span style={{ ...mono, fontWeight:700, fontSize:14, color:C.teal }}>{activeControl}</span>
-                    <span style={{ ...mono, fontSize:10, color:C.blue }}>{template.title}</span>
-                    {isSaved && <span style={{ ...mono, fontSize:10, color:C.green, background:`${C.green}1A`, border:"1px solid rgba(0,204,136,0.3)", borderRadius:3, padding:"1px 6px" }}>SAVED</span>}
+                    <span style={{ ...mono, fontSize:11, color:C.blue }}>{template.title}</span>
+                    {isSaved && <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}1A`, border:"1px solid rgba(0,204,136,0.3)", borderRadius:3, padding:"1px 6px" }}>SAVED</span>}
                   </div>
                   {template.tools.length > 0 && (
-                    <div style={{ fontSize:10, color:C.textMute }}>
+                    <div style={{ fontSize:11, color:C.textMute }}>
                       Tools: {template.tools.filter(id => activeTools.has(id)).map(id => ALL_TOOLS.find(t=>t.id===id)?.label).filter(Boolean).join(", ") || "None in current environment"}
                     </div>
                   )}
@@ -249,24 +249,24 @@ export default function ControlTemplates() {
                   {!editMode ? (
                     <>
                       <button onClick={copyToClipboard}
-                        style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:copied?C.green:C.textDim, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>
+                        style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:copied?C.green:C.textDim, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>
                         {copied ? "✓ COPIED" : "⎘ COPY"}
                       </button>
                       <button onClick={() => { setCustomText(savedStatements[activeControl]||renderedText); setEditMode(true); }}
-                        style={{ ...mono, background:`${C.blue}14`, border:"1px solid rgba(26,122,255,0.25)", color:C.blue, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>
+                        style={{ ...mono, background:`${C.blue}14`, border:"1px solid rgba(26,122,255,0.25)", color:C.blue, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>
                         ✏ EDIT
                       </button>
                       <button onClick={() => setSavedStatements(p=>({...p,[activeControl]:renderedText}))}
-                        style={{ ...mono, background:`${C.teal}14`, border:"1px solid rgba(0,212,170,0.25)", color:C.teal, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10, fontWeight:700 }}>
+                        style={{ ...mono, background:`${C.teal}14`, border:"1px solid rgba(0,212,170,0.25)", color:C.teal, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11, fontWeight:700 }}>
                         ✓ SAVE
                       </button>
                     </>
                   ) : (
                     <>
                       <button onClick={() => setEditMode(false)}
-                        style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:10 }}>CANCEL</button>
+                        style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:4, padding:"5px 12px", cursor:"pointer", fontSize:11 }}>CANCEL</button>
                       <button onClick={saveStatement}
-                        style={{ ...mono, background:C.teal, border:"none", color:C.bg, borderRadius:4, padding:"5px 14px", cursor:"pointer", fontSize:10, fontWeight:700 }}>✓ SAVE</button>
+                        style={{ ...mono, background:C.teal, border:"none", color:C.bg, borderRadius:4, padding:"5px 14px", cursor:"pointer", fontSize:11, fontWeight:700 }}>✓ SAVE</button>
                     </>
                   )}
                 </div>
@@ -275,7 +275,7 @@ export default function ControlTemplates() {
               <div style={{ flex:1, overflowY:"auto", padding:20 }}>
                 {editMode ? (
                   <div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>EDITING — CUSTOMIZE AS NEEDED</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:8 }}>EDITING — CUSTOMIZE AS NEEDED</div>
                     <textarea value={customText} onChange={e=>setCustomText(e.target.value)}
                       style={{ width:"100%", minHeight:360, background:C.input||C.panel, border:"1px solid #00D4AA", borderRadius:8, color:C.text, padding:16, fontSize:12, fontFamily:"inherit", lineHeight:1.8, outline:"none", resize:"vertical" }} />
                     <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:8 }}>
@@ -284,7 +284,7 @@ export default function ControlTemplates() {
                   </div>
                 ) : (
                   <div>
-                    <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:12 }}>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:12 }}>
                       {isSaved ? "SAVED STATEMENT (customized)" : "AUTO-GENERATED (from your environment)"}
                     </div>
                     <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:20, marginBottom:14 }}>
@@ -292,7 +292,7 @@ export default function ControlTemplates() {
                     </div>
                     {template.tools.length > 0 && (
                       <div style={{ background:C.panel2||C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14 }}>
-                        <div style={{ ...mono, fontSize:10, color:C.textMute, letterSpacing:0.8, marginBottom:10 }}>TOOL COVERAGE — CLICK TO TOGGLE</div>
+                        <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8, marginBottom:10 }}>TOOL COVERAGE — CLICK TO TOGGLE</div>
                         <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                           {template.tools.map(id => {
                             const tool = ALL_TOOLS.find(t=>t.id===id);
@@ -301,7 +301,7 @@ export default function ControlTemplates() {
                               <div key={id} onClick={() => toggleTool(id)}
                                 style={{ display:"flex", alignItems:"center", gap:5, padding:"4px 10px", borderRadius:5, cursor:"pointer", background:inEnv?`${C.teal}14`:`${C.red}0F`, border:`1px solid ${inEnv?`${C.teal}40`:`${C.red}33`}` }}>
                                 <span style={{ fontSize:11 }}>{inEnv?"✓":"✗"}</span>
-                                <span style={{ fontSize:10, color:inEnv?C.teal:C.red }}>{tool?.label||id}</span>
+                                <span style={{ fontSize:11, color:inEnv?C.teal:C.red }}>{tool?.label||id}</span>
                               </div>
                             );
                           })}

@@ -1,0 +1,3 @@
+# webauthn and cryptography come from the bis3-defense-webauthn Lambda Layer
+# Only authlib is needed in the function package itself (for JWT verification)
+authlib==1.3.2
