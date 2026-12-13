@@ -49,9 +49,7 @@ for role in "${DB_ROLES[@]}"; do
         --description "RDS per-role creds for ${role} (C-3 split)" \
         --secret-string "$secret_json" \
         --kms-key-id "$KMS_KEY_ALIAS" \
-        --tags "Key=Role,Value=${role}" \
-               "Key=Environment,Value=${ENVIRONMENT}" \
-               "Key=Compliance,Value=C-3,IA-5,AC-6" \
+        --tags '[{"Key":"Role","Value":"'"${role}"'"},{"Key":"Environment","Value":"'"${ENVIRONMENT}"'"},{"Key":"Compliance","Value":"C-3+IA-5+AC-6"}]' \
         --profile "$AWS_PROFILE" --region "$AWS_REGION" \
         --output text --query ARN)
     ok "Created: $new_arn"

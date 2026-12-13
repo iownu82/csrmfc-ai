@@ -96,7 +96,7 @@ confirm() {
         fi
         read -r answer
         answer="${answer:-$default}"
-        case "${answer,,}" in
+        case "$(printf "%s" "$answer" | tr "[:upper:]" "[:lower:]")" in
             y|yes) return 0 ;;
             n|no)  err "Aborted by user."; exit 1 ;;
         esac
