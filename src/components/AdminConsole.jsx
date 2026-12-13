@@ -274,7 +274,7 @@ export default function AdminConsole(){
             ['Platform Version','v1.1.0 — Phase 1','ok'],
             ['Auth System','Active — Demo Mode','ok'],
             ['Account Unlock','CAC+PIN Required (JSIG)','ok'],
-            ['Database','Supabase — Not Connected','warn'],
+            ['Database','GovCloud RDS — Not Configured','warn'],
             ['AWS SES Email','Not Configured','warn'],
             ['CNSSI 1253','NSS Overlay — Phase 3','info'],
             ['JSIG Compliance','SAP Controls — Phase 3','info'],

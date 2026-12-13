@@ -12,9 +12,9 @@
  *     (migration step 6 will route those to /api/audit as well)
  *
  * This file is scaffolding — it has no live consumers yet. Each legacy
- * Supabase caller (auditLogger, poamService, SPRSCalculator, Auth) will
+ * Each existing caller (auditLogger, poamService, SPRSCalculator, Auth) will
  * migrate to use `apiClient.get|post|put|delete` in turn. See
- * docs/migration/supabase-to-govcloud.md for the sequence.
+ * use this client via the dual-path pattern — API first, localStorage fallback.
  *
  * Standing directive (2026-09-12): all GovCloud comms must route through
  * FIPS endpoints. The Lambdas enforce AWS_USE_FIPS_ENDPOINT=true on their

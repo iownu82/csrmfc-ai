@@ -52,7 +52,7 @@ const BACKEND_CONFIGURED = !!(
 );
 
 // Kept as an alias during migration so any grep finds its replacement.
-// Remove once supabase.js is deleted (see docs/migration/supabase-to-govcloud.md).
+// Backend is GovCloud-only; alias kept for any lingering callers.
 const SUPABASE_CONFIGURED = BACKEND_CONFIGURED;
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -192,9 +192,9 @@ export function AuthProvider({ children }) {
     setPhase('banner');
   };
 
-  // isDemo is true when: no Supabase config (env never had it), OR no user is signed in yet,
+  // isDemo is true when: no GovCloud backend configured (env never had it), OR no user is signed in yet,
   // OR the current session was started via a demo-login button (demo user id).
-  // False only when the env has Supabase AND a real (non-demo) user is authenticated.
+  // False only when the env has the GovCloud backend AND a real (non-demo) user is authenticated.
   const isDemo = !SUPABASE_CONFIGURED || !user || user.id === 'demo';
   const ctx = { user, member, org, role:member?.role, isDemo, signOut:doSignOut, sessionId:sid.current };
 
