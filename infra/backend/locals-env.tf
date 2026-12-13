@@ -45,9 +45,9 @@ locals {
       rds_pi_retention          = 7  # Free tier
     }
     staging = {
-      webauthn_rp_id           = "staging.app.bis3ai.com"
+      webauthn_rp_id           = "staging.csrmfc.com"
       webauthn_rp_name         = "BIS3 Defense Staging"
-      webauthn_expected_origin = "https://staging.app.bis3ai.com"
+      webauthn_expected_origin = "https://staging.csrmfc.com"
       aws_use_fips_endpoint    = "true"
 
       # --- RDS (staging) ---
@@ -63,9 +63,9 @@ locals {
       rds_pi_retention          = 93  # Long enough for monthly audit review
     }
     prod = {
-      webauthn_rp_id           = "app.bis3ai.com"
+      webauthn_rp_id           = "app.csrmfc.com"
       webauthn_rp_name         = "BIS3 Defense"
-      webauthn_expected_origin = "https://app.bis3ai.com"
+      webauthn_expected_origin = "https://app.csrmfc.com"
       aws_use_fips_endpoint    = "true"
 
       # --- RDS (prod) ---
