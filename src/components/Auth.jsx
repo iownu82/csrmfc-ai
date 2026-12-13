@@ -9,51 +9,37 @@ import { generateSessionId } from '../auth/crypto.js';
 const MAX_ATTEMPTS       = 3;
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
 const S = { BANNER:'rr_banner_v1', ATM:'rr_atm_', LCK:'rr_lck_' };
-const DEMO = {
-  email: 'admin@ballardis3.com',
-  pass:  'DemoAdmin2026',
-  mfa:   '000000',
-  role:  'issm',
-  name:  'Fredrick Ballard',
-  org:   'Ballard IS3',
-  slug:  'ballard-is3',
-  cyber: '2027-01-15',
-};
-const DEMO_SA = {
-  email: 'sysadmin@ballardis3.com',
-  pass:  'DemoAdmin2026',
-  mfa:   '000000',
-  role:  'sysadmin',
-  name:  'Demo SysAdmin',
-  org:   'Ballard IS3',
-  slug:  'ballard-is3',
-  cyber: '2027-01-15',
-};
-const DEMO_ISSO = {
-  email: 'isso@ballardis3.com',
-  pass:  'DemoAdmin2026',
-  mfa:   '000000',
-  role:  'isso',
-  name:  'Demo ISSO',
-  org:   'Ballard IS3',
-  slug:  'ballard-is3',
-  cyber: '2027-01-15',
-};
-// Live-mode signal for the GovCloud backend. Set these in .env to flip the UI
-// from demo/localStorage to real Cognito + API Gateway + RDS persistence.
-//   VITE_COGNITO_POOL_ID      e.g. us-gov-west-1_0VaQnbcFH
-//   VITE_COGNITO_CLIENT_ID    Cognito App Client ID
-//   VITE_API_URL              https://<id>.execute-api.us-gov-west-1.amazonaws.com/prod
-const BACKEND_CONFIGURED = !!(
-  typeof import.meta !== 'undefined' &&
-  import.meta.env?.VITE_COGNITO_POOL_ID &&
-  import.meta.env?.VITE_COGNITO_CLIENT_ID &&
-  import.meta.env?.VITE_API_URL
-);
+
+// Add React.lazy for the demo UI loader.
+// Build-time env flags imported from src/env.js (single source of truth
+// used across Auth, AdminConsole, rsaService, SetupPage, ISSOInviteAcceptance).
+import { BACKEND_CONFIGURED, DEMO_MODE_ENABLED } from '../env.js';
 
 // Kept as an alias during migration so any grep finds its replacement.
 // Backend is GovCloud-only; alias kept for any lingering callers.
 const SUPABASE_CONFIGURED = BACKEND_CONFIGURED;
+
+// ── Demo code loaders — only reachable when DEMO_MODE_ENABLED ────────
+// Both of these resolve to inert values at build time when the gate is
+// false. Vite's Rollup pass dead-code-eliminates the branches, so neither
+// '../demo/users.js' nor '../demo/DemoButtons.jsx' lands in the main bundle.
+
+// Dynamic ES-module loader for the demo auth helpers. Cached after first
+// call so repeated logins don't re-fetch the chunk.
+let _demoModulePromise = null;
+function loadDemoAuthModule() {
+  if (!DEMO_MODE_ENABLED) return Promise.resolve(null);
+  if (!_demoModulePromise) _demoModulePromise = import('../demo/users.js');
+  return _demoModulePromise;
+}
+
+// React.lazy wrapper around the DemoButtons component. In a build where
+// DEMO_MODE_ENABLED is compile-time false, this const is literal null and
+// the React.lazy() + its inner import() are dead code.
+import { lazy as _reactLazy, Suspense as _ReactSuspense } from 'react';
+const DemoButtons = DEMO_MODE_ENABLED
+  ? _reactLazy(() => import('../demo/DemoButtons.jsx'))
+  : null;
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 export const AuthContext = createContext({ user:null, member:null, org:null, isDemo:!SUPABASE_CONFIGURED });
@@ -68,7 +54,7 @@ export function AuthProvider({ children }) {
   const [tmpEmail,setTmp]   = useState('');
   const [lockEmail,setLock] = useState('');
   const [err, setErr]       = useState('');
-  const [activeDemo, setActiveDemo] = useState(DEMO);
+  const [activeDemo, setActiveDemo] = useState(null);
   const timer = useRef(null);
   const sid   = useRef(generateSessionId());
 
@@ -123,8 +109,12 @@ export function AuthProvider({ children }) {
     // demo path so test logins continue to work even if envs are set. Real
     // emails go to Cognito. Session restore + Cognito-side MFA are TODOs
     // for later migration steps; this step only covers the happy-path signin.
-    const isDemoEmail = [DEMO.email, DEMO_SA.email, DEMO_ISSO.email].includes(email.toLowerCase());
-    if (BACKEND_CONFIGURED && COGNITO_CONFIGURED && !isDemoEmail) {
+    // Only route to the demo path if demo mode is explicitly enabled AND the
+    // email matches a demo fixture. Anything else goes through real Cognito.
+    // Demo module loads lazily; in production this resolves to null.
+    const _demoMod1 = await loadDemoAuthModule();
+    const demoEmail = DEMO_MODE_ENABLED && _demoMod1 && _demoMod1.isDemoEmail(email);
+    if (BACKEND_CONFIGURED && COGNITO_CONFIGURED && !demoEmail) {
       try {
         const session = await cognitoSignIn(email, password);
         localStorage.removeItem(ak);
@@ -152,12 +142,15 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // ── Legacy demo path — unchanged ─────────────────────────────────────
-    const demoUser = (email.toLowerCase() === DEMO_SA.email && password === DEMO_SA.pass) ? DEMO_SA : (email.toLowerCase() === DEMO_ISSO.email && password === DEMO_ISSO.pass) ? DEMO_ISSO : DEMO;
-    const ok = (email.toLowerCase() === DEMO.email && password === DEMO.pass) || (email.toLowerCase() === DEMO_SA.email && password === DEMO_SA.pass) || (email.toLowerCase() === DEMO_ISSO.email && password === DEMO_ISSO.pass);
-    if (ok) {
+    // ── Demo path — only reachable when DEMO_MODE_ENABLED is true ─────
+    // In a production build (backend configured + VITE_DEMO_MODE not '1'),
+    // this block is tree-shaken and the "else invalid credentials" path
+    // below is the only reachable branch.
+    const _demoMod2 = await loadDemoAuthModule();
+    const demoMatch = (DEMO_MODE_ENABLED && _demoMod2) ? _demoMod2.matchDemoCredentials(email, password) : null;
+    if (demoMatch) {
       localStorage.removeItem(ak);
-      setActiveDemo(demoUser);
+      setActiveDemo(demoMatch);
       setTmp(email); setPhase('mfa');
     } else {
       const next = atm + 1;
@@ -172,13 +165,17 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const doMFA = (code) => {
+  const doMFA = async (code) => {
     setErr('');
-    if (code === DEMO.mfa || code === DEMO_SA.mfa) {
+    // Demo-mode MFA accepts the demo code only when demo mode is enabled
+    // AND the preceding doLogin matched a demo user (activeDemo is set).
+    // Lazy-load the demo module; in production the loader returns null.
+    const _demoMod3 = await loadDemoAuthModule();
+    if (DEMO_MODE_ENABLED && activeDemo && _demoMod3 && _demoMod3.isDemoMfaCode(code)) {
       auditLog(EVENTS.MFA_SUCCESS, { actorId: activeDemo.email, actorRole: activeDemo.role, orgId: activeDemo.slug });
       setUser({ id:'demo', email: activeDemo.email });
       setMember({ id:'dm', role:activeDemo.role, status:'active', display_name:activeDemo.name, cyber_awareness_date:activeDemo.cyber });
-      setOrg({ id:'do', name:DEMO.org, slug:DEMO.slug, status:'active' });
+      setOrg({ id:'do', name:activeDemo.org, slug:activeDemo.slug, status:'active' });
       setTmp(''); setPhase('active');
     } else {
       setErr('Invalid code. Please try again.');
@@ -338,36 +335,14 @@ function LoginForm({ onLogin, err }) {
     <Screen>
       <Card>
         <Logo />
-        {!SUPABASE_CONFIGURED && (
-        <div style={{ background:'rgba(0,80,160,0.1)', border:'1px solid #003366',
-          borderRadius:4, padding:12, marginBottom:16, textAlign:'center' }}>
-          <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:8 }}>DEMO MODE</div>
-          <PrimaryBtn onClick={()=>onLogin(DEMO.email, DEMO.pass)} fullWidth>
-            ⚡ QUICK DEMO LOGIN (ISSM)
-          </PrimaryBtn>
-          <div style={{marginTop:6}}>
-            <button
-              onClick={()=>onLogin(DEMO_SA.email, DEMO_SA.pass)}
-              style={{width:'100%',background:'#1a3a6b',border:'1px solid #2a5a9b',borderRadius:4,
-                padding:'10px 0',cursor:'pointer',color:'#a0c8f0',fontSize:13,fontWeight:700,
-                fontFamily:"'Courier New',monospace",letterSpacing:1}}>
-              🔒 DEMO LOGIN — SYSTEM ADMIN
-            </button>
-          </div>
-          <div style={{marginTop:6}}>
-            <button
-              onClick={()=>onLogin(DEMO_ISSO.email, DEMO_ISSO.pass)}
-              style={{width:'100%',background:'#1a4a2a',border:'1px solid #2a7a4a',borderRadius:4,
-                padding:'10px 0',cursor:'pointer',color:'#a0f0c0',fontSize:13,fontWeight:700,
-                fontFamily:"'Courier New',monospace",letterSpacing:1}}>
-              🛡 DEMO LOGIN — ISSO
-            </button>
-          </div>
-        </div>
+        {DEMO_MODE_ENABLED && DemoButtons && (
+          <_ReactSuspense fallback={null}>
+            <DemoButtons onLogin={onLogin} />
+          </_ReactSuspense>
         )}
         <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:16 }}>
           <div style={{ flex:1, height:1, background:'var(--border)' }}/>
-          <span style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:2 }}>{SUPABASE_CONFIGURED ? 'SIGN IN' : 'OR ENTER CREDENTIALS'}</span>
+          <span style={{ fontSize:11, color:'var(--text-mute)', letterSpacing:2 }}>{DEMO_MODE_ENABLED ? 'OR ENTER CREDENTIALS' : 'SIGN IN'}</span>
           <div style={{ flex:1, height:1, background:'var(--border)' }}/>
         </div>
         <ErrMsg msg={err} />
@@ -395,9 +370,11 @@ function MFAScreen({ onVerify, err, onBack }) {
           <div style={{ fontSize:13, color:'var(--text)', fontWeight:700, letterSpacing:1 }}>
             AUTHENTICATION CODE
           </div>
-          <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:4 }}>
-            DEMO CODE: 000000
-          </div>
+          {DEMO_MODE_ENABLED && (
+            <div style={{ fontSize:11, color:'var(--text-mute)', marginTop:4 }}>
+              DEMO CODE: 000000
+            </div>
+          )}
         </div>
         <ErrMsg msg={err} />
         <div style={{ marginBottom:14 }}>

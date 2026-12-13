@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEMO_MODE_ENABLED } from '../env.js';
 import { sha256, generateNonce } from '../auth/crypto.js';
 import { useAuth } from './Auth.jsx';
 
@@ -96,7 +97,11 @@ export default function AdminConsole(){
 
   // Step 3: ISSM enters PIN + justification → account unlocked + logged
   const confirmUnlock=()=>{
-    if(unlockPin!=='000000'){notify('Authentication failed. Unlock not permitted.','err');return;}
+    // Demo mode accepts the fixed PIN '000000'. Production builds must
+    // integrate real CAC+PIN authentication before this control works.
+    // Fail closed when demo is off and no CAC path exists.
+    const pinOk = DEMO_MODE_ENABLED ? (unlockPin === '000000') : false;
+    if(!pinOk){notify(DEMO_MODE_ENABLED ? 'Authentication failed. Unlock not permitted.' : 'CAC+PIN authentication not yet integrated in this build.','err');return;}
     if(!unlockReason.trim()){notify('Justification is required for the audit record.','err');return;}
     setUsers(p=>p.map(u=>u.id===unlockTarget.id?
       {...u,status:'active',locked:false,locked_reason:''}:u));
@@ -334,7 +339,9 @@ export default function AdminConsole(){
               </div>
               <div style={{fontSize:11,color:'var(--text-mute)',marginBottom:14,lineHeight:1.8}}>
                 Phase 1: Enter TOTP code &nbsp;|&nbsp; Phase 3: Insert CAC card + enter PIN<br/>
-                <span style={{color:'var(--text-mute)'}}>Demo code: 000000</span>
+                {DEMO_MODE_ENABLED && (
+                  <span style={{color:'var(--text-mute)'}}>Demo code: 000000</span>
+                )}
               </div>
               <div style={{marginBottom:14}}>
                 <label style={{display:'block',fontSize:11,color:'var(--text-mute)',

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DEMO_MODE_ENABLED } from '../env.js';
 
 const mono = { fontFamily:"'Courier New',monospace" };
 
@@ -185,7 +186,7 @@ export default function ISSOInviteAcceptance({ token, orgSlug, onComplete }) {
         </div>
         <div style={{background:'#f0f0f0',borderRadius:4,padding:12,
           fontSize:11,color:'#666',fontFamily:'monospace'}}>
-          Demo MFA code: 000000
+          {DEMO_MODE_ENABLED ? "Demo MFA code: 000000" : null}
         </div>
       </div>
       <button onClick={completeMFA} disabled={busy}

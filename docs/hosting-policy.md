@@ -96,7 +96,42 @@ If any are found, treat as potentially disclosed and rotate.
 - Future hosting decisions must cite a specific FedRAMP authorization status
   in the PR description before merging.
 
-## Policy owner
+## Demo mode / sales-demo builds
+
+The CSRMFC AI frontend has an opt-in demo build mode (`VITE_DEMO_MODE=1`) used
+for prospect walk-through URLs and local developer workflows. Production builds
+MUST NOT enable it.
+
+**Guarantees enforced at build time** by `vite.config.js`:
+- Default build (`VITE_DEMO_MODE` unset or anything other than `"1"`) aliases
+  `src/demo/users.js` and `src/demo/DemoButtons.jsx` to inert stubs.
+- No demo credentials, demo MFA code, or Quick Demo Login UI reaches `dist/`.
+- Resolved at build time by Vite's `resolve.alias` — not reliant on runtime gates.
+
+**Guarantees enforced at runtime** by `src/env.js`:
+- `DEMO_MODE_ENABLED` is dual-gated: requires BOTH `VITE_DEMO_MODE === '1'` AND
+  the GovCloud backend env vars (`VITE_COGNITO_POOL_ID`, `VITE_COGNITO_CLIENT_ID`,
+  `VITE_API_URL`) to be absent.
+- A production build with backend configured can never enable demo paths, even
+  if `VITE_DEMO_MODE` is accidentally set.
+
+**Call sites gated by `DEMO_MODE_ENABLED`:**
+- `src/components/Auth.jsx` — demo email/password login + demo MFA `000000`
+- `src/components/AdminConsole.jsx` — account-unlock PIN `000000`
+- `src/services/rsaService.js` — RSA SecurID demo fallback (OTP `000000`)
+- `src/components/SetupPage.jsx` + `src/components/ISSOInviteAcceptance.jsx` — demo-code display text
+
+**Enforcement:**
+- CI build pipeline for the production bundle must run `npm run build` with
+  `VITE_DEMO_MODE` unset.
+- Sales-demo builds run with `VITE_DEMO_MODE=1 npm run build` and deploy to
+  a separate GovCloud S3 bucket + CloudFront distribution clearly labeled
+  "demo" in its URL. Demo builds must not be served from the production
+  CloudFront distribution.
+- A build-step check: `! grep -r 'DemoAdmin2026\|Demo MFA code' dist/` must
+  succeed for a build to be accepted as production-ready.
+
+## ## Policy owner
 
 Fredrick Ballard (CTO, BIS3 LLC)
 This document version: 2026-12-12

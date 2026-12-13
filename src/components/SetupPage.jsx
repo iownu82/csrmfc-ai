@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DEMO_MODE_ENABLED } from '../env.js';
 
 const mono = { fontFamily:"'Courier New',monospace" };
 
@@ -143,7 +144,7 @@ export default function SetupPage({ token, orgSlug, onComplete }) {
         <div style={{ background:'#f0f0f0', borderRadius:4, padding:'12px',
           fontSize:11, color:'#666', fontFamily:'monospace' }}>
           Secret key: {mfaSecret}<br/>
-          Demo MFA code: 000000
+          {DEMO_MODE_ENABLED ? "Demo MFA code: 000000" : null}
         </div>
       </div>
       <div style={{ fontSize:11, color:'var(--text-mute)', marginBottom:16, lineHeight:1.8 }}>

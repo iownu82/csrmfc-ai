@@ -27,14 +27,25 @@ const RSA_CONFIGURED = !!(
  * @param {string} otpCode - PIN + token code combined
  * @returns {{ success: boolean, reason?: string }}
  */
+import { DEMO_MODE_ENABLED } from '../env.js';
+
 export async function verifyRSA(userId, otpCode) {
   if (!RSA_CONFIGURED) {
-    // Demo mode: accept 000000
-    const valid = otpCode === '000000';
+    // Demo mode only — accept '000000'. Production builds never reach this
+    // branch because RSA_CONFIGURED gates it OR DEMO_MODE_ENABLED is false.
+    // If neither is set, verification fails (no credential path exists).
+    if (DEMO_MODE_ENABLED) {
+      const valid = otpCode === '000000';
+      return {
+        success: valid,
+        reason: valid ? 'SUCCESS' : 'INVALID_OTP',
+        demo: true,
+      };
+    }
     return {
-      success: valid,
-      reason: valid ? 'SUCCESS' : 'INVALID_OTP',
-      demo: true,
+      success: false,
+      reason: 'RSA_NOT_CONFIGURED',
+      demo: false,
     };
   }
 
