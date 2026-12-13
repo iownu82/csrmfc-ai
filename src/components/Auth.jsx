@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, createContext, useContext, useCallback } f
 import { useColors } from '../theme.js';
 import { checkRateLimit, recordAttempt, resetRateLimit, formatResetTime } from '../security/rateLimiter.js';
 import { auditLog, EVENTS } from '../security/auditLogger.js';
+import { signIn as cognitoSignIn, currentSession as cognitoSession, wireApiClient, COGNITO_CONFIGURED } from '../auth/cognitoClient.js';
 import { generateSessionId } from '../auth/crypto.js';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -100,6 +101,8 @@ export function AuthProvider({ children }) {
     setPhase('login');
   };
 
+  useEffect(() => { if (COGNITO_CONFIGURED) wireApiClient(); }, []);
+
   const doLogin = async (email, password) => {
     setErr('');
     // Rate limit check (AC-7, SC-5)
@@ -114,6 +117,42 @@ export function AuthProvider({ children }) {
     const lk = S.LCK + btoa(email).slice(0,12);
     if (localStorage.getItem(lk)) { setLock(email); setPhase('locked'); return; }
     const atm = parseInt(localStorage.getItem(ak) || '0');
+
+    // ── GovCloud path — Cognito when BACKEND_CONFIGURED + non-demo email ──
+    // Demo emails (DEMO/DEMO_SA/DEMO_ISSO) always route through the legacy
+    // demo path so test logins continue to work even if envs are set. Real
+    // emails go to Cognito. Session restore + Cognito-side MFA are TODOs
+    // for later migration steps; this step only covers the happy-path signin.
+    const isDemoEmail = [DEMO.email, DEMO_SA.email, DEMO_ISSO.email].includes(email.toLowerCase());
+    if (BACKEND_CONFIGURED && COGNITO_CONFIGURED && !isDemoEmail) {
+      try {
+        const session = await cognitoSignIn(email, password);
+        localStorage.removeItem(ak);
+        const role = (session.groups?.[0] || 'unknown').toLowerCase();
+        await auditLog(EVENTS.LOGIN_SUCCESS, { actorId: session.email, actorRole: role, orgId: 'ballard-is3' });
+        setUser({ id: session.sub, email: session.email });
+        setMember({ id: session.sub, role, status: 'active', display_name: session.email.split('@')[0] });
+        setOrg({ id: 'org', name: 'Ballard IS3', slug: 'ballard-is3', status: 'active' }); // TODO: GET /api/me/org
+        setPhase('active');
+        return;
+      } catch (e) {
+        // Cognito-side auth failure. Treat exactly like the demo-side invalid-cred path:
+        // increment attempt counter, maybe lock, show error.
+        const next = atm + 1;
+        localStorage.setItem(ak, next.toString());
+        if (next >= MAX_ATTEMPTS) {
+          localStorage.setItem(lk, Date.now().toString());
+          setLock(email); setPhase('locked');
+          auditLog(EVENTS.LOGIN_LOCKED, { actorId: email, details: { reason: 'max_attempts_exceeded', source: 'cognito' } });
+        } else {
+          setErr('Invalid credentials. ' + (MAX_ATTEMPTS - next) + ' attempt' + (MAX_ATTEMPTS-next===1?'':'s') + ' remaining.');
+          auditLog(EVENTS.LOGIN_FAIL, { actorId: email, details: { reason: e?.message || 'cognito_auth_failed', source: 'cognito' } });
+        }
+        return;
+      }
+    }
+
+    // ── Legacy demo path — unchanged ─────────────────────────────────────
     const demoUser = (email.toLowerCase() === DEMO_SA.email && password === DEMO_SA.pass) ? DEMO_SA : (email.toLowerCase() === DEMO_ISSO.email && password === DEMO_ISSO.pass) ? DEMO_ISSO : DEMO;
     const ok = (email.toLowerCase() === DEMO.email && password === DEMO.pass) || (email.toLowerCase() === DEMO_SA.email && password === DEMO_SA.pass) || (email.toLowerCase() === DEMO_ISSO.email && password === DEMO_ISSO.pass);
     if (ok) {
