@@ -17,9 +17,18 @@ import pytest
 
 @pytest.fixture
 def handler(monkeypatch):
-    """Import audit-logs handler with db mocked out."""
+    """Import audit-logs/handler.py explicitly, bypassing sys.path.
+
+    conftest.py puts audit-logs/, poam/, sprs/ all on sys.path, and the
+    last one inserted (sprs) wins a bare ``import handler``. Even forcing
+    sys.path order per-test is fragile because pytest carries state
+    between fixtures. Instead, load the module directly from its file
+    path using importlib — unambiguous and order-independent.
+    """
     import sys
     import types
+    import importlib.util
+    from pathlib import Path
 
     # Mock db module before handler imports it
     fake_db = types.ModuleType("db")
@@ -48,10 +57,21 @@ def handler(monkeypatch):
     fake_db.execute_transaction = _execute_tx
     sys.modules["db"] = fake_db
 
-    # Import fresh
-    if "handler" in sys.modules:
-        del sys.modules["handler"]
-    import handler as h
+    # Load audit-logs/handler.py explicitly by file path.
+    handler_file = (
+        Path(__file__).resolve().parent.parent / "audit-logs" / "handler.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "audit_logs_handler", handler_file
+    )
+    h = importlib.util.module_from_spec(spec)
+    # Put it under a unique name so other test files' ``import handler``
+    # can still resolve however they want.
+    sys.modules["audit_logs_handler"] = h
+    # Also register as plain ``handler`` so handler.py's own relative
+    # look-ups (if any) work. Overwrite whatever sprs/poam left there.
+    sys.modules["handler"] = h
+    spec.loader.exec_module(h)
     return h
 
 
@@ -196,8 +216,11 @@ class TestM1LengthCaps:
 
         def fake_tx(fn):
             called["n"] += 1
-            # Walk the transaction function with a fake cursor returning
-            # a shape that passes hash-chain SELECT + INSERT paths.
+            # Walk the transaction function with a fake CONNECTION whose
+            # cursor() context manager yields a cursor that satisfies the
+            # hash-chain SELECT + INSERT paths. The handler does
+            # ``with conn.cursor() as cur:`` so execute_transaction's
+            # callback receives a connection, not a bare cursor.
             class FakeCur:
                 def __init__(self): self._rows = []
                 def execute(self, sql, params=None):
@@ -208,7 +231,15 @@ class TestM1LengthCaps:
                                        "entry_hash": "e" * 64}]
                 def fetchone(self):
                     return self._rows[0] if self._rows else None
-            return fn(FakeCur())
+            class FakeConn:
+                def __init__(self): self._cur = FakeCur()
+                def cursor(self):
+                    cur = self._cur
+                    class Ctx:
+                        def __enter__(s): return cur
+                        def __exit__(s, *a): pass
+                    return Ctx()
+            return fn(FakeConn())
 
         monkeypatch.setattr(handler.db, "execute_transaction", fake_tx)
         body = {"action": "login", "session_id": "short-valid-id"}
@@ -252,6 +283,8 @@ class TestM8DetailsDepth:
 
     def test_details_under_depth_cap_accepted(self, handler, monkeypatch):
         def fake_tx(fn):
+            # Handler does ``with conn.cursor() as cur:`` — pass a
+            # connection-shaped object, not a bare cursor.
             class FakeCur:
                 def __init__(self): self._rows = [None]
                 def execute(self, sql, params=None):
@@ -260,7 +293,15 @@ class TestM8DetailsDepth:
                                        "entry_hash": "e" * 64}]
                 def fetchone(self):
                     return self._rows[0] if self._rows else None
-            return fn(FakeCur())
+            class FakeConn:
+                def __init__(self): self._cur = FakeCur()
+                def cursor(self):
+                    cur = self._cur
+                    class Ctx:
+                        def __enter__(s): return cur
+                        def __exit__(s, *a): pass
+                    return Ctx()
+            return fn(FakeConn())
 
         monkeypatch.setattr(handler.db, "execute_transaction", fake_tx)
         body = {"action": "login", "details": {"a": {"b": {"c": 1}}}}  # depth 3
