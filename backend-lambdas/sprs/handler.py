@@ -26,6 +26,8 @@ import sys
 sys.path.insert(0, "/var/task")
 
 from cookies import extract_auth_token
+# L-2: shared verify_caller + require_tenant
+from auth_helpers import verify_caller, require_tenant
 from jwt_verifier import (
     verify_access_token,
     verify_id_token,
@@ -51,19 +53,7 @@ MAX_STATUSES_BYTES = 128 * 1024   # 128KB (NIST 171 has 110 practices; plenty of
 MAX_METADATA_BYTES =  32 * 1024
 
 
-def _verify_caller(event: dict) -> dict:
-    id_token, access_token = extract_auth_token(event)
-    if not id_token and not access_token:
-        raise JWTVerificationError("No token")
-    claims = verify_id_token(id_token) if id_token else verify_access_token(access_token)
-    return extract_user_info(claims)
 
-
-def _require_tenant(user_info: dict) -> str:
-    tid = user_info.get("tenant_id")
-    if not tid:
-        raise JWTVerificationError("No tenant context")
-    return tid
 
 
 def _get_system_id(event: dict) -> str | None:
@@ -87,7 +77,7 @@ def _row_to_dict(row: dict) -> dict:
 
 
 def handle_get(event: dict, user_info: dict, system_id: str) -> dict:
-    org_id = _require_tenant(user_info)
+    org_id = require_tenant(user_info)
     try:
         row = db.fetch_one(
             """SELECT system_id, statuses, metadata, updated_at, updated_by
@@ -104,7 +94,7 @@ def handle_get(event: dict, user_info: dict, system_id: str) -> dict:
 
 
 def handle_put(event: dict, user_info: dict, system_id: str) -> dict:
-    org_id   = _require_tenant(user_info)
+    org_id   = require_tenant(user_info)
     actor_id = user_info.get("user_id")
 
     try:
@@ -160,8 +150,8 @@ def lambda_handler(event: dict, context) -> dict:
         return success({}, status_code=204, event=event)
 
     try:
-        user_info = _verify_caller(event)
-        _require_tenant(user_info)
+        user_info = verify_caller(event)
+        require_tenant(user_info)
     except JWTVerificationError as e:
         logger.info("sprs auth failed: %s", str(e))
         return unauthorized("Session expired or invalid", event=event)

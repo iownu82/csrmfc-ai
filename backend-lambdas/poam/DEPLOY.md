@@ -78,8 +78,8 @@ sam deploy --guided \
     --capabilities CAPABILITY_IAM \
     --parameter-overrides \
         Environment=dev \
-        CognitoUserPoolId=us-gov-west-1_0VaQnbcFH \
-        CognitoClientId=anrf7jlfgfevp7c6esu705p7k \
+        CognitoUserPoolId=<COGNITO_POOL_ID> \
+        CognitoClientId=<COGNITO_CLIENT_ID> \
         DbHost=<SAME RDS ENDPOINT> \
         DbSecretArn=<POAM_APP SECRET ARN FROM STEP 2> \
         VpcSubnetIds=<SAME SUBNETS AS AUDIT-LOGS> \
@@ -101,7 +101,7 @@ aws apigateway create-deployment --rest-api-id $API_ID --stage-name dev \
 
 ```bash
 TOKEN=$(aws cognito-idp initiate-auth \
-    --client-id anrf7jlfgfevp7c6esu705p7k \
+    --client-id <COGNITO_CLIENT_ID> \
     --auth-flow USER_PASSWORD_AUTH \
     --auth-parameters USERNAME=admin@ballardis3.com,PASSWORD='<REAL>' \
     --query 'AuthenticationResult.IdToken' --output text)

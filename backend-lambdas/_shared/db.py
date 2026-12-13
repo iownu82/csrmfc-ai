@@ -81,6 +81,25 @@ SECRETS_ENDPOINT = f"https://secretsmanager-fips.{AWS_REGION}.amazonaws.com"
 _cached_credentials: Optional[dict[str, Any]] = None
 _cached_connection: Optional[psycopg2.extensions.connection] = None
 
+# L-5: clean SIGTERM close for the cached connection. Lambda sends
+# SIGTERM ~2s before freezing/killing the execution env. Without
+# this handler, Postgres sees an abrupt disconnect — not a
+# correctness issue (Postgres cleans up), but produces 'unexpected
+# EOF' + 'connection reset by peer' noise in audit logs that makes
+# real anomalies harder to spot (SI-4 signal/noise).
+import signal
+
+def _sigterm_close(signum, frame):  # noqa: ARG001
+    global _cached_connection
+    if _cached_connection is not None:
+        try:
+            _cached_connection.close()
+        except Exception:  # noqa: BLE001
+            pass
+        _cached_connection = None
+
+signal.signal(signal.SIGTERM, _sigterm_close)
+
 
 class DBError(Exception):
     """Raised when DB operations fail. Never leaks internal details to clients."""

@@ -26,6 +26,7 @@ Federal compliance:
 """
 
 import json
+import re
 import logging
 import sys
 from datetime import datetime, timezone
@@ -33,6 +34,8 @@ from datetime import datetime, timezone
 sys.path.insert(0, "/var/task")
 
 from cookies import extract_auth_token
+# L-2: shared verify_caller + require_tenant
+from auth_helpers import verify_caller, require_tenant
 from jwt_verifier import (
     verify_access_token,
     verify_id_token,
@@ -78,22 +81,6 @@ MAX_DETAILS_DEPTH = 10
 PRIVILEGED_AUDIT_ROLES = frozenset({"issm", "isso", "admin", "sca"})
 
 
-def _verify_caller(event: dict) -> dict:
-    """
-    Extract and verify JWT from the request. Returns the user_info dict
-    or raises JWTVerificationError.
-    """
-    id_token, access_token = extract_auth_token(event)
-    if not id_token and not access_token:
-        raise JWTVerificationError("No token")
-
-    # Prefer id token for custom:tenant_id / custom:role claims
-    if id_token:
-        claims = verify_id_token(id_token)
-    else:
-        claims = verify_access_token(access_token)
-
-    return extract_user_info(claims)
 
 
 def _get_client_ip(event: dict) -> str:
@@ -381,6 +368,19 @@ def handle_get(event: dict, user_info: dict) -> dict:
         conditions.append("created_at >= %s")
         params.append(since_ts)
 
+    # L-6: cursor pagination via after_id. Client reads events in batches,
+    # passing the last-seen id back as after_id to get the next page.
+    # Because the query is ORDER BY created_at DESC and id is monotonic,
+    # the filter `id < after_id` gives the strictly-older events. Avoids
+    # OFFSET (expensive on long tables) and avoids the same-timestamp
+    # skip-page bug that time-based cursors have.
+    after_id = qs.get("after_id")
+    if after_id:
+        if not re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", after_id, re.IGNORECASE):
+            return bad_request("'after_id' must be a UUID", event=event)
+        conditions.append("id < %s")
+        params.append(after_id)
+
     sql = f"""
         SELECT id, org_id, actor_id, actor_role, action,
                target_id, target_type, ip_address, user_agent,
@@ -408,7 +408,7 @@ def lambda_handler(event: dict, context) -> dict:
 
     # Verify caller
     try:
-        user_info = _verify_caller(event)
+        user_info = verify_caller(event)
     except JWTVerificationError as e:
         logger.info("audit-logs auth failed: %s", str(e))
         return unauthorized("Session expired or invalid", event=event)

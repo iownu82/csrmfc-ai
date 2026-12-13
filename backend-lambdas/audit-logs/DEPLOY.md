@@ -5,7 +5,7 @@ backend route attaches to the same Gateway (see
 `backend-lambdas/_shared/infra/api-gateway.yaml`), so there's one base URL
 for the whole frontend.
 
-Target environment: `us-gov-west-1`, Cognito pool `us-gov-west-1_0VaQnbcFH`,
+Target environment: `us-gov-west-1`, Cognito pool `<COGNITO_POOL_ID>`,
 RDS instance `csrmfc-db-prod`.
 
 ---
@@ -47,7 +47,7 @@ aws configure --profile csrmfc-gov       # region us-gov-west-1
 export AWS_PROFILE=csrmfc-gov
 sam --version                            # need >= 1.100
 
-aws cognito-idp describe-user-pool --user-pool-id us-gov-west-1_0VaQnbcFH
+aws cognito-idp describe-user-pool --user-pool-id <COGNITO_POOL_ID>
 aws rds describe-db-instances --db-instance-identifier csrmfc-db-prod \
     --query 'DBInstances[0].Endpoint'
 ```
@@ -73,7 +73,7 @@ sam deploy --guided \
     --capabilities CAPABILITY_IAM \
     --parameter-overrides \
         Environment=dev \
-        CognitoUserPoolArn=arn:aws-us-gov:cognito-idp:us-gov-west-1:<ACCOUNT_ID>:userpool/us-gov-west-1_0VaQnbcFH \
+        CognitoUserPoolArn=arn:aws-us-gov:cognito-idp:us-gov-west-1:<ACCOUNT_ID>:userpool/<COGNITO_POOL_ID> \
         AllowedCorsOrigin='*'                  # tighten in prod to real frontend origin
 ```
 
@@ -141,8 +141,8 @@ sam deploy --guided \
     --capabilities CAPABILITY_IAM \
     --parameter-overrides \
         Environment=dev \
-        CognitoUserPoolId=us-gov-west-1_0VaQnbcFH \
-        CognitoClientId=anrf7jlfgfevp7c6esu705p7k \
+        CognitoUserPoolId=<COGNITO_POOL_ID> \
+        CognitoClientId=<COGNITO_CLIENT_ID> \
         DbHost=<RDS ENDPOINT> \
         DbSecretArn=<SECRET ARN> \
         VpcSubnetIds=subnet-aaa,subnet-bbb \
@@ -175,8 +175,8 @@ and skipping it leaves new routes serving 404.
 In `~/Documents/csrmfc-ai/.env.local`:
 
 ```env
-VITE_COGNITO_POOL_ID=us-gov-west-1_0VaQnbcFH
-VITE_COGNITO_CLIENT_ID=anrf7jlfgfevp7c6esu705p7k
+VITE_COGNITO_POOL_ID=<COGNITO_POOL_ID>
+VITE_COGNITO_CLIENT_ID=<COGNITO_CLIENT_ID>
 VITE_API_URL=https://<API_ID>.execute-api.us-gov-west-1.amazonaws.com/dev
 VITE_AWS_REGION=us-gov-west-1
 ```
@@ -191,20 +191,20 @@ because `BACKEND_CONFIGURED=true` with all three vars present.
 ```bash
 # Create a test user in Cognito
 aws cognito-idp admin-create-user \
-    --user-pool-id us-gov-west-1_0VaQnbcFH \
+    --user-pool-id <COGNITO_POOL_ID> \
     --username admin@ballardis3.com \
     --user-attributes Name=email,Value=admin@ballardis3.com Name=email_verified,Value=true \
     --temporary-password 'Temp-Password-1!'
 
 aws cognito-idp admin-set-user-password \
-    --user-pool-id us-gov-west-1_0VaQnbcFH \
+    --user-pool-id <COGNITO_POOL_ID> \
     --username admin@ballardis3.com \
     --password '<REAL>' \
     --permanent
 
 # Exchange for a token
 TOKEN=$(aws cognito-idp initiate-auth \
-    --client-id anrf7jlfgfevp7c6esu705p7k \
+    --client-id <COGNITO_CLIENT_ID> \
     --auth-flow USER_PASSWORD_AUTH \
     --auth-parameters USERNAME=admin@ballardis3.com,PASSWORD='<REAL>' \
     --query 'AuthenticationResult.IdToken' --output text)
