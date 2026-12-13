@@ -98,7 +98,7 @@ def handle_get(event: dict, user_info: dict, system_id: str) -> dict:
         if not row:
             # Frontend treats null as "no assessment yet" — return 404 with empty body
             return err_response("No assessment found", status_code=404, error_code="NOT_FOUND", event=event)
-        return success(_row_to_dict(row, event=event))
+        return success(_row_to_dict(row), event=event)
     except DBError:
         return internal_error("SPRS fetch failed", event=event)
 
@@ -149,7 +149,7 @@ def handle_put(event: dict, user_info: dict, system_id: str) -> dict:
             """,
             (org_id, system_id, statuses_json, metadata_json, actor_id, actor_id),
         )
-        return success(_row_to_dict(row, event=event))
+        return success(_row_to_dict(row), event=event)
     except DBError:
         return internal_error("SPRS save failed", event=event)
 

@@ -173,13 +173,13 @@ def handle_list(event: dict, user_info: dict) -> dict:
 
     if qs.get("status"):
         if qs["status"] not in VALID_STATUS:
-            return bad_request(f"'status' must be one of {sorted(VALID_STATUS, event=event)}")
+            return bad_request(f"'status' must be one of {sorted(VALID_STATUS)}", event=event)
         conditions.append("status = %s")
         params.append(qs["status"])
 
     if qs.get("cat"):
         if qs["cat"] not in VALID_CAT:
-            return bad_request(f"'cat' must be one of {sorted(VALID_CAT, event=event)}")
+            return bad_request(f"'cat' must be one of {sorted(VALID_CAT)}", event=event)
         conditions.append("cat = %s")
         params.append(qs["cat"])
 
@@ -213,7 +213,7 @@ def handle_list(event: dict, user_info: dict) -> dict:
     try:
         rows = db.fetch_all(sql, tuple(params))
         # Frontend expects a bare array for GET /poam
-        return success([_row_to_dict(r, event=event) for r in rows])
+        return success([_row_to_dict(r) for r in rows], event=event)
     except DBError:
         return internal_error("POAM query failed", event=event)
 
@@ -228,7 +228,7 @@ def handle_get_one(event: dict, user_info: dict, poam_id: str) -> dict:
         )
         if not row:
             return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
-        return success(_row_to_dict(row, event=event))
+        return success(_row_to_dict(row), event=event)
     except DBError:
         return internal_error("POAM fetch failed", event=event)
 
@@ -259,7 +259,7 @@ def handle_create(event: dict, user_info: dict) -> dict:
     if not source:
         return bad_request("'source' is required", "MISSING_SOURCE", event=event)
     if cat not in VALID_CAT:
-        return bad_request(f"'cat' must be one of {sorted(VALID_CAT, event=event)}", "INVALID_CAT")
+        return bad_request(f"'cat' must be one of {sorted(VALID_CAT)}", "INVALID_CAT", event=event)
     if not poc:
         return bad_request("'poc' is required", "MISSING_POC", event=event)
     if not sched:
@@ -290,11 +290,11 @@ def handle_create(event: dict, user_info: dict) -> dict:
 
     status = body.get("status") or "ongoing"
     if status not in VALID_STATUS:
-        return bad_request(f"'status' must be one of {sorted(VALID_STATUS, event=event)}")
+        return bad_request(f"'status' must be one of {sorted(VALID_STATUS)}", event=event)
 
     residual_risk = body.get("residualRisk")
     if residual_risk is not None and residual_risk not in VALID_RISK:
-        return bad_request(f"'residualRisk' must be one of {sorted(VALID_RISK, event=event)}")
+        return bad_request(f"'residualRisk' must be one of {sorted(VALID_RISK)}", event=event)
 
     try:
         # Atomically allocate the next human-readable POAM number
@@ -318,7 +318,7 @@ def handle_create(event: dict, user_info: dict) -> dict:
              raw_severity, cvss, cve, stig_id, control, poc, resources,
              sched, description, comments, milestones_json, status, residual_risk),
         )
-        return success(_row_to_dict(row, event=event), status_code=201)
+        return success(_row_to_dict(row), status_code=201, event=event)
     except DBError:
         return internal_error("POAM create failed", event=event)
 
@@ -406,7 +406,7 @@ def handle_update(event: dict, user_info: dict, poam_id: str) -> dict:
         row = db.insert_returning(sql, tuple(set_params))
         if not row:
             return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
-        return success(_row_to_dict(row, event=event))
+        return success(_row_to_dict(row), event=event)
     except DBError:
         return internal_error("POAM update failed", event=event)
 
@@ -434,7 +434,7 @@ def handle_delete(event: dict, user_info: dict, poam_id: str) -> dict:
         )
         if not row:
             return err_response("POAM not found", status_code=404, error_code="NOT_FOUND", event=event)
-        return success({"id": str(row["id"], event=event), "status": "deferred"})
+        return success({"id": str(row["id"]), "status": "deferred"}, event=event)
     except DBError:
         return internal_error("POAM delete failed", event=event)
 

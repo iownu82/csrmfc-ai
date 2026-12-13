@@ -305,7 +305,7 @@ def handle_get(event: dict, user_info: dict) -> dict:
 
     try:
         rows = db.fetch_all(sql, tuple(params))
-        return success({"events": rows, "count": len(rows, event=event)})
+        return success({"events": rows, "count": len(rows)}, event=event)
     except DBError:
         return internal_error("Audit query failed", event=event)
 
