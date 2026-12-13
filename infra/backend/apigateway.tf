@@ -190,27 +190,36 @@ resource "aws_api_gateway_stage" "staging" {
 
   xray_tracing_enabled = true
 
-  # N-M-6: SC-5 Denial-of-Service Protection. Stage-wide throttle on every
-  # method keeps a single caller/botnet from exhausting backend Lambda
-  # concurrency across the account. 100 req/s steady with 200 burst is
-  # consistent with the per-Lambda ReservedConcurrentExecutions=100 cap.
-  method_settings {
-    method_path = "*/*"
-    settings {
-      throttling_burst_limit = 200
-      throttling_rate_limit  = 100
-      # Cache off — API returns authenticated per-tenant data, cache would
-      # cross-contaminate tenants. SI-4, SC-23.
-      caching_enabled = false
-      metrics_enabled = true
-      logging_level   = "INFO"
-    }
-  }
-
   tags = {
     Name        = "bis3-defense-backend-staging-stage"
     Description = "Staging stage for backend REST API"
     StageType   = "staging"
+  }
+}
+
+# ============================================================================
+# N-M-6: SC-5 Denial-of-Service Protection. Stage-wide throttle on every
+# method keeps a single caller/botnet from exhausting backend Lambda
+# concurrency across the account. 100 req/s steady with 200 burst is
+# consistent with the per-Lambda ReservedConcurrentExecutions=100 cap.
+#
+# AWS provider 5.x requires this as a separate resource - in 4.x it was a
+# nested block inside aws_api_gateway_stage.
+# ============================================================================
+
+resource "aws_api_gateway_method_settings" "staging_all" {
+  rest_api_id = aws_api_gateway_rest_api.backend.id
+  stage_name  = aws_api_gateway_stage.staging.stage_name
+  method_path = "*/*"
+
+  settings {
+    throttling_burst_limit = 200
+    throttling_rate_limit  = 100
+    # Cache off - API returns authenticated per-tenant data, cache would
+    # cross-contaminate tenants. SI-4, SC-23.
+    caching_enabled = false
+    metrics_enabled = true
+    logging_level   = "INFO"
   }
 }
 
@@ -241,14 +250,14 @@ resource "aws_api_gateway_base_path_mapping" "api_staging" {
 }
 
 # ============================================================================
-# CORS PREFLIGHT (OPTIONS) — one per endpoint
+# CORS PREFLIGHT (OPTIONS) - one per endpoint
 # ============================================================================
 # Browsers send OPTIONS before any cross-origin request with custom headers
 # (like Authorization). Without these, the browser blocks the actual request.
 #
 # Mock integration: returns CORS headers without invoking any Lambda.
 # Allow-Origin is set to "*" since the API requires Bearer tokens for auth
-# anyway — same security posture as before, just CORS-compliant now.
+# anyway - same security posture as before, just CORS-compliant now.
 
 resource "aws_api_gateway_method" "options" {
   for_each = local.endpoint_routes

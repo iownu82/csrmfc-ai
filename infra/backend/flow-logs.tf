@@ -10,14 +10,14 @@
 #      |
 #      | Flow logs emitted every 60s
 #      v
-# CloudWatch Log Group (KMS, 365d retention — 1-year online tier)
+# CloudWatch Log Group (KMS, 365d retention - 1-year online tier)
 #      |
 #      | CloudWatch subscription filter (every line)
 #      v
 # Kinesis Firehose delivery stream (5MB / 300s buffer, GZIP)
 #      |
 #      v
-# S3 bucket (SHARED with RDS audit archive — vpc-flow-logs/ prefix,
+# S3 bucket (SHARED with RDS audit archive - vpc-flow-logs/ prefix,
 #           Object Lock COMPLIANCE, lifecycle to Glacier Deep Archive at 90d,
 #           5-year retention per DoDI 8530.01)
 #
@@ -25,20 +25,20 @@
 # WHY THESE CHOICES
 # ============================================================================
 #
-# traffic_type = "ALL" — logs both ACCEPT and REJECT. REJECT lines are the
+# traffic_type = "ALL" - logs both ACCEPT and REJECT. REJECT lines are the
 # "someone tried to reach X and we said no" signal that detects reconnaissance
 # and lateral-movement attempts. ACCEPT lines prove exactly where egress
 # traffic went (critical for exfil investigations).
 #
-# max_aggregation_interval = 60 — 60s buckets produce sub-minute detection
+# max_aggregation_interval = 60 - 60s buckets produce sub-minute detection
 # latency. The default (600s) is too coarse for IR work.
 #
-# Custom log_format — includes all 20 standard v5 fields PLUS pkt-srcaddr
+# Custom log_format - includes all 20 standard v5 fields PLUS pkt-srcaddr
 # and pkt-dstaddr so we see the ORIGINAL IPs inside NAT'd traffic (not just
 # the NAT gateway's public IP). Critical for tracing egress through the
 # NAT gateway back to the Lambda ENI that initiated it.
 #
-# Shared S3 bucket (aws_s3_bucket.audit_archive from rds-log-archive.tf) —
+# Shared S3 bucket (aws_s3_bucket.audit_archive from rds-log-archive.tf) -
 # reuses the existing Object Lock + lifecycle policy without introducing
 # bucket-sprawl. The vpc-flow-logs/ prefix cleanly separates the data for
 # Athena queries. Both streams enjoy the same AU-9 integrity guarantees.
@@ -51,7 +51,7 @@
 #   AU-11       Audit Record Retention (1y online + 5y archive)
 #   AU-9        Protection of Audit Information (Object Lock COMPLIANCE)
 #   SI-4        Information System Monitoring (continuous flow observation)
-#   SI-4(2)     Automated Tools for Real-Time Analysis (CloudWatch → GuardDuty)
+#   SI-4(2)     Automated Tools for Real-Time Analysis (CloudWatch -> GuardDuty)
 #   SI-4(4)     Inbound and Outbound Communications Traffic
 #   SC-7(9)     Restrict Threatening Outgoing Communications Traffic
 #   AC-4(26)    Audit Filtering Actions
@@ -59,7 +59,7 @@
 #   FedRAMP High RA-5 companion + CA-7 continuous monitoring
 
 # ============================================================================
-# CLOUDWATCH LOG GROUP — 1-year online tier
+# CLOUDWATCH LOG GROUP - 1-year online tier
 # ============================================================================
 
 resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
@@ -70,13 +70,13 @@ resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
   tags = {
     Name       = "vpc-flow-logs-${var.environment}"
     Purpose    = "vpc-flow-online-tier"
-    Compliance = "AU-11,AU-12,SC-13,SC-28"
-    Retention  = "365d-online,5y-archive"
+    Compliance = "AU-11+AU-12+SC-13+SC-28"
+    Retention  = "365d-online+5y-archive"
   }
 }
 
 # ============================================================================
-# IAM ROLE — VPC Flow Logs service → CloudWatch
+# IAM ROLE - VPC Flow Logs service -> CloudWatch
 # ============================================================================
 
 resource "aws_iam_role" "vpc_flow_logs" {
@@ -94,7 +94,7 @@ resource "aws_iam_role" "vpc_flow_logs" {
 
   tags = {
     Name       = "bis3-defense-vpc-flow-logs-${var.environment}"
-    Compliance = "AU-12,AC-6"
+    Compliance = "AU-12+AC-6"
   }
 }
 
@@ -129,7 +129,7 @@ resource "aws_iam_role_policy" "vpc_flow_logs" {
 # ============================================================================
 
 resource "aws_flow_log" "vpc" {
-  # Attached to the whole VPC — captures every ENI in every subnet.
+  # Attached to the whole VPC - captures every ENI in every subnet.
   vpc_id = aws_vpc.main.id
 
   # Both ACCEPT and REJECT (recon + exfil both leave records).
@@ -143,7 +143,7 @@ resource "aws_flow_log" "vpc" {
   log_destination      = aws_cloudwatch_log_group.vpc_flow_logs.arn
   iam_role_arn         = aws_iam_role.vpc_flow_logs.arn
 
-  # v5 custom format — all 20 standard fields + original pre-NAT src/dst
+  # v5 custom format - all 20 standard fields + original pre-NAT src/dst
   # addresses. pkt-srcaddr and pkt-dstaddr are critical for tracing egress
   # through the NAT gateway back to the Lambda ENI that initiated it.
   #
@@ -184,12 +184,12 @@ resource "aws_flow_log" "vpc" {
   tags = {
     Name       = "bis3-defense-vpc-flow-log-${var.environment}"
     Purpose    = "vpc-network-audit"
-    Compliance = "AU-12,SI-4,SI-4(4),SC-7(9),AC-4(26)"
+    Compliance = "AU-12+SI-4+SI-4.4+SC-7.9+AC-4.26"
   }
 }
 
 # ============================================================================
-# FIREHOSE DELIVERY STREAM — ship flow logs to the shared S3 archive
+# FIREHOSE DELIVERY STREAM - ship flow logs to the shared S3 archive
 # ============================================================================
 #
 # Reuses the audit_archive bucket defined in rds-log-archive.tf, with a
@@ -277,11 +277,11 @@ resource "aws_kinesis_firehose_delivery_stream" "vpc_flow" {
     bucket_arn = aws_s3_bucket.audit_archive.arn
 
     # Partition by date/hour for Athena predicate pushdown. Shared bucket
-    # with RDS logs — the top-level prefix keeps the streams separable.
+    # with RDS logs - the top-level prefix keeps the streams separable.
     prefix              = "vpc-flow-logs/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/"
     error_output_prefix = "errors/vpc-flow/!{firehose:error-output-type}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/"
 
-    # 5MB / 5min buffer — same as RDS stream for operational consistency.
+    # 5MB / 5min buffer - same as RDS stream for operational consistency.
     buffering_size     = 5
     buffering_interval = 300
 
@@ -306,12 +306,12 @@ resource "aws_kinesis_firehose_delivery_stream" "vpc_flow" {
   tags = {
     Name       = "bis3-defense-vpc-flow-${var.environment}"
     Purpose    = "vpc-flow-archive-stream"
-    Compliance = "AU-9,AU-11,SC-28"
+    Compliance = "AU-9+AU-11+SC-28"
   }
 }
 
 # ============================================================================
-# CLOUDWATCH SUBSCRIPTION FILTER — CloudWatch → Firehose → S3
+# CLOUDWATCH SUBSCRIPTION FILTER - CloudWatch -> Firehose -> S3
 # ============================================================================
 
 resource "aws_iam_role" "cloudwatch_vpc_to_firehose" {

@@ -72,7 +72,7 @@ resource "aws_route_table" "private" {
 
   tags = {
     Name        = "bis3-defense-private-rt"
-    Description = "Private route table - no internet egress, VPC endpoints only"
+    Description = "Private route table - no internet egress - VPC endpoints only"
     RouteType   = "private-only"
   }
 }

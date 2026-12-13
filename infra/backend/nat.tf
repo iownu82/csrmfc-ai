@@ -58,7 +58,7 @@ resource "aws_subnet" "public" {
 
   tags = {
     Name        = "bis3-defense-public-subnet"
-    Description = "Public subnet for NAT Gateway egress (Cognito) only"
+    Description = "Public subnet for NAT Gateway egress - Cognito only"
     SubnetType  = "public"
     Tier        = "egress"
   }

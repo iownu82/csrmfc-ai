@@ -75,7 +75,7 @@ resource "aws_vpc_endpoint" "kms" {
 
   tags = {
     Name         = "bis3-defense-vpce-kms"
-    Description  = "Interface endpoint for KMS (decrypt secrets, generate data keys)"
+    Description  = "Interface endpoint for KMS - decrypt secrets - generate data keys"
     EndpointType = "interface"
     Service      = "kms"
   }
@@ -96,7 +96,7 @@ resource "aws_vpc_endpoint" "logs" {
 
   tags = {
     Name         = "bis3-defense-vpce-logs"
-    Description  = "Interface endpoint for CloudWatch Logs (Lambda log delivery)"
+    Description  = "Interface endpoint for CloudWatch Logs - Lambda log delivery"
     EndpointType = "interface"
     Service      = "logs"
   }

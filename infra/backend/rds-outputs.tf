@@ -53,7 +53,7 @@ output "rds_master_secret_arn" {
   description = <<-DESC
     ARN of the AWS-managed master credential secret in Secrets Manager.
     Lambda roles have GetSecretValue on this via the attached policy.
-    NEVER hardcode — resolve at Lambda cold-start via boto3.
+    NEVER hardcode - resolve at Lambda cold-start via boto3.
   DESC
   value       = aws_db_instance.main.master_user_secret[0].secret_arn
 }

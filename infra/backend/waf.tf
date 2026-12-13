@@ -1,8 +1,8 @@
 # infra/backend/waf.tf
 #
 # Separate WAFv2 ACL for the auth API with stricter rate limits than the frontend ACL.
-# Frontend (Stage 3): 2000 req/5min — content browsing tolerates higher volume
-# Backend  (Stage 4): 200 req/5min — auth endpoints get tight limits to deter
+# Frontend (Stage 3): 2000 req/5min - content browsing tolerates higher volume
+# Backend  (Stage 4): 200 req/5min - auth endpoints get tight limits to deter
 #                                     credential stuffing and brute force attacks
 #
 # Federal compliance:

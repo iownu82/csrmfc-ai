@@ -26,7 +26,7 @@
 # life, not less than 5 years, and that the integrity of those logs be
 # protected. S3 Object Lock in COMPLIANCE mode provides the AU-9 integrity
 # guarantee: once an object is written with a retention date, NOTHING can
-# delete or overwrite it until that date passes — not an IAM admin, not the
+# delete or overwrite it until that date passes - not an IAM admin, not the
 # AWS root account, not a compromised deploy credential. This is the single
 # strongest integrity control we can place on audit logs short of a
 # write-once physical medium.
@@ -37,16 +37,16 @@
 # expect to query often (first 90 days), S3 Standard keeps query latency in
 # the seconds via Athena.
 #
-# Kinesis Firehose is chosen over a direct CloudWatch → S3 subscription
+# Kinesis Firehose is chosen over a direct CloudWatch -> S3 subscription
 # because Firehose handles:
 #   - Buffering (fewer, larger S3 objects = cheaper, easier to query)
 #   - Format conversion (we convert to Parquet for Athena performance)
-#   - Partition keys (/yyyy/mm/dd/hh/ paths → predicate pushdown in Athena)
+#   - Partition keys (/yyyy/mm/dd/hh/ paths -> predicate pushdown in Athena)
 #   - Backup on delivery failure (secondary S3 location for forensics)
 #   - Retry policy (CloudWatch subscription filters give up fast)
 
 # ============================================================================
-# S3 BUCKETS — primary archive + Firehose failure sink
+# S3 BUCKETS - primary archive + Firehose failure sink
 # ============================================================================
 
 resource "aws_s3_bucket" "audit_archive" {
@@ -62,7 +62,7 @@ resource "aws_s3_bucket" "audit_archive" {
     Name       = "bis3-defense-audit-archive-${var.environment}"
     Purpose    = "rds-audit-log-5y-archive"
     DataClass  = "cui"
-    Compliance = "AU-9,AU-11,AU-11(1),CP-9"
+    Compliance = "AU-9+AU-11+AU-11.1+CP-9"
     Retention  = "5y-Glacier-Deep-Archive"
   }
 }
@@ -74,7 +74,7 @@ resource "aws_s3_bucket" "audit_archive_backup" {
     Name       = "bis3-defense-audit-archive-backup-${var.environment}"
     Purpose    = "firehose-delivery-failure-sink"
     DataClass  = "cui"
-    Compliance = "AU-9(2)"
+    Compliance = "AU-9.2"
   }
 }
 
@@ -129,11 +129,11 @@ resource "aws_s3_bucket_versioning" "audit_archive" {
   }
 }
 
-# --- Object Lock default retention — 5 years, COMPLIANCE mode (AU-9) ---
+# --- Object Lock default retention - 5 years, COMPLIANCE mode (AU-9) ---
 # COMPLIANCE mode means NOBODY can delete or shorten retention until the
 # retention date passes. Not an admin. Not root. Not a compromised role.
 # GOVERNANCE mode allows override by principals with
-# s3:BypassGovernanceRetention — do NOT use it for audit logs.
+# s3:BypassGovernanceRetention - do NOT use it for audit logs.
 resource "aws_s3_bucket_object_lock_configuration" "audit_archive" {
   bucket = aws_s3_bucket.audit_archive.id
 
@@ -151,7 +151,7 @@ resource "aws_s3_bucket_object_lock_configuration" "audit_archive" {
 # Object Lock retention and lifecycle expiration interact: if lock retention
 # is longer than lifecycle expiration, the lock wins and S3 keeps the object.
 # We set both to the same ceiling (1826d) so after 5 years AWS does finally
-# purge — required to keep CUI storage finite under IL4-5 retention guidance.
+# purge - required to keep CUI storage finite under IL4-5 retention guidance.
 resource "aws_s3_bucket_lifecycle_configuration" "audit_archive" {
   bucket = aws_s3_bucket.audit_archive.id
 
@@ -186,7 +186,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "audit_archive" {
 }
 
 # ============================================================================
-# KINESIS FIREHOSE DELIVERY STREAM — CloudWatch logs → S3
+# KINESIS FIREHOSE DELIVERY STREAM - CloudWatch logs -> S3
 # ============================================================================
 
 resource "aws_iam_role" "firehose_rds_logs" {
@@ -307,12 +307,12 @@ resource "aws_kinesis_firehose_delivery_stream" "rds_audit" {
     Name       = "bis3-defense-rds-audit-${var.environment}"
     Purpose    = "rds-log-archive-stream"
     DataClass  = "cui"
-    Compliance = "AU-9,AU-11,SC-28"
+    Compliance = "AU-9+AU-11+SC-28"
   }
 }
 
 # ============================================================================
-# CLOUDWATCH SUBSCRIPTION FILTER — route every postgresql log line to Firehose
+# CLOUDWATCH SUBSCRIPTION FILTER - route every postgresql log line to Firehose
 # ============================================================================
 
 resource "aws_iam_role" "cloudwatch_to_firehose" {

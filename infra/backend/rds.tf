@@ -1,9 +1,9 @@
 # infra/backend/rds.tf
 #
-# RDS Postgres instance for CSRMFC AI — per-tenant data store accessed by the
+# RDS Postgres instance for CSRMFC AI - per-tenant data store accessed by the
 # audit-logs, poam, and sprs Lambdas.
 #
-# IMPORTANT — this file brings an EXISTING RDS instance under Terraform
+# IMPORTANT - this file brings an EXISTING RDS instance under Terraform
 # management via `terraform import`, it does not create one from scratch. The
 # RDS instance was created manually in the console (pre-H-4) and holds
 # development data. Importing via Terraform fixes:
@@ -15,7 +15,7 @@
 #   - SA-11 Developer Testing and Evaluation (plan previews drift)
 #
 # The import procedure is in RDS-IMPORT.md. DO NOT `terraform apply` this
-# file before completing the import — a fresh apply would create a SECOND
+# file before completing the import - a fresh apply would create a SECOND
 # RDS instance alongside the existing one and both would carry the same
 # db_name claim.
 #
@@ -33,32 +33,32 @@
 #     anything longer (handled out-of-band by AWS Backup, defined separately)
 #
 # Content capture (AU-3 + AU-3(1) + AU-2(3)):
-#   - pgaudit extension enabled with pgaudit.log = 'all' — captures every
+#   - pgaudit extension enabled with pgaudit.log = 'all' - captures every
 #     SESSION-level event (connect, disconnect, DDL, DML, functions, misc,
 #     read, write, role). This is how we satisfy AU-3(1) "full text of
 #     commands" for FedRAMP High and AU-2(3) auditable-CUI-access for CMMC
 #     L2/L3.
-#   - log_connections + log_disconnections — session audit
-#   - log_statement = 'ddl' at the engine level — baseline DDL audit even if
+#   - log_connections + log_disconnections - session audit
+#   - log_statement = 'ddl' at the engine level - baseline DDL audit even if
 #     pgaudit is accidentally detached
-#   - log_min_duration_statement = 1000 — flag long-running queries that
+#   - log_min_duration_statement = 1000 - flag long-running queries that
 #     could indicate exfil attempts
 #   - log_line_prefix encodes timestamp + user + database + application +
 #     source IP + session ID for correlation with API Gateway + Cognito logs
-#   - Enhanced Monitoring 60s interval — AU-12 continuous monitoring
-#   - Performance Insights 2-year retention (prod) — AU-11 + CA-7
+#   - Enhanced Monitoring 60s interval - AU-12 continuous monitoring
+#   - Performance Insights 2-year retention (prod) - AU-11 + CA-7
 #
 # Integrity + protection (AU-9):
 #   - KMS encryption at rest (platform CMK)
 #   - SSL/TLS enforced in-transit (rds.force_ssl = 1)
 #   - Audit log table itself is append-only hash-chained (per-app logic in
-#     backend-lambdas/_shared/hash_chain.py) — cross-reference with
+#     backend-lambdas/_shared/hash_chain.py) - cross-reference with
 #     migration 004_audit_log_hash_chain.sql
 #   - CloudWatch log groups KMS-encrypted and separate from Lambda log
-#     groups — reduces blast radius of a leaked IAM role
+#     groups - reduces blast radius of a leaked IAM role
 
 # ============================================================================
-# DB SUBNET GROUP — all three private subnets for Multi-AZ failover
+# DB SUBNET GROUP - all three private subnets for Multi-AZ failover
 # ============================================================================
 
 resource "aws_db_subnet_group" "main" {
@@ -69,23 +69,23 @@ resource "aws_db_subnet_group" "main" {
   tags = {
     Name       = "bis3-defense-rds-${var.environment}"
     Purpose    = "rds-subnet-group"
-    Compliance = "SC-7,SC-7(3)"
+    Compliance = "SC-7+SC-7.3"
   }
 }
 
 # ============================================================================
-# SECURITY GROUP — ingress ONLY from Lambda SG on 5432
+# SECURITY GROUP - ingress ONLY from Lambda SG on 5432
 # ============================================================================
 
 resource "aws_security_group" "rds" {
   name        = "bis3-defense-rds-sg-${var.environment}"
-  description = "RDS Postgres SG — ingress from Lambda SG only"
+  description = "RDS Postgres SG - ingress from Lambda SG only"
   vpc_id      = aws_vpc.main.id
 
   tags = {
     Name       = "bis3-defense-rds-sg-${var.environment}"
     Purpose    = "rds-security-group"
-    Compliance = "SC-7,AC-3"
+    Compliance = "SC-7+AC-3"
   }
 }
 
@@ -118,7 +118,7 @@ resource "aws_vpc_security_group_egress_rule" "lambda_to_rds_5432" {
 }
 
 # ============================================================================
-# PARAMETER GROUP — pgaudit + SSL enforcement + content-capture logging
+# PARAMETER GROUP - pgaudit + SSL enforcement + content-capture logging
 # ============================================================================
 #
 # pgaudit must be in shared_preload_libraries and that only takes effect after
@@ -130,15 +130,15 @@ resource "aws_vpc_security_group_egress_rule" "lambda_to_rds_5432" {
 resource "aws_db_parameter_group" "main" {
   name        = "bis3-defense-rds-pg16-${var.environment}"
   family      = "postgres16"
-  description = "CSRMFC AI Postgres 16 — pgaudit, SSL enforced, DoD AU-3(1) logging"
+  description = "CSRMFC AI Postgres 16 - pgaudit, SSL enforced, DoD AU-3(1) logging"
 
-  # --- Enforce TLS on every connection — SC-8(1) ---
+  # --- Enforce TLS on every connection - SC-8(1) ---
   parameter {
     name  = "rds.force_ssl"
     value = "1"
   }
 
-  # --- pgaudit (AU-2(3), AU-3(1) — FedRAMP High content requirement) ---
+  # --- pgaudit (AU-2(3), AU-3(1) - FedRAMP High content requirement) ---
   # Loads the pgaudit extension at startup. Apply method pending-reboot because
   # shared_preload_libraries can only change during process start.
   parameter {
@@ -155,15 +155,15 @@ resource "aws_db_parameter_group" "main" {
   #   DDL   - any DDL not in ROLE
   #   MISC  - all other commands (DISCARD, FETCH, CHECKPOINT, etc.)
   # 'all' is the FedRAMP-High-correct value. Volume impact is material on
-  # the audit_log INSERT path; mitigated by subscription filter → Firehose
-  # → S3 archive (see rds-log-archive.tf).
+  # the audit_log INSERT path; mitigated by subscription filter -> Firehose
+  # -> S3 archive (see rds-log-archive.tf).
   parameter {
     name  = "pgaudit.log"
     value = "all"
   }
 
   # Log the actual parameter values bound to prepared statements. WARNING:
-  # this logs every value — treat CloudWatch log groups as CUI containers.
+  # this logs every value - treat CloudWatch log groups as CUI containers.
   # Required for AU-3(1) content requirement.
   parameter {
     name  = "pgaudit.log_parameter"
@@ -176,13 +176,12 @@ resource "aws_db_parameter_group" "main" {
     value = "0"
   }
 
-  # Include the application_name a client passed at connect time. Our
-  # Lambdas set this via libpq (set in _shared/db.py) so we can
-  # distinguish audit-logs vs poam vs sprs traffic without parsing SQL.
-  parameter {
-    name  = "pgaudit.log_client"
-    value = "1"
-  }
+  # NOTE: pgaudit.log_client was previously declared here but AWS RDS
+  # Postgres 16 does not expose this parameter. Client-side audit record
+  # routing isn't surfaced through the RDS parameter group API. The main
+  # audit capture via pgaudit.log = 'all' above still writes to the
+  # Postgres server log, which CloudWatch pulls. application_name is
+  # still available via log_line_prefix's %a token above.
 
   # Prefix each pgaudit line with a stable marker so CloudWatch filters
   # can route it. We ship it as 'AUDIT' which is the default.
@@ -191,7 +190,7 @@ resource "aws_db_parameter_group" "main" {
     value = "1"
   }
 
-  # --- Baseline engine logging — belt + suspenders in case pgaudit is ever
+  # --- Baseline engine logging - belt + suspenders in case pgaudit is ever
   #     accidentally detached (defense in depth). ---
   parameter {
     name  = "log_connections"
@@ -210,12 +209,12 @@ resource "aws_db_parameter_group" "main" {
     value = "1000"
   }
 
-  # Structured log line prefix — one place to correlate with API Gateway
+  # Structured log line prefix - one place to correlate with API Gateway
   # access logs + Cognito CloudTrail. Fields: ISO-8601 UTC timestamp, user,
   # database, application, source IP (host), session ID, process ID.
   parameter {
     name  = "log_line_prefix"
-    value = "%t [%p]: user=%u,db=%d,app=%a,host=%h,session=%c "
+    value = "%m:%r:%u@%d:[%p]:%l:%e:%s:%v:%x:%c:%q%a:"
   }
 
   # Keep the server timezone fixed so every timestamp downstream is UTC.
@@ -224,7 +223,7 @@ resource "aws_db_parameter_group" "main" {
     value = "UTC"
   }
 
-  # Standardize checkpoint logging for IR-4 — incident response wants
+  # Standardize checkpoint logging for IR-4 - incident response wants
   # checkpoint/WAL timing in postmortems.
   parameter {
     name  = "log_checkpoints"
@@ -243,7 +242,7 @@ resource "aws_db_parameter_group" "main" {
 
   tags = {
     Name       = "bis3-defense-rds-pg16-${var.environment}"
-    Compliance = "SC-8,SC-8(1),AU-2,AU-2(3),AU-3,AU-3(1)"
+    Compliance = "SC-8+SC-8.1+AU-2+AU-2.3+AU-3+AU-3.1"
   }
 
   lifecycle {
@@ -252,7 +251,7 @@ resource "aws_db_parameter_group" "main" {
 }
 
 # ============================================================================
-# ENHANCED MONITORING IAM ROLE — required for monitoring_interval > 0
+# ENHANCED MONITORING IAM ROLE - required for monitoring_interval > 0
 # ============================================================================
 
 resource "aws_iam_role" "rds_monitoring" {
@@ -270,7 +269,7 @@ resource "aws_iam_role" "rds_monitoring" {
 
   tags = {
     Name       = "bis3-defense-rds-monitoring-${var.environment}"
-    Compliance = "AU-12,SI-4"
+    Compliance = "AU-12+SI-4"
   }
 }
 
@@ -280,13 +279,13 @@ resource "aws_iam_role_policy_attachment" "rds_monitoring" {
 }
 
 # ============================================================================
-# CLOUDWATCH LOG GROUPS — AU-11 retention (1 year online) + KMS encryption
+# CLOUDWATCH LOG GROUPS - AU-11 retention (1 year online) + KMS encryption
 # ============================================================================
 #
 # RDS emits logs to CloudWatch when enabled_cloudwatch_logs_exports is set on
 # the instance. AWS auto-creates these log groups with NO retention policy
 # (indefinite) and NO KMS key. That's both a cost problem AND a compliance
-# problem — pre-creating the groups here forces our policy on them before
+# problem - pre-creating the groups here forces our policy on them before
 # they ever receive data.
 #
 # Retention is 365 days (1-year online), after which the subscription filter
@@ -301,8 +300,8 @@ resource "aws_cloudwatch_log_group" "rds_postgresql" {
     Name       = "rds-postgresql-${var.environment}"
     Purpose    = "rds-audit-log-online-tier"
     DataClass  = "cui"
-    Compliance = "AU-11,SC-13,SC-28"
-    Retention  = "365d-online,5y-archive"
+    Compliance = "AU-11+SC-13+SC-28"
+    Retention  = "365d-online+5y-archive"
   }
 }
 
@@ -314,7 +313,7 @@ resource "aws_cloudwatch_log_group" "rds_upgrade" {
   tags = {
     Name       = "rds-upgrade-${var.environment}"
     Purpose    = "rds-upgrade-events"
-    Compliance = "AU-11,CM-3"
+    Compliance = "AU-11+CM-3"
   }
 }
 
@@ -338,8 +337,11 @@ resource "aws_db_instance" "main" {
   storage_type          = "gp3"
   storage_encrypted     = true
   kms_key_id            = data.aws_kms_alias.platform.target_key_arn
-  iops                  = local.env.rds_iops
-  storage_throughput    = local.env.rds_storage_throughput
+  # gp3 requires allocated_storage >= 400 GB before iops/storage_throughput
+  # can be explicitly set. Below 400 GB AWS applies baseline 3000 IOPS /
+  # 125 MB/s automatically, which matches our target config for dev/staging.
+  iops                  = local.env.rds_allocated_storage >= 400 ? local.env.rds_iops : null
+  storage_throughput    = local.env.rds_allocated_storage >= 400 ? local.env.rds_storage_throughput : null
 
   # --- Credentials (AWS-managed master secret) ---
   # AWS writes the master password directly to Secrets Manager, encrypts it
@@ -361,7 +363,7 @@ resource "aws_db_instance" "main" {
   multi_az               = local.env.rds_multi_az
   network_type           = "IPV4"
 
-  # --- Backup — CP-9 ---
+  # --- Backup - CP-9 ---
   backup_retention_period = local.env.rds_backup_retention
   backup_window           = "06:00-07:00"
   copy_tags_to_snapshot   = true
@@ -396,7 +398,7 @@ resource "aws_db_instance" "main" {
     Name       = "csrmfc-${var.environment}"
     Purpose    = "application-database"
     DataClass  = "cui"
-    Compliance = "SC-28,SC-28(1),SC-8,CP-9,AU-2,AU-11"
+    Compliance = "SC-28+SC-28.1+SC-8+CP-9+AU-2+AU-11"
   }
 
   lifecycle {
@@ -419,7 +421,7 @@ resource "aws_db_instance" "main" {
 }
 
 # ============================================================================
-# SECRETS MANAGER RESOURCE POLICY — scope the AWS-managed master secret
+# SECRETS MANAGER RESOURCE POLICY - scope the AWS-managed master secret
 # ============================================================================
 
 resource "aws_secretsmanager_secret_policy" "rds_master" {
