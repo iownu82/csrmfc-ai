@@ -22,8 +22,6 @@ on:
     # Previous feature-branch triggers (v1.10-*) no longer auto-deploy.
     branches:
       - main
-    tags:
-      - 'v*'
     # Rebuild only when the SPA sources or this workflow actually change.
     paths:
       - 'src/**'

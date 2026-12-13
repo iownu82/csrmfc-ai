@@ -124,6 +124,23 @@ data "aws_iam_policy_document" "frontend_deploy" {
     resources = ["${data.aws_s3_bucket.frontend_app.arn}/*"]
   }
 
+  # KMS - required for S3 PutObject against the SSE-KMS encrypted frontend
+  # bucket. Without this, every `aws s3 sync dist/` call returns AccessDenied
+  # on kms:GenerateDataKey (the error surfaced in CI run 49118646993).
+  # Scoped tightly to the platform CMK — no wildcard, no cross-key access.
+  statement {
+    sid    = "AllowKmsForFrontendBucketUploads"
+    effect = "Allow"
+    actions = [
+      "kms:GenerateDataKey",
+      "kms:Encrypt",
+      "kms:Decrypt",
+      "kms:ReEncrypt*",
+      "kms:DescribeKey",
+    ]
+    resources = [data.aws_kms_alias.platform.target_key_arn]
+  }
+
   # Lambda - update frontend stub Lambda code (Stage 7 will replace with real S3-serving Lambda)
   statement {
     sid    = "AllowFrontendLambdaCodeUpdate"

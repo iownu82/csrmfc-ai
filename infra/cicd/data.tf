@@ -23,6 +23,13 @@ data "aws_s3_bucket" "frontend_app" {
   bucket = "bis3-defense-app-staging"
 }
 
+# Platform KMS CMK from foundation module. The frontend S3 bucket is
+# SSE-KMS encrypted with this key (H-8 posture), so the frontend deploy
+# role must have kms:GenerateDataKey + Encrypt + Decrypt to upload objects.
+data "aws_kms_alias" "platform" {
+  name = "alias/bis3-defense-platform"
+}
+
 # Backend Lambda functions from backend module
 # Listed explicitly so deploy permissions are scoped exactly
 locals {

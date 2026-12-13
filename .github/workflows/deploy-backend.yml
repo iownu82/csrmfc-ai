@@ -7,8 +7,6 @@ on:
     # Feature branches matching v1.10-* no longer auto-deploy to GovCloud.
     branches:
       - main
-    tags:
-      - 'v*'
     paths:
       - 'backend-lambdas/**'
       - '.github/workflows/deploy-backend.yml'
