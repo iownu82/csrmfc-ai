@@ -45,6 +45,25 @@ output "webauthn_layer_arn" {
 # To rebuild: cd lambda-layers/shared && ./build.sh
 # (This copies _shared/*.py into the layer's python/ subdirectory.)
 
+resource "null_resource" "build_shared_layer" {
+  # N-M-1: force ./build.sh to run before archive_file packages the layer,
+  # so stale pip residue (pre-H-2 python-jose on disk, etc.) can never ship.
+  triggers = {
+    requirements_hash = filesha256("${path.root}/../../lambda-layers/shared/requirements.txt")
+    build_script_hash = filesha256("${path.root}/../../lambda-layers/shared/build.sh")
+    shared_dir_hash = sha256(join("", [
+      for f in fileset("${path.root}/../../backend-lambdas/_shared", "*.py") :
+      filesha256("${path.root}/../../backend-lambdas/_shared/${f}")
+    ]))
+  }
+
+  provisioner "local-exec" {
+    command     = "./build.sh"
+    working_dir = "${path.root}/../../lambda-layers/shared"
+    interpreter = ["bash", "-c"]
+  }
+}
+
 data "archive_file" "shared_layer" {
   type        = "zip"
   source_dir  = "${path.root}/../../lambda-layers/shared"
@@ -53,7 +72,10 @@ data "archive_file" "shared_layer" {
   excludes = [
     "build.sh",
     ".DS_Store",
+    "requirements.txt",  # N-M-1: not needed in layer runtime
   ]
+
+  depends_on = [null_resource.build_shared_layer]  # N-M-1
 }
 
 resource "aws_lambda_layer_version" "shared" {
