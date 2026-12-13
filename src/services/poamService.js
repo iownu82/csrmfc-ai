@@ -5,6 +5,7 @@
  */
 
 import { auditLog } from '../security/auditLogger.js';
+import { api, API_CONFIGURED } from '../api/apiClient.js';
 
 const DB_CONFIGURED = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_DB_URL);
 const STORE_KEY = 'rr_poam_v1';
@@ -72,6 +73,20 @@ function save(items) {
 }
 
 export function getAllPOAMs() {
+  // Synchronous accessor, backed by localStorage. Live-mode callers should
+  // use getAllPOAMsAsync() which fetches from /api/poam. This sync variant
+  // stays for POAM Tracker's current render path; refactor to async is a
+  // separate commit after the backend is live.
+  return load();
+}
+
+// Async accessor: /api/poam when configured, else localStorage.
+export async function getAllPOAMsAsync() {
+  if (API_CONFIGURED) {
+    const r = await api.get('/poam');
+    if (r.ok && Array.isArray(r.data)) return r.data;
+    console.warn('POAM API fetch failed, using localStorage:', r.error || r.status);
+  }
   return load();
 }
 
@@ -80,6 +95,25 @@ export async function createPOAM(item, actor) {
   const errors = validatePOAM(item);
   if (errors.length) return { success: false, errors };
   const safe = sanitizeItem(item);
+
+  // ── GovCloud path — POST to /poam when API is configured ──────────
+  if (API_CONFIGURED) {
+    const payload = { ...safe, orgId, createdBy: actorId };
+    const r = await api.post('/poam', payload);
+    if (r.ok && r.data) {
+      // Backend returns the persisted record with its canonical id + poamNumber
+      await auditLog('POAM_CREATED', { actorId, actorRole, orgId, targetId: r.data.id,
+        details: { poamNumber: r.data.poamNumber, weakness: (r.data.weakness||safe.weakness||'').slice(0,80), cat: safe.cat }
+      });
+      return { success: true, item: r.data };
+    }
+    // API failed — fall through to localStorage so UI keeps working.
+    // Caller will still see success: true from the localStorage branch
+    // below; server-side reconcile happens when connectivity returns.
+    console.warn('POAM API create failed, writing to localStorage:', r.error || r.status);
+  }
+
+  // ── Legacy localStorage path (also fallback when API fails) ─────────
   const items = load();
   const newItem = Object.assign({}, safe, {
     id: 'poam_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
@@ -121,6 +155,15 @@ export async function updatePOAM(id, changes, actor) {
 }
 
 export async function deletePOAM(id, actor) {
+  const { actorId: _ai, actorRole: _ar, orgId: _oi } = extractActor(actor);
+  if (API_CONFIGURED) {
+    const r = await api.delete('/poam/' + encodeURIComponent(id));
+    if (r.ok) {
+      await auditLog('POAM_UPDATED', { actorId: _ai, actorRole: _ar, orgId: _oi, targetId: id, details: { action: 'deleted' } });
+      return { success: true };
+    }
+    console.warn('POAM API delete failed, falling back to localStorage:', r.error || r.status);
+  }
   const actorId = (actor && actor.email) ? actor.email : (actor || 'demo');
   const items = load();
   const item = items.find(p => p.id === id);
