@@ -1,0 +1,111 @@
+# =============================================================================
+# SAM template for the sprs Lambda
+# =============================================================================
+# Attaches to the shared API Gateway created by
+# backend-lambdas/_shared/infra/api-gateway.yaml.
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CSRMFC AI - sprs Lambda (attaches to shared Gateway)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+  CognitoUserPoolId:
+    Type: String
+    Default: us-gov-west-1_0VaQnbcFH
+
+  CognitoClientId:
+    Type: String
+    Default: anrf7jlfgfevp7c6esu705p7k
+
+  DbHost:
+    Type: String
+  DbName:
+    Type: String
+    Default: csrmfc
+  DbSecretArn:
+    Type: String
+    Description: Secrets Manager ARN for the sprs_app DB credentials.
+
+  VpcSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+  VpcSecurityGroupIds:
+    Type: List<AWS::EC2::SecurityGroup::Id>
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 512
+    Timeout: 10
+    Architectures: [arm64]
+    Tracing: Active
+    Tags:
+      Project: csrmfc-ai
+      Component: sprs
+      Environment: !Ref Environment
+
+Resources:
+
+  SprsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub csrmfc-sprs-${Environment}
+      CodeUri: .
+      Handler: handler.lambda_handler
+      Description: SPRS assessment load/save, attached to shared API.
+      Environment:
+        Variables:
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          COGNITO_USER_POOL_CLIENT_ID: !Ref CognitoClientId
+          DB_HOST: !Ref DbHost
+          DB_NAME: !Ref DbName
+          DB_SECRET_ARN: !Ref DbSecretArn
+          LOG_LEVEL: INFO
+      VpcConfig:
+        SubnetIds: !Ref VpcSubnetIds
+        SecurityGroupIds: !Ref VpcSecurityGroupIds
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Ref DbSecretArn
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: "*"
+      Events:
+        GetSprs:
+          Type: Api
+          Properties:
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            Path: /sprs/{system_id}
+            Method: GET
+        PutSprs:
+          Type: Api
+          Properties:
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            Path: /sprs/{system_id}
+            Method: PUT
+        OptionsSprs:
+          Type: Api
+          Properties:
+            RestApiId:
+              Fn::ImportValue: !Sub csrmfc-api-id-${Environment}
+            Path: /sprs/{system_id}
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
+
+Outputs:
+  SprsFunctionArn:
+    Value: !GetAtt SprsFunction.Arn
