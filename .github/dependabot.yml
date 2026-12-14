@@ -1,0 +1,115 @@
+# Dependabot configuration for CSRMFC AI
+# NIST 800-53 SI-2 (Flaw Remediation) — continuous dependency monitoring
+#
+# Cadence:
+#   - Routine updates: weekly, Monday 06:00 America/Chicago
+#     (aligns with CyberSME's Monday security review)
+#   - Security updates: fire immediately regardless of schedule
+#     (Dependabot's built-in behavior — security advisories bypass the interval)
+#
+# PR noise control: cap concurrent open PRs per ecosystem so Monday review
+# stays bounded; security PRs are not counted against this cap.
+
+version: 2
+
+updates:
+  # ---------- Backend (Python) ----------
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
+      - "security-review"
+    commit-message:
+      prefix: "deps(backend)"
+      include: "scope"
+    reviewers:
+      - "iownu82"
+    assignees:
+      - "iownu82"
+    groups:
+      # Batch minor/patch updates into one PR per week to keep review time down
+      backend-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Example: pin a package if upstream breaks you
+      # - dependency-name: "boto3"
+      #   update-types: ["version-update:semver-major"]
+
+  # ---------- Frontend (npm) ----------
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "security-review"
+    commit-message:
+      prefix: "deps(frontend)"
+      include: "scope"
+    reviewers:
+      - "iownu82"
+    assignees:
+      - "iownu82"
+    groups:
+      frontend-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+      # React stack moves together
+      react-stack:
+        patterns:
+          - "react"
+          - "react-*"
+          - "@types/react*"
+
+  # ---------- GitHub Actions ----------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "security-review"
+    commit-message:
+      prefix: "deps(ci)"
+      include: "scope"
+    reviewers:
+      - "iownu82"
+    assignees:
+      - "iownu82"
+
+  # ---------- Terraform (optional — uncomment once stable) ----------
+  # - package-ecosystem: "terraform"
+  #   directory: "/infra"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #     time: "06:00"
+  #     timezone: "America/Chicago"
+  #   open-pull-requests-limit: 3
+  #   labels:
+  #     - "dependencies"
+  #     - "terraform"
+  #     - "security-review"
+  #   commit-message:
+  #     prefix: "deps(infra)"
+  #     include: "scope"

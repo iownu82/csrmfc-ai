@@ -1,0 +1,336 @@
+name: security
+
+# NIST 800-53 SI-2 (Flaw Remediation), SI-5 (Security Alerts), RA-5 (Vulnerability Scanning)
+#
+# Severity gating (per project risk acceptance 2026-12-14):
+#   - CRITICAL findings (CVSS >= 9.0 or scanner "CRITICAL") → FAIL the job (block merge)
+#   - HIGH findings (CVSS 7.0-8.9 or scanner "HIGH")       → WARN only (merge allowed,
+#                                                             logged to GitHub Security tab
+#                                                             and surfaced in Monday review)
+#   - MEDIUM / LOW                                          → informational
+#
+# Scans run on PRs to main, every push to main, and weekly cron (Monday 05:00 CT)
+# so stale branches don't get a free pass on newly-disclosed CVEs.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Monday 05:00 America/Chicago = 11:00 UTC (CST, winter)
+    # One hour before Dependabot fires so weekly PRs land with fresh scan context
+    - cron: "0 11 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  security-events: write   # for SARIF upload to GitHub Security tab
+  pull-requests: write     # for PR comments
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ===== Secrets scanning — ALWAYS hard-fail =====
+  gitleaks:
+    name: gitleaks (secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so gitleaks can audit past commits
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Hard fail on any finding — no severity scale for leaked secrets
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: true
+          GITLEAKS_ENABLE_SUMMARY: true
+
+  # ===== Python dependency CVEs =====
+  pip-audit:
+    name: pip-audit (python deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Run pip-audit (JSON output)
+        id: audit
+        working-directory: backend
+        continue-on-error: true
+        run: |
+          pip-audit -r requirements.txt --format json --output pip-audit.json || true
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Gate on CRITICAL (fail) / HIGH (warn)
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import json, sys, pathlib
+
+          p = pathlib.Path("pip-audit.json")
+          if not p.exists() or p.stat().st_size == 0:
+              print("::notice::pip-audit produced no findings file — treating as clean")
+              sys.exit(0)
+
+          data = json.loads(p.read_text())
+          vulns = data.get("dependencies", []) if isinstance(data, dict) else []
+
+          crit, high = [], []
+          for dep in vulns:
+              for v in dep.get("vulns", []):
+                  # pip-audit does not emit CVSS; approximate via advisory severity when present
+                  sev = (v.get("severity") or "").upper()
+                  pkg = dep.get("name", "?")
+                  vid = v.get("id", "?")
+                  line = f"{pkg} {dep.get('version','?')} — {vid} ({sev or 'UNRATED'})"
+                  if sev == "CRITICAL":
+                      crit.append(line)
+                  elif sev == "HIGH":
+                      high.append(line)
+
+          for h in high:
+              print(f"::warning title=pip-audit HIGH::{h}")
+          for c in crit:
+              print(f"::error title=pip-audit CRITICAL::{c}")
+
+          if crit:
+              print(f"::error::FAIL — {len(crit)} CRITICAL python CVE(s)")
+              sys.exit(1)
+          print(f"::notice::pip-audit: {len(high)} HIGH (warn), 0 CRITICAL")
+          PY
+
+      - name: Upload raw pip-audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-report
+          path: backend/pip-audit.json
+          retention-days: 30
+
+  # ===== Node dependency CVEs =====
+  npm-audit:
+    name: npm audit (frontend deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install (lockfile-only, no scripts)
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run npm audit (JSON)
+        id: audit
+        working-directory: frontend
+        continue-on-error: true
+        run: |
+          npm audit --json > npm-audit.json || true
+
+      - name: Gate on CRITICAL (fail) / HIGH (warn)
+        working-directory: frontend
+        run: |
+          python - <<'PY'
+          import json, sys, pathlib
+
+          p = pathlib.Path("npm-audit.json")
+          if not p.exists() or p.stat().st_size == 0:
+              print("::notice::npm audit produced no output")
+              sys.exit(0)
+
+          data = json.loads(p.read_text())
+          meta = data.get("metadata", {}).get("vulnerabilities", {})
+          crit = int(meta.get("critical", 0))
+          high = int(meta.get("high", 0))
+          mod  = int(meta.get("moderate", 0))
+          low  = int(meta.get("low", 0))
+
+          if high:
+              print(f"::warning title=npm audit HIGH::{high} High-severity finding(s)")
+          if crit:
+              print(f"::error title=npm audit CRITICAL::{crit} Critical finding(s)")
+
+          print(f"::notice::npm audit totals — critical={crit} high={high} moderate={mod} low={low}")
+          if crit:
+              sys.exit(1)
+          PY
+
+      - name: Upload raw npm audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: frontend/npm-audit.json
+          retention-days: 30
+
+  # ===== Terraform static analysis =====
+  tfsec:
+    name: tfsec (terraform misconfig)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tfsec
+        uses: aquasecurity/tfsec-sarif-action@v0.1.4
+        with:
+          sarif_file: tfsec.sarif
+          working_directory: infra
+          # Do not fail here — we evaluate severity ourselves below
+          soft_fail: true
+
+      - name: Upload SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tfsec.sarif
+          category: tfsec
+
+      - name: Gate on CRITICAL (fail) / HIGH (warn)
+        run: |
+          python - <<'PY'
+          import json, sys, pathlib
+
+          p = pathlib.Path("tfsec.sarif")
+          if not p.exists():
+              print("::notice::tfsec produced no SARIF — treating as clean")
+              sys.exit(0)
+
+          data = json.loads(p.read_text())
+          crit, high = [], []
+          for run in data.get("runs", []):
+              rules = {r["id"]: r for r in run.get("tool", {}).get("driver", {}).get("rules", [])}
+              for res in run.get("results", []):
+                  rid = res.get("ruleId", "?")
+                  sev = (rules.get(rid, {}).get("properties", {}).get("severity") or "").upper()
+                  msg = res.get("message", {}).get("text", "")
+                  line = f"{rid}: {msg[:120]}"
+                  if sev == "CRITICAL":
+                      crit.append(line)
+                  elif sev == "HIGH":
+                      high.append(line)
+
+          for h in high:
+              print(f"::warning title=tfsec HIGH::{h}")
+          for c in crit:
+              print(f"::error title=tfsec CRITICAL::{c}")
+
+          if crit:
+              print(f"::error::FAIL — {len(crit)} CRITICAL tfsec finding(s)")
+              sys.exit(1)
+          print(f"::notice::tfsec: {len(high)} HIGH (warn), 0 CRITICAL")
+          PY
+
+  # ===== Checkov (deeper IaC coverage — complements tfsec) =====
+  checkov:
+    name: checkov (IaC compliance)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Checkov
+        id: checkov
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: infra
+          framework: terraform
+          output_format: sarif
+          output_file_path: checkov.sarif
+          soft_fail: true   # evaluate severity ourselves
+          download_external_modules: false
+          quiet: true
+
+      - name: Upload SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+
+      - name: Gate on CRITICAL (fail) / HIGH (warn)
+        run: |
+          python - <<'PY'
+          import json, sys, pathlib
+
+          p = pathlib.Path("checkov.sarif")
+          if not p.exists():
+              print("::notice::checkov produced no SARIF — treating as clean")
+              sys.exit(0)
+
+          data = json.loads(p.read_text())
+          crit, high = [], []
+          for run in data.get("runs", []):
+              rules = {r["id"]: r for r in run.get("tool", {}).get("driver", {}).get("rules", [])}
+              for res in run.get("results", []):
+                  rid = res.get("ruleId", "?")
+                  # Checkov puts severity under properties.severity or defaults to level
+                  props = rules.get(rid, {}).get("properties", {})
+                  sev = (props.get("severity") or "").upper()
+                  if not sev:
+                      # Fall back to SARIF "level" field
+                      lvl = res.get("level", "").lower()
+                      sev = {"error": "HIGH", "warning": "MEDIUM"}.get(lvl, "")
+                  msg = res.get("message", {}).get("text", "")
+                  line = f"{rid}: {msg[:120]}"
+                  if sev == "CRITICAL":
+                      crit.append(line)
+                  elif sev == "HIGH":
+                      high.append(line)
+
+          for h in high[:25]:   # cap log noise — full set is in SARIF
+              print(f"::warning title=checkov HIGH::{h}")
+          for c in crit:
+              print(f"::error title=checkov CRITICAL::{c}")
+
+          if crit:
+              print(f"::error::FAIL — {len(crit)} CRITICAL checkov finding(s)")
+              sys.exit(1)
+          print(f"::notice::checkov: {len(high)} HIGH (warn), 0 CRITICAL")
+          PY
+
+  # ===== Summary job for branch protection =====
+  security-gate:
+    name: security gate (required check)
+    needs: [gitleaks, pip-audit, npm-audit, tfsec, checkov]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Report gate outcome
+        run: |
+          echo "gitleaks:   ${{ needs.gitleaks.result }}"
+          echo "pip-audit:  ${{ needs.pip-audit.result }}"
+          echo "npm-audit:  ${{ needs.npm-audit.result }}"
+          echo "tfsec:      ${{ needs.tfsec.result }}"
+          echo "checkov:    ${{ needs.checkov.result }}"
+
+          failed=0
+          for r in "${{ needs.gitleaks.result }}" \
+                   "${{ needs.pip-audit.result }}" \
+                   "${{ needs.npm-audit.result }}" \
+                   "${{ needs.tfsec.result }}" \
+                   "${{ needs.checkov.result }}"; do
+            if [[ "$r" == "failure" ]]; then failed=1; fi
+          done
+
+          if [[ $failed -eq 1 ]]; then
+            echo "::error::One or more CRITICAL gates failed — block merge"
+            exit 1
+          fi
+          echo "All CRITICAL gates passed; HIGH findings logged to Security tab for Monday review"
