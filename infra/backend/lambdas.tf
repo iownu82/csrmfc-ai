@@ -97,19 +97,25 @@ resource "aws_lambda_function" "auth" {
   # Environment - identifies the endpoint
   environment {
     variables = {
-      ENDPOINT_NAME            = each.key
-      LOG_LEVEL                = "INFO"
-      COGNITO_USER_POOL_ID     = local.cognito_user_pool_id
+      ENDPOINT_NAME               = each.key
+      LOG_LEVEL                   = "INFO"
+      COGNITO_USER_POOL_ID        = local.cognito_user_pool_id
       COGNITO_USER_POOL_CLIENT_ID = local.cognito_client_id
-      PASSKEY_TABLE            = aws_dynamodb_table.passkey_credentials.name
-      WEBAUTHN_RP_ID           = local.env.webauthn_rp_id
-      WEBAUTHN_RP_NAME         = local.env.webauthn_rp_name
-      WEBAUTHN_EXPECTED_ORIGIN = local.env.webauthn_expected_origin
-      AWS_USE_FIPS_ENDPOINT    = local.env.aws_use_fips_endpoint
+      PASSKEY_TABLE               = aws_dynamodb_table.passkey_credentials.name
+      WEBAUTHN_RP_ID              = local.env.webauthn_rp_id
+      WEBAUTHN_RP_NAME            = local.env.webauthn_rp_name
+      WEBAUTHN_EXPECTED_ORIGIN    = local.env.webauthn_expected_origin
+      AWS_USE_FIPS_ENDPOINT       = local.env.aws_use_fips_endpoint
     }
   }
 
   # X-Ray tracing for request flow visibility
+  # Dead letter queue - async invocation failures
+  # Compliance: AU-11 (audit retention), IR-5 (incident monitoring), SI-4
+  dead_letter_config {
+    target_arn = aws_sqs_queue.lambda_dlq.arn
+  }
+
   tracing_config {
     mode = "Active"
   }
@@ -150,16 +156,22 @@ resource "aws_lambda_function" "admin" {
 
   environment {
     variables = {
-      ENDPOINT_NAME            = each.key
-      LOG_LEVEL                = "INFO"
-      COGNITO_USER_POOL_ID     = local.cognito_user_pool_id
+      ENDPOINT_NAME               = each.key
+      LOG_LEVEL                   = "INFO"
+      COGNITO_USER_POOL_ID        = local.cognito_user_pool_id
       COGNITO_USER_POOL_CLIENT_ID = local.cognito_client_id
-      PASSKEY_TABLE            = aws_dynamodb_table.passkey_credentials.name
-      WEBAUTHN_RP_ID           = local.env.webauthn_rp_id
-      WEBAUTHN_RP_NAME         = local.env.webauthn_rp_name
-      WEBAUTHN_EXPECTED_ORIGIN = local.env.webauthn_expected_origin
-      AWS_USE_FIPS_ENDPOINT    = local.env.aws_use_fips_endpoint
+      PASSKEY_TABLE               = aws_dynamodb_table.passkey_credentials.name
+      WEBAUTHN_RP_ID              = local.env.webauthn_rp_id
+      WEBAUTHN_RP_NAME            = local.env.webauthn_rp_name
+      WEBAUTHN_EXPECTED_ORIGIN    = local.env.webauthn_expected_origin
+      AWS_USE_FIPS_ENDPOINT       = local.env.aws_use_fips_endpoint
     }
+  }
+
+  # Dead letter queue - async invocation failures
+  # Compliance: AU-11 (audit retention), IR-5 (incident monitoring), SI-4
+  dead_letter_config {
+    target_arn = aws_sqs_queue.lambda_dlq.arn
   }
 
   tracing_config {
