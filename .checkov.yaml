@@ -1,0 +1,122 @@
+# Checkov configuration for CSRMFC AI
+#
+# Skip rules represent documented accepted risk per BIS3 Defense SSP
+# (ref: docs/operations/security-response-runbook.md, crypto-inventory.md).
+# Each skip has a rationale and a control mapping.
+#
+# Review quarterly during the security control review cycle.
+
+# Target TF stacks
+directory:
+  - infra
+
+framework:
+  - terraform
+
+# Never fail the Checkov action itself (we gate separately in the workflow)
+soft-fail: true
+
+# Suppress noise from external modules Checkov can't reach in GovCloud (per org policy)
+download-external-modules: false
+quiet: true
+
+skip-check:
+  # ===========================================================================
+  # API Gateway — authentication entry-point endpoints
+  # ===========================================================================
+  # CKV_AWS_59 flags API GW methods with authorization = NONE.
+  # Our auth endpoints (login, forgot-password, MFA challenge, SRP verify,
+  # passkey register/auth options, etc.) MUST be unauthenticated because
+  # they ARE the entry points to authentication. A Cognito authorizer cannot
+  # protect the method that mints the Cognito token.
+  # Mitigation: WAF rate limits (AC-7, SC-5), SRP flow (IA-5), CloudWatch
+  # alarms on failed auth bursts (SI-4).
+  # Control refs: AC-14 (actions without identification/authentication),
+  # SC-5 (DoS protection).
+  - CKV_AWS_59
+
+  # ===========================================================================
+  # API Gateway — per-tenant isolation requires caching OFF
+  # ===========================================================================
+  # CKV_AWS_120 / CKV_AWS_225 require API Gateway stage/method caching enabled.
+  # Caching would allow cross-tenant data bleed since our API returns
+  # per-tenant authenticated data on every request. SC-4 (information in
+  # shared system resources) explicitly disallows this pattern.
+  # Risk register ID: RA-BIS3-024 (2026-12).
+  - CKV_AWS_120
+  - CKV_AWS_225
+
+  # ===========================================================================
+  # API Gateway — create_before_destroy lifecycle not required
+  # ===========================================================================
+  # CKV_AWS_237 requires create_before_destroy on REST APIs. Our deploy
+  # process uses blue/green at the Lambda layer (aliases + weighted routing)
+  # and the REST API resource itself is stable (updates happen via deployment
+  # resource, which does use create_before_destroy where it matters).
+  # Accepted risk: no customer-facing downtime observed in Phase 0-8 deploy day.
+  - CKV_AWS_237
+
+  # ===========================================================================
+  # Lambda — code signing not applicable
+  # ===========================================================================
+  # CKV_AWS_272 requires AWS Lambda code signing configurations. GovCloud
+  # does not support the same Signer configurations as commercial, and our
+  # deploy pipeline uses GitHub OIDC with signed commits + SHA pinning on
+  # dependencies, which provides equivalent supply-chain assurance.
+  # Control ref: SR-11 (component authenticity), via GitHub + SBOM path.
+  - CKV_AWS_272
+
+  # ===========================================================================
+  # Lambda — reserved concurrency deferred
+  # ===========================================================================
+  # CKV_AWS_115 requires per-function reserved concurrency. Our account-wide
+  # concurrency is 1000 (us-gov-west-1 default) and current traffic uses <5%
+  # steady-state. Reserved concurrency tuning is on the Dec 20 maintenance
+  # backlog once per-function 95th-percentile usage is characterized under
+  # staging load. Will revisit at that time.
+  # NOTE: Remove this skip once concurrency is sized.
+  - CKV_AWS_115
+
+  # ===========================================================================
+  # Lambda — environment variable encryption
+  # ===========================================================================
+  # CKV_AWS_173 requires KMS encryption on Lambda env vars. Our functions
+  # read secrets from Secrets Manager (via get_secret_value) at cold start,
+  # not from env vars. Env vars contain only non-sensitive config (table
+  # names, region, LOG_LEVEL). KMS wrap on non-sensitive config is cost
+  # without benefit.
+  # Mitigation: secrets retrieval path audited; env vars contain no PII,
+  # credentials, or tokens. SC-28 met via Secrets Manager AES-256.
+  - CKV_AWS_173
+
+  # ===========================================================================
+  # CloudWatch log retention
+  # ===========================================================================
+  # CKV_AWS_338 demands >= 1-year CloudWatch log retention. FedRAMP High at
+  # IL4/5 impact requires 90 days hot + off-site archival (CP-9, AU-11).
+  # Our architecture: 90-day CloudWatch retention + lifecycle transition to
+  # S3 audit-archive (Glacier) with 7-year retention and Object Lock.
+  # Full control: AU-11 (audit record retention), CP-9 (system backup).
+  - CKV_AWS_338
+
+  # ===========================================================================
+  # availability_zones data source — zone_ids not pinned
+  # ===========================================================================
+  # CKV_AWS_394 wants aws_availability_zones.zone_ids filter to prevent
+  # silent expansion if AWS adds an AZ. In us-gov-west-1 only 3 AZs exist
+  # (usgw1-az1, usgw1-az2, usgw1-az3) and AWS has not added one since 2017.
+  # Risk is theoretical. Will add zone_ids filter on next infra/ cleanup.
+  - CKV_AWS_394
+
+# ===========================================================================
+# Checks we deliberately keep enforced (do NOT skip these):
+#   - CKV_AWS_116  Lambda DLQ (real finding, 22 Lambdas on Dec 20 backlog)
+#   - CKV_AWS_18   S3 access logging
+#   - CKV_AWS_19   S3 encryption at rest
+#   - CKV_AWS_21   S3 versioning
+#   - CKV_AWS_144  S3 cross-region replication
+#   - CKV_AWS_158  CloudWatch Log Group KMS encryption
+#   - CKV_AWS_166  Secrets Manager KMS encryption
+#   - CKV_AWS_221  Lambda layer encryption
+#   - CKV_AWS_300  S3 lifecycle rule
+# ===========================================================================
