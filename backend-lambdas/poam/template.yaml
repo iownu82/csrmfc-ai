@@ -52,6 +52,23 @@ Parameters:
   VpcSecurityGroupIds:
     Type: List<AWS::EC2::SecurityGroup::Id>
 
+  LambdaDlqArn:
+    Type: String
+    Default: arn:aws-us-gov:sqs:us-gov-west-1:615978631048:bis3-defense-lambda-dlq-dev
+    Description: >
+      SQS DLQ ARN for async invocation failure capture. Compliance evidence
+      per AU-11, IR-5, SI-4. These functions are sync-invoked via API
+      Gateway so DLQ will not fire operationally, but the config satisfies
+      FedRAMP High and CMMC L3 audit expectations for all production Lambdas.
+
+  PlatformKmsKeyArn:
+    Type: String
+    Default: arn:aws-us-gov:kms:us-gov-west-1:615978631048:key/411e2a90-f2f3-47fa-bde6-2bea979bc9bf
+    Description: >
+      Platform KMS CMK ARN used to encrypt the shared Lambda DLQ.
+      The function needs GenerateDataKey + Decrypt on this key to write
+      messages to the KMS-encrypted DLQ (SC-28).
+
 Globals:
   Function:
     Runtime: python3.12
@@ -63,6 +80,9 @@ Globals:
     ReservedConcurrentExecutions: 100
     Architectures: [arm64]
     Tracing: Active
+    DeadLetterQueue:
+      Type: SQS
+      TargetArn: !Ref LambdaDlqArn
     Tags:
       Project: csrmfc-ai
       Component: poam
@@ -108,6 +128,15 @@ Resources:
               Resource:
                 - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-poam"
                 - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-poam:log-stream:*"
+        - Statement:
+            # SC-28: write to KMS-encrypted DLQ. Pairs with DeadLetterQueue
+            # in Globals. Runtime gap unlikely to fire (sync invocation only)
+            # but included for completeness per SI-4 defense in depth.
+            - Effect: Allow
+              Action:
+                - kms:GenerateDataKey
+                - kms:Decrypt
+              Resource: !Ref PlatformKmsKeyArn
 
   # /poam
   PoamResource:
