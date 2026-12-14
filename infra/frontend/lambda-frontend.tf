@@ -142,6 +142,11 @@ data "archive_file" "frontend_stub_zip" {
 # ============================================================================
 
 resource "aws_lambda_function" "frontend_stub" {
+  # checkov:skip=CKV_AWS_116:sync-only API Gateway invocation, no async failure mode, slated for removal in Stage 7
+  # checkov:skip=CKV_AWS_115:reserved concurrency deferred until load characterized
+  # checkov:skip=CKV_AWS_173:env vars contain no secrets
+  # checkov:skip=CKV_AWS_272:code signing not applicable in GovCloud, supply chain enforced via GitHub OIDC
+  # checkov:skip=CKV_AWS_50:X-Ray tracing added separately
   function_name = "bis3-defense-frontend-stub"
   description   = "Stub Lambda returning placeholder HTML for staging.csrmfc.com (replaced in Stage 7)"
   role          = aws_iam_role.frontend_stub.arn
