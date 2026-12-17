@@ -127,7 +127,18 @@ jobs:
               exit 1
             fi
           done
-          echo "Build verified: CSP present, no demo credential, demo fixture or banned-reference leaks."
+          # Browser code may only reach our own API and Cognito. Fail if a
+          # commercial-hosted API or third-party fetch proxy appears in the
+          # bundle (SC-7 / AC-4 boundary; CSP connect-src is the runtime layer).
+          for host in 'api.anthropic.com' 'rss2json' 'api.openai.com' \
+                      'generativelanguage.googleapis.com' 'allorigins' 'corsproxy' \
+                      'cors-anywhere' 'thingproxy' 'codetabs.com'; do
+            if grep -qiF "$host" dist/*.html dist/assets/*.js 2>/dev/null; then
+              echo "ERROR: commercial/third-party endpoint '$host' present in production bundle" >&2
+              exit 1
+            fi
+          done
+          echo "Build verified: CSP present, no demo credential, demo fixture, banned-reference or commercial-egress leaks."
 
       - name: Sync built assets to S3
         run: |
