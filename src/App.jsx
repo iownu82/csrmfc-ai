@@ -5,8 +5,9 @@ import SelfAssessment from "./components/SelfAssessment.jsx";
 import ATOGenerator from "./components/ATOGenerator.jsx";
 import UnifiedDashboard from "./components/UnifiedDashboard.jsx";
 import POAMTracker from "./components/POAMTracker.jsx";
-import DeploymentArch from "./components/DeploymentArch.jsx";
-import ProductRoadmap from "./components/ProductRoadmap.jsx";
+// Internal planning pages: demo/dev builds only. Production aliases this
+// module to a stub that exports null (vite.config.js).
+import { DeploymentArch, ProductRoadmap } from "./demo/internalPages.jsx";
 import { ThemeContext, THEMES, A } from "./theme.js";
 import ControlTemplates from "./components/ControlTemplates.jsx";
 import EvidenceTracker from "./components/EvidenceTracker.jsx";
@@ -38,13 +39,13 @@ const CUI_LEVEL = import.meta.env?.VITE_CUI_LEVEL || 'CUI';
 
 const mono = { fontFamily:"'Courier New',monospace" };
 
-const NAV = [
+const NAV_ALL = [
   { id:"multi",     label:"Multi-Framework",   icon:"🌐", desc:"800-53 · CMMC · CSRMC · SPRS" },
   { id:"assess",    label:"Self-Assessment",    icon:"📋", desc:"800-53 Rev 5 control assessment" },
   { id:"ato",       label:"ATO Generator",      icon:"🏛", desc:"eMASS · DIBCAC · SPRS · SAV" },
   { id:"unified",   label:"Security Dashboard", icon:"🔍", desc:"All tool feeds in one screen" },
   { id:"poam",      label:"POAM Tracker",       icon:"📊", desc:"POAM management + eMASS export" },
-  { id:"deploy",    label:"Deployment Guide",   icon:"☁",  desc:"LM / F-35 deployment architecture" },
+  { id:"deploy",    label:"Deployment Guide",   icon:"☁",  desc:"Example DoD program deployment architecture" },
   { id:"roadmap",   label:"Product Roadmap",    icon:"🚀", desc:"Cloud SaaS → Classified → SAP" },
   { id:"templates", label:"Control Templates",  icon:"📝", desc:"800-53 Rev 5 — all families" },
   { id:"evidence",  label:"Evidence Tracker",   icon:"🗂", desc:"Chain of custody · ATO evidence library" },
@@ -64,6 +65,10 @@ const NAV = [
   { id:"inspection",  label:"Self-Inspection",         icon:"🔎",  desc:"Quarterly checklist · control families · role-scoped" },
   { id:"itr_submit",  label:"ITR Submission",           icon:"📋",  desc:"Submit IT requests · SysAdmin workflow · ISSO/ISSM review" },
 ];
+// Hide internal pages that are stubbed out of this build.
+const INTERNAL_PAGES = { deploy: DeploymentArch, roadmap: ProductRoadmap };
+const NAV = NAV_ALL.filter(n => !(n.id in INTERNAL_PAGES) || INTERNAL_PAGES[n.id]);
+
 
 // ─── Dashboard (shown after auth) ────────────────────────────────────────────
 function Dashboard() {
@@ -95,8 +100,8 @@ function Dashboard() {
       case "ato":       return <ATOGenerator />;
       case "unified":   return <UnifiedDashboard />;
       case "poam":      return <POAMTracker />;
-      case "deploy":    return <DeploymentArch />;
-      case "roadmap":   return <ProductRoadmap />;
+      case "deploy":    return DeploymentArch ? <DeploymentArch /> : <MultiFramework />;
+      case "roadmap":   return ProductRoadmap ? <ProductRoadmap /> : <MultiFramework />;
       case "templates": return <ControlTemplates />;
       case "evidence":  return <EvidenceTracker />;
       case "scanner":   return <NetworkScanner />;

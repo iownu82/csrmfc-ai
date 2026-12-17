@@ -148,6 +148,12 @@ export default defineConfig({
         find: /^\.\.\/demo\/dashboardFixtures\.js$/,
         replacement: path.resolve(__dirname, 'src/demo/dashboardFixtures.stub.js'),
       },
+      // Internal planning pages (Deployment Guide, Product Roadmap): App.jsx
+      // imports ./demo/internalPages.jsx; production gets null components.
+      {
+        find: /^\.\/demo\/internalPages\.jsx$/,
+        replacement: path.resolve(__dirname, 'src/demo/internalPages.stub.jsx'),
+      },
       // Generic rule: any ../demo/<name>Fixtures.js resolves to its .stub.js.
       // A fixture added without a stub fails the production build (fail closed).
       {
