@@ -140,6 +140,10 @@ export default defineConfig({
         find: /^\.\.\/demo\/DemoButtons\.jsx$/,
         replacement: path.resolve(__dirname, 'src/demo/DemoButtons.stub.jsx'),
       },
+      {
+        find: /^\.\.\/demo\/networkScannerFixtures\.js$/,
+        replacement: path.resolve(__dirname, 'src/demo/networkScannerFixtures.stub.js'),
+      },
     ],
   },
 })

@@ -48,7 +48,7 @@ const NAV = [
   { id:"roadmap",   label:"Product Roadmap",    icon:"🚀", desc:"Cloud SaaS → Classified → SAP" },
   { id:"templates", label:"Control Templates",  icon:"📝", desc:"800-53 Rev 5 — all families" },
   { id:"evidence",  label:"Evidence Tracker",   icon:"🗂", desc:"Chain of custody · ATO evidence library" },
-  { id:"scanner",   label:"Network Scanner",    icon:"📡", desc:"Nmap · SSH config · STIG compliance · POAM" },
+  { id:"scanner",   label:"Network Scanner",    icon:"📡", desc:"Nmap import · STIG checklists · PPSM · POA&M" },
   { id:"sprs",      label:"SPRS Calculator",    icon:"🎯", desc:"NIST 800-171 · Live score · DoD SPRS submission" },
   { id:"nessus",    label:"Nessus Importer",    icon:"📥", desc:"ACAS · .nessus XML · DoD CAT I/II/III · POAM export" },
   { id:"updates",   label:"Security Updates",    icon:"🔄", desc:"NIST NVD · CISA KEV · DISA STIG/IAVA · DVD ISO transfer" },
