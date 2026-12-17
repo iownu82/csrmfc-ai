@@ -7,15 +7,19 @@
 
 | Ship | Deliverable | Days budgeted |
 |---|---|---|
-| **S1** | FIPS Compliance Scanner MVP — demo-ready, screencast recorded | 10 days |
+| **S1** | Harden Network Scanner module (existing in-app module, `src/components/NetworkScanner.jsx`) — demo-ready, screencast recorded | 10 days |
 | **S2** | Sales motion live — BLUF + deck + 50 targets + 20 outbound sent + 5 calls booked | 6 days |
 | **S3** | OSCAL SSP mapping doc + exporter scaffold | 8 days |
 
 Total 24 days. Zero buffer. Scope cut, not date slipped.
 
+> **Dec 12 pivot:** S1 changed from "build standalone FIPS Compliance Scanner MVP" to "harden + ship the Network Scanner module already in the app." The standalone `backend-lambdas/fips-scanner/` was deleted as dead code (`356af9e`) and the `feat/fips-scanner-mvp` branch was removed on Dec 17. **Do not restore either one.** The day-by-day scanner tasks in Weeks 1–2 below describe the old plan and are superseded. Do all S1 work inside the Network Scanner module.
+
 ---
 
 ## WEEK 1 (Dec 12 – Dec 18) — Pre-flight + Scanner foundation
+
+> ⚠️ The scanner tasks in Weeks 1–2 are superseded by the Dec 12 pivot (see note above). They are kept for history only.
 
 ### Sat Dec 12 — Day 1 (Pre-flight + branch)
 - [ ] Commit Terraform lock bump: `git add infra/backend/.terraform.lock.hcl && git commit -m "chore(terraform): bump hashicorp/archive to 2.8.1" && git push`
@@ -171,8 +175,8 @@ Total 24 days. Zero buffer. Scope cut, not date slipped.
 
 ## SPRINT EXIT CRITERIA (must all be true Jan 4 EOD)
 
-- [ ] FIPS Scanner MVP demo-able end-to-end
-- [ ] 5-minute screencast of Scanner recorded and hosted
+- [ ] Network Scanner module hardened and demo-able end-to-end
+- [ ] 5-minute screencast of Network Scanner recorded and hosted
 - [ ] BLUF brief + 10-slide deck + 3 email templates published to `docs/sales/`
 - [ ] 50 named prospects in HubSpot CRM
 - [ ] 20+ outbound touches sent
@@ -186,11 +190,11 @@ Total 24 days. Zero buffer. Scope cut, not date slipped.
 ## IF SOMETHING MUST BE CUT
 
 Priority order (top = cut last):
-1. **FIPS Scanner MVP** — only sellable product by Mar 31. Cannot cut.
+1. **Network Scanner module hardening** — only sellable product by Mar 31. Cannot cut.
 2. **Sales motion live** — without this, nothing to sell. Cannot cut.
 3. **OSCAL mapping doc** — foundation for Q1-Q2. Can trim to Metadata + System Characteristics only.
 4. **OSCAL exporter scaffold** — nice-to-have for sprint; can push to Jan 5-15.
 
-**If Scanner takes 14 days instead of 10:** cut OSCAL exporter scaffold entirely, finish only mapping doc.
+**If Network Scanner hardening takes 14 days instead of 10:** cut OSCAL exporter scaffold entirely, finish only mapping doc.
 **If sales motion lands 3 discovery calls instead of 5:** proceed, that's still enough to pressure-test the pitch.
 **If OSCAL mapping doc isn't done:** finish it the first weekend post-PTO.
