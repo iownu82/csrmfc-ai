@@ -214,7 +214,7 @@ export default function AdminConsole(){
         <div>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
             <div style={{fontSize:12,fontWeight:700,color:'var(--text)'}}>AUDIT LOG — IMMUTABLE</div>
-            <div style={{fontSize:11,color:'var(--text-mute)'}}>3-year WORM · SHA-256 chained</div>
+            <div style={{fontSize:11,color:'var(--text-mute)'}}>5-year WORM · SHA-256 chained</div>
           </div>
           <div style={{background:'var(--panel)',border:'1px solid #1e3a5f',borderRadius:6,overflow:'hidden'}}>
             <div style={{display:'grid',gridTemplateColumns:'130px 1fr 140px 110px',gap:8,
@@ -397,9 +397,9 @@ function CreateOrgPanel({onCreated}){
       {err&&<div style={{background:'rgba(180,0,0,0.12)',border:'1px solid #660000',borderRadius:4,
         padding:'8px 14px',marginBottom:14,fontSize:11,color:'#ff9999'}}>⚠ {err}</div>}
       {inp('ORGANIZATION NAME',f.name,e=>{set('name',e.target.value);set('slug',slug(e.target.value));},
-        'F-35 JSF Program')}
+        'Example Program Office')}
       {inp('URL SLUG',f.slug,e=>set('slug',e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,'')),
-        'f35-jsf','Lowercase, hyphens only')}
+        'example-program','Lowercase, hyphens only')}
       <div style={{marginBottom:14}}>
         <label style={{display:'block',fontSize:11,color:'var(--text-mute)',letterSpacing:2,marginBottom:5}}>
           PROGRAM TYPE
@@ -407,15 +407,15 @@ function CreateOrgPanel({onCreated}){
         <select value={f.type} onChange={e=>set('type',e.target.value)}
           style={{width:'100%',background:'var(--panel)',border:'1px solid #1e3a5f',
             borderRadius:4,padding:'9px 12px',color:'var(--text)',fontSize:12,...mono}}>
-          <option value='dod_program'>DoD Program (F-35, F-22, B-21...)</option>
-          <option value='prime_contractor'>Prime Contractor (LM, Raytheon, Boeing...)</option>
+          <option value='dod_program'>DoD Program</option>
+          <option value='prime_contractor'>Prime Contractor</option>
           <option value='cmmc_sb'>CMMC Small Business</option>
           <option value='subcontractor'>Subcontractor</option>
         </select>
       </div>
       {inp('ISSM EMAIL',f.issm_email,e=>set('issm_email',e.target.value),'issm@program.mil',
         'Receives bootstrap token. Creates ISSM account first.')}
-      {inp('EMAIL DOMAIN RESTRICTION (optional)',f.domain,e=>set('domain',e.target.value),'.mil or lm.com')}
+      {inp('EMAIL DOMAIN RESTRICTION (optional)',f.domain,e=>set('domain',e.target.value),'e.g. .mil or example.com')}
       <div style={{background:'var(--panel)',border:'1px solid #1e3a5f',borderRadius:4,
         padding:12,marginBottom:16,fontSize:11,color:'var(--text-mute)',lineHeight:1.9}}>
         After creation: generate bootstrap token → ISSM creates account →

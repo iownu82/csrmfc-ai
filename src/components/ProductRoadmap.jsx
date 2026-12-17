@@ -8,13 +8,13 @@ const mono = { fontFamily:"'Courier New',monospace" };
 const COMPONENTS = [
   {
     category:"Authentication",
-    cloud:    { impl:"CAC + OCSP (live DoD PKI lookup) → JWT httpOnly cookie", status:"done",   note:"Real-time cert validation via DISA OCSP" },
+    cloud:    { impl:"Target: CAC + OCSP (live DoD PKI lookup) → JWT httpOnly cookie", status:"future",   note:"Real-time cert validation via DISA OCSP" },
     onprem:   { impl:"CAC + CRL (cached, no internet) → JWT, locally signed",  status:"delta",  note:"Must cache CRL — no internet for OCSP in air-gap" },
     sap:      { impl:"CAC + CRL + compartment indoctrination check",             status:"future", note:"SSO-managed access list integrated into auth flow" },
   },
   {
     category:"AI / Analysis Engine",
-    cloud:    { impl:"AWS Bedrock — Claude 3.7 Sonnet (IL4/IL5 authorized)",    status:"done",   note:"FIPS endpoint: bedrock-runtime-fips.us-gov-west-1" },
+    cloud:    { impl:"AWS Bedrock in GovCloud — Claude (Target: IL4/IL5)",     status:"future",   note:"FIPS endpoint: bedrock-runtime-fips.us-gov-west-1" },
     onprem:   { impl:"Ollama — Llama 3 / Mistral 7B running locally on GPU",    status:"delta",  note:"Model weights shipped with install package. No external calls." },
     sap:      { impl:"Ollama — same, but on SAP-enclave hardware",               status:"future", note:"Model must be reviewed and approved by program security" },
   },
@@ -101,13 +101,13 @@ const ROADMAP = [
     revenue:"$50–150K ARR",
   },
   {
-    phase:"Q2–Q3 2026", label:"Phase 3", title:"FedRAMP + DoD IL4 Authorization",
+    phase:"Q2–Q3 2026", label:"Phase 3", title:"Target: FedRAMP + DoD IL4 Authorization",
     version:"cloud", color:"#1A7AFF",
     milestones:[
       "Engage 3PAO for FedRAMP Moderate assessment",
       "Complete CSRMFC AI's own SSP (dogfooding)",
       "FedRAMP Ready designation",
-      "DoD IL4 Provisional Authorization (DISA)",
+      "Target: DoD IL4 Provisional Authorization (DISA)",
       "DISA APL application",
       "GSA IT Schedule 70 contract vehicle",
       "First direct DoD component customer",
@@ -142,7 +142,6 @@ const ROADMAP = [
       "HSM integration for NSA-approved cryptography",
       "Program-specific STIG content support",
       "Custom SAP update approval workflow",
-      "F-35 JSF program pilot (internal validation)",
     ],
     target:"SAP program certifications, classified contracts",
     revenue:"High-value sole-source program contracts",
@@ -310,9 +309,8 @@ export default function ProductRoadmap() {
             <div style={{ background:"rgba(255,215,0,0.05)", border:`1px solid rgba(255,215,0,0.2)`, borderRadius:10, padding:18, marginBottom:18 }}>
               <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.gold, marginBottom:8 }}>⬛ SAP PROGRAMS — WHAT MAKES THEM DIFFERENT</div>
               <div style={{ fontSize:12, color:C.dim, lineHeight:1.8 }}>
-                Special Access Programs (SAP) are the most sensitive DoD programs — F-35 weapons system data, nuclear systems, ISR collection, special operations programs. 
-                SAP compliance is identical in framework to standard RMF (still 800-53) but the operating environment, personnel access model, and output handling are fundamentally different. 
-                Your LM / F-35 background is direct experience with this world.
+                Special Access Programs (SAP) are the most sensitive DoD programs — weapons system data, nuclear systems, ISR collection, special operations programs. 
+                SAP compliance is identical in framework to standard RMF (still 800-53) but the operating environment, personnel access model, and output handling are fundamentally different.
               </div>
             </div>
             {[
@@ -332,7 +330,7 @@ export default function ProductRoadmap() {
                 color:C.red,
                 items:[
                   { heading:"Program-specific compartment markings", body:"A POAM in a SAP program doesn't just say 'SECRET.' It has the full classification string: 'SECRET // SAR-XX // NOFORN // RELIDO' where SAR-XX is the Special Access Required indicator for that specific program. CSRMFC AI needs an admin-configurable classification string field." },
-                  { heading:"Vulnerability data classification", body:"The vulnerability findings themselves may be classified above SECRET if they reveal capabilities or limitations of the weapons system. The CVSS score of a vulnerability in the F-35 fire control system is not unclassified data." },
+                  { heading:"Vulnerability data classification", body:"The vulnerability findings themselves may be classified above SECRET if they reveal capabilities or limitations of the weapons system. The CVSS score of a vulnerability in a weapons system's fire control system is not unclassified data." },
                   { heading:"Document control", body:"ATO packages and POAMs generated in a SAP environment must go through classified document control — tracked, numbered, distributed by need-to-know. CSRMFC AI's report download function needs to interface with or log to whatever document tracking system the program uses." },
                 ]
               },
@@ -354,16 +352,6 @@ export default function ProductRoadmap() {
                   { heading:"No internet-based updates ever", body:"CSRMFC AI on-prem updates for SAP environments are delivered via program-specific classified media handling procedures. This means packaging updates as signed, hash-verified archives that a classified sysadmin transfers via approved removable media." },
                   { heading:"PSO approval required", body:"Unlike a standard classified update process (ISSM + AO approve), SAP updates require PSO involvement. The update manifest — listing every changed file, new capability, and security fix — must be reviewed before installation." },
                   { heading:"LLM model updates", body:"If the AI model is updated (e.g., Llama 3 → Llama 3.1), the model weights themselves must go through the same approval process. Model weights are large (7–70GB) — this needs an efficient media transfer process for the classified context." },
-                ]
-              },
-              {
-                title:"F-35 JSF Specific Context",
-                icon:"✈",
-                color:C.orange,
-                items:[
-                  { heading:"Dual classification levels", body:"F-35 data exists at multiple levels — unclassified, CUI, Secret, and TS/SAP depending on what system and what data. A single ISSO often has to move between these environments. CSRMFC AI should eventually support separate instances for each level, each with appropriate controls." },
-                  { heading:"Your competitive moat", body:"You've operated in this environment. Most GRC vendors haven't been within 100 miles of a SAP program. Your ability to design CSRMFC AI correctly for this context — classification markings, PSO roles, document control, compartment tracking — is a genuine moat that no Vanta, Drata, or Tugboat Logic can claim." },
-                  { heading:"The sales path", body:"SAP program contracts are almost always sole-source after initial qualification. If you become the tool of record for one F-35 SAP environment, that contract has a very long tail and very low competitive pressure. These programs don't re-compete their security tools every year." },
                 ]
               },
             ].map((section, si) => (

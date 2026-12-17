@@ -9,8 +9,8 @@
  */
 
 export const DEMO_ORGS=[
-  {id:'o1',name:'F-35 JSF Program',slug:'f35-jsf',type:'dod_program',status:'active',
-   created:'2026-03-01',members:4,issm:'j.smith@lm.mil',isso:'j.doe@lm.mil'},
+  {id:'o1',name:'Example Mission Program',slug:'example-mission',type:'dod_program',status:'active',
+   created:'2026-03-01',members:4,issm:'j.smith@prime.example',isso:'j.doe@prime.example'},
   {id:'o2',name:'Raytheon AMRAAM',slug:'raytheon-amraam',type:'prime_contractor',status:'active',
    created:'2026-03-15',members:2,issm:'r.jones@raytheon.mil',isso:'—'},
   {id:'o3',name:'AcmeDef LLC',slug:'acmedef-cmmc',type:'cmmc_sb',status:'bootstrap',
@@ -20,10 +20,10 @@ export const DEMO_USERS=[
   {id:'u1',name:'Fredrick Ballard',email:'admin@ballardis3.com',org:'Ballard IS3',
    role:'issm',status:'active',last_login:'2026-04-06',cyber:'2027-01-15',mfa:true,
    locked:false,locked_reason:''},
-  {id:'u2',name:'John Smith',email:'j.smith@lm.mil',org:'F-35 JSF Program',
+  {id:'u2',name:'John Smith',email:'j.smith@prime.example',org:'Example Mission Program',
    role:'issm',status:'active',last_login:'2026-04-05',cyber:'2026-11-20',mfa:true,
    locked:false,locked_reason:''},
-  {id:'u3',name:'Jane Doe',email:'j.doe@lm.mil',org:'F-35 JSF Program',
+  {id:'u3',name:'Jane Doe',email:'j.doe@prime.example',org:'Example Mission Program',
    role:'isso',status:'active',last_login:'2026-04-04',cyber:'2026-12-10',mfa:true,
    locked:false,locked_reason:''},
   {id:'u4',name:'Bob Wilson',email:'b.wilson@raytheon.mil',org:'Raytheon AMRAAM',
@@ -37,7 +37,7 @@ export const DEMO_AUDIT=[
    action:'LOGIN_FAIL',ip:'10.5.2.88'},
   {id:3,ts:'2026-04-06 14:29',actor:'SYSTEM',role:'system',org:'Raytheon AMRAAM',
    action:'ACCOUNT_LOCKED',ip:'10.5.2.88'},
-  {id:4,ts:'2026-04-06 13:15',actor:'j.smith@lm.mil',role:'issm',org:'F-35 JSF Program',
+  {id:4,ts:'2026-04-06 13:15',actor:'j.smith@prime.example',role:'issm',org:'Example Mission Program',
    action:'CERT_UPLOADED',ip:'10.1.5.4'},
   {id:5,ts:'2026-04-05 16:45',actor:'admin@ballardis3.com',role:'issm',org:'Ballard IS3',
    action:'ORG_CREATED',ip:'192.168.1.100'},

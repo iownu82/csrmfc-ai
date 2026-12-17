@@ -510,7 +510,7 @@ export default function SelfAssessment() {
                       <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>AI-ASSISTED STATEMENT GENERATION</div>
                       <div style={{ background:"rgba(0,212,170,0.05)", border:`1px solid rgba(0,212,170,0.2)`, borderRadius:8, padding:16, marginBottom:14 }}>
                         <div style={{ fontSize:12, color:C.textDim, lineHeight:1.7 }}>
-                          Claude AI (IL4/IL5 authorized via AWS Bedrock GovCloud) can help you:
+                          Claude AI (via AWS Bedrock GovCloud · Target: IL4/IL5) can help you:
                         </div>
                         <div style={{ marginTop:10, display:"flex", flexDirection:"column", gap:8 }}>
                           {["Draft an implementation statement based on your system description","Identify gaps between your current statement and assessment objectives","Suggest evidence you should collect to support this control","Map this control to CMMC 2.0 and 800-171 requirements"].map((item,i) => (

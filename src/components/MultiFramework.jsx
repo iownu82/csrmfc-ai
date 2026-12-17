@@ -173,7 +173,7 @@ export default function MultiFramework() {
         {/* Deploy mode toggle */}
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
           <span style={{ ...mono, fontSize:11, color:C.textMute }}>DEPLOY MODE:</span>
-          {[["dod","🏛 DoD Site"],["contractor","🏢 Contractor Site"],["dual","⚡ Dual (LM/F-35)"]].map(([m,l]) => (
+          {[["dod","🏛 DoD Site"],["contractor","🏢 Contractor Site"],["dual","⚡ Dual (DoD site + contractor)"]].map(([m,l]) => (
             <button key={m} onClick={() => setDeployMode(m)}
               style={{ ...mono, background:deployMode===m?"rgba(0,212,170,0.08)":"transparent", border:`1px solid ${deployMode===m?"rgba(0,212,170,0.3)":C.border}`, color:deployMode===m?C.teal:C.textMute, borderRadius:4, padding:"4px 10px", cursor:"pointer", fontSize:11, fontWeight:deployMode===m?700:400 }}>{l}</button>
           ))}
@@ -186,7 +186,7 @@ export default function MultiFramework() {
           <>
             
             <span style={{ fontSize:11, color:C.textDim }}>
-              <strong style={{ color:"#AA66FF" }}>Dual Mode Active (LM / F-35 JSF)</strong> — One assessment satisfies: NIST 800-53 Rev 5 (DoD ATO) + NIST 800-171 (DFARS) + CMMC 2.0 Level 2/3 (LM contractor) + CSRMC (DoD Sep 2025) simultaneously.
+              <strong style={{ color:"#AA66FF" }}>Dual Mode Active (DoD site + contractor)</strong> — One assessment satisfies: NIST 800-53 Rev 5 (DoD ATO) + NIST 800-171 (DFARS) + CMMC 2.0 Level 2/3 (contractor) + CSRMC (DoD Sep 2025) simultaneously.
             </span>
           </>
         )}
@@ -358,7 +358,7 @@ export default function MultiFramework() {
               );
             })}
             <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:12, padding:"10px 12px", background:C.panel, borderRadius:6, border:`1px solid ${C.border}` }}>
-              💡 Every row above represents one assessment that simultaneously satisfies requirements across NIST 800-53, 800-171, CMMC, and CSRMC. For LM/F-35: your DoD site assessment and your contractor CMMC assessment draw from the same control database — no duplicate work.
+              💡 Every row above represents one assessment that simultaneously satisfies requirements across NIST 800-53, 800-171, CMMC, and CSRMC. For a contractor supporting a DoD program: your DoD site assessment and your contractor CMMC assessment draw from the same control database — no duplicate work.
             </div>
           </div>
         )}
@@ -414,12 +414,12 @@ export default function MultiFramework() {
                 <div style={{ ...mono, fontSize:56, fontWeight:900, color:sprs==null?C.textMute:C.green, lineHeight:1 }}>{sprs ?? "—"}</div>
                 <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:4 }}>out of 110 maximum</div>
                 <div style={{ fontSize:11, color:C.textDim, marginTop:8, lineHeight:1.7 }}>
-                  This score is self-assessed and submitted by LM to the DoD Supplier Performance Risk System (SPRS) portal. 
+                  This score is self-assessed and submitted by the contractor to the DoD Supplier Performance Risk System (SPRS) portal. 
                   Required under DFARS 252.204-7019. Contracting officers review before award.
                 </div>
               </div>
               <div style={{ background:C.panelAlt, border:`1px solid ${C.border}`, borderRadius:6, padding:12 }}>
-                <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:8 }}>DFARS OBLIGATIONS FOR F-35/LM</div>
+                <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:8 }}>DFARS OBLIGATIONS FOR DEFENSE CONTRACTORS</div>
                 {[
                   ["252.204-7012","Safeguarding Covered Defense Information","CRITICAL — 72hr incident report"],
                   ["252.204-7019","NIST SP 800-171 DoD Assessment Requirements","Required — SPRS score submission"],
@@ -438,11 +438,11 @@ export default function MultiFramework() {
             </div>
             <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
               <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16 }}>
-                <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>CMMC LEVEL REQUIREMENTS FOR F-35</div>
+                <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>CMMC LEVEL REQUIREMENTS</div>
                 {[
                   { level:"Level 1", score:DEMO_CMMC_READINESS.l1 ?? null, color:C.green, note:"17 basic practices. FAR 52.204-21. Annual self-assessment.", req:"All DoD contractors handling FCI" },
-                  { level:"Level 2", score:DEMO_CMMC_READINESS.l2 ?? null, color:C.teal, note:"110 practices (800-171). C3PAO assessment. Annual affirmation.", req:"Contractors handling CUI (most LM contracts)" },
-                  { level:"Level 3", score:DEMO_CMMC_READINESS.l3 ?? null, color:C.orange, note:"134 practices (800-171 + 800-172). DIBCAC (gov't-led). F-35 likely requires this.", req:"High-value/critical programs (JSF, nuclear, etc.)" },
+                  { level:"Level 2", score:DEMO_CMMC_READINESS.l2 ?? null, color:C.teal, note:"110 practices (800-171). C3PAO assessment. Annual affirmation.", req:"Contractors handling CUI (most DoD contracts)" },
+                  { level:"Level 3", score:DEMO_CMMC_READINESS.l3 ?? null, color:C.orange, note:"134 practices (800-171 + 800-172). DIBCAC (gov't-led). Critical programs likely require this.", req:"High-value/critical programs (weapons systems, nuclear, etc.)" },
                 ].map(l => (
                   <div key={l.level} style={{ marginBottom:12, padding:"10px 12px", background:C.panelAlt, border:`1px solid ${l.color}30`, borderRadius:6 }}>
                     <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:6 }}>
@@ -458,9 +458,9 @@ export default function MultiFramework() {
                 ))}
               </div>
               <div style={{ background:C.panel, border:`2px solid rgba(170,102,255,0.3)`, borderRadius:8, padding:16 }}>
-                <div style={{ ...mono, fontSize:11, color:"#AA66FF", letterSpacing:1, marginBottom:8 }}>WHY DUAL MODE MATTERS FOR F-35/LM</div>
+                <div style={{ ...mono, fontSize:11, color:"#AA66FF", letterSpacing:1, marginBottom:8 }}>WHY DUAL MODE MATTERS</div>
                 <div style={{ fontSize:11, color:C.textDim, lineHeight:1.8 }}>
-                  Your F-35 work requires maintaining compliance with <strong style={{ color:C.teal }}>NIST 800-53 Rev 5 + CSRMC</strong> for the DoD network side AND <strong style={{ color:C.blue }}>CMMC Level 3 + 800-171</strong> for the LM contractor side. CSRMFC AI's dual mode means one control assessment automatically satisfies both. Your team doesn't run two parallel compliance programs — you run one and export two packages.
+                  Contractor work on a DoD program requires maintaining compliance with <strong style={{ color:C.teal }}>NIST 800-53 Rev 5 + CSRMC</strong> for the DoD network side AND <strong style={{ color:C.blue }}>CMMC Level 3 + 800-171</strong> for the contractor side. CSRMFC AI's dual mode means one control assessment automatically satisfies both. Your team doesn't run two parallel compliance programs — you run one and export two packages.
                 </div>
               </div>
             </div>

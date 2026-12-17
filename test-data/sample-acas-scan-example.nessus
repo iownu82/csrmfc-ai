@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <NessusClientData_v2>
 <Policy>
-<policyName>F-35 FTN Compliance Scan Policy</policyName>
+<policyName>Example Program Compliance Scan Policy</policyName>
 <Preferences>
 <ServerPreferences>
 <preference><name>max_hosts</name><value>30</value></preference>
@@ -11,12 +11,12 @@
 </ServerPreferences>
 </Preferences>
 </Policy>
-<Report name="F35-FTN-PROD-COMPLIANCE-2026-04-05" xmlns:cm="http://www.nessus.org/cm">
+<Report name="EXAMPLE-PROD-COMPLIANCE-2026-04-05" xmlns:cm="http://www.nessus.org/cm">
 
-<ReportHost name="ftn-web-01.f35.lm.mil">
+<ReportHost name="web-01.program.example">
 <HostProperties>
 <tag name="host-ip">10.42.17.22</tag>
-<tag name="host-fqdn">ftn-web-01.f35.lm.mil</tag>
+<tag name="host-fqdn">web-01.program.example</tag>
 <tag name="operating-system">Microsoft Windows Server 2022 Standard</tag>
 <tag name="mac-address">00:50:56:a8:4c:1e</tag>
 <tag name="HOST_START">Sat Apr 5 08:14:22 2026</tag>
@@ -119,10 +119,10 @@ Required: 3</plugin_output>
 
 </ReportHost>
 
-<ReportHost name="ftn-db-01.f35.lm.mil">
+<ReportHost name="db-01.program.example">
 <HostProperties>
 <tag name="host-ip">10.42.17.45</tag>
-<tag name="host-fqdn">ftn-db-01.f35.lm.mil</tag>
+<tag name="host-fqdn">db-01.program.example</tag>
 <tag name="operating-system">Red Hat Enterprise Linux 9.4</tag>
 <tag name="mac-address">00:50:56:a8:7d:2b</tag>
 <tag name="HOST_START">Sat Apr 5 09:03:11 2026</tag>
@@ -208,10 +208,10 @@ Required: 3</plugin_output>
 
 </ReportHost>
 
-<ReportHost name="ftn-dc-01.f35.lm.mil">
+<ReportHost name="dc-01.program.example">
 <HostProperties>
 <tag name="host-ip">10.42.17.10</tag>
-<tag name="host-fqdn">ftn-dc-01.f35.lm.mil</tag>
+<tag name="host-fqdn">dc-01.program.example</tag>
 <tag name="operating-system">Microsoft Windows Server 2022 Datacenter</tag>
 <tag name="mac-address">00:50:56:a8:1f:34</tag>
 <tag name="HOST_START">Sat Apr 5 09:49:00 2026</tag>

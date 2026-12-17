@@ -91,7 +91,7 @@ Total 24 days. Zero buffer. Scope cut, not date slipped.
 - [ ] Build target list of 50 DIB SMBs pursuing CMMC L2:
   - Pull from SAM.gov Contract Awards CSV filtered by NAICS 336413/336412/334511/332710/336414/541712/541330/541715 + set-aside flags
   - Pull from Cyber AB Marketplace (registered CMMC organizations)
-  - Pull 10 warm connections from LinkedIn (LM F-35, RTX AOC, Buffalo Group)
+  - Pull 10 warm connections from LinkedIn (prior DoD program, AOC and Army DCO colleagues)
 - [ ] Enrich with company size, website, CEO/CISO name, warm connection path if any
 
 ### Tue Dec 23 — Day 11 (Sales: outbound)
@@ -168,7 +168,7 @@ Total 24 days. Zero buffer. Scope cut, not date slipped.
 
 ### Mon Jan 5 — Day 24 (PTO day 0 → return to work)
 - Light day — no BIS3 code
-- Review calendar for the week ahead (LM day job resumes + first BIS3 discovery calls)
+- Review calendar for the week ahead (day job resumes + first BIS3 discovery calls)
 - Transition to 15-20 hrs/wk sustainable pace
 
 ---
