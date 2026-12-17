@@ -286,7 +286,15 @@ export function exportToCSV(items) {
     return p.milestones.map(ms => toRow(p, ms));
   });
 
-  const esc = v => '"' + String(v == null ? '' : v).split('"').join('""') + '"';
+  // CSV injection guard (OWASP): a cell starting with = + - @ TAB or CR is
+  // treated as a formula by Excel/LibreOffice. Weakness/description/comments
+  // carry scanner-supplied text (Nessus plugin output), so prefix with ' to
+  // force text. Numeric CVSS values never start with these characters.
+  const esc = v => {
+    let t = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.split('"').join('""') + '"';
+  };
   const csv = [headers, ...rows].map(r => r.map(esc).join(',')).join('\n');
 
   // eMASS expects UTF-8 BOM so Excel recognizes special characters
