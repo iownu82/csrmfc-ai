@@ -40,7 +40,7 @@ const S = { BANNER:'rr_banner_v1', ATM:'rr_atm_', LCK:'rr_lck_' };
 
 // Add React.lazy for the demo UI loader.
 // Build-time env flags imported from src/env.js (single source of truth
-// used across Auth, AdminConsole, rsaService, SetupPage, ISSOInviteAcceptance).
+// used across Auth, AdminConsole, SetupPage, ISSOInviteAcceptance).
 import { BACKEND_CONFIGURED, DEMO_MODE_ENABLED } from '../env.js';
 
 // Kept as an alias during migration so any grep finds its replacement.
