@@ -144,6 +144,10 @@ export default defineConfig({
         find: /^\.\.\/demo\/networkScannerFixtures\.js$/,
         replacement: path.resolve(__dirname, 'src/demo/networkScannerFixtures.stub.js'),
       },
+      {
+        find: /^\.\.\/demo\/dashboardFixtures\.js$/,
+        replacement: path.resolve(__dirname, 'src/demo/dashboardFixtures.stub.js'),
+      },
     ],
   },
 })
