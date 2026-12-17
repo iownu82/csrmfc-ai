@@ -14,38 +14,6 @@ const C = {
 
 const CAT_COLORS = { 'CAT I': 'var(--rr-red)', 'CAT II': 'var(--rr-orange)', 'CAT III': 'var(--rr-gold)' };
 
-const DEMO_ALERTS = [
-  {
-    id:'SE-003', ruleId:'V-220706', title:'Account lockout threshold must be 3 attempts',
-    cat:'CAT I', family:'Windows Server 2022', status:'pending',
-    submittedBy:'J. Martinez (SysAdmin)', submittedAt:'2026-04-09 11:42',
-    notes:'Applied via Default Domain Policy GPO. RSOP confirms lockout threshold = 3. Service restart not required.',
-    hasScreenshot: true,
-  },
-  {
-    id:'SE-004', ruleId:'V-254315', title:'Windows Server must use FIPS-compliant algorithms',
-    cat:'CAT II', family:'Windows Server 2022', status:'pending',
-    submittedBy:'J. Martinez (SysAdmin)', submittedAt:'2026-04-09 09:18',
-    notes:'Registry key set: HKLM\\System\\CurrentControlSet\\Control\\Lsa\\FIPSAlgorithmPolicy\\Enabled = 1. System rebooted.',
-    hasScreenshot: true,
-  },
-  {
-    id:'SE-002', ruleId:'V-220712', title:'Local administrator accounts must be disabled',
-    cat:'CAT II', family:'Windows Server 2022', status:'approved',
-    submittedBy:'K. Thompson (SysAdmin)', submittedAt:'2026-04-08 14:32',
-    notes:'Built-in Administrator account disabled via GPO. Confirmed via net user command output.',
-    hasScreenshot: true, approvedBy:'ISSO', approvedAt:'2026-04-08 15:45',
-  },
-  {
-    id:'SE-001', ruleId:'V-220826', title:'Windows event log size must be 32768 KB',
-    cat:'CAT II', family:'Windows Server 2022', status:'rejected',
-    submittedBy:'K. Thompson (SysAdmin)', submittedAt:'2026-04-07 16:20',
-    notes:'Set via GPO.',
-    hasScreenshot: true, rejectedBy:'ISSO', rejectedAt:'2026-04-07 17:00',
-    rejectionReason:'Screenshot does not show the correct GPO path. Please resubmit with RSOP screenshot showing the effective setting.',
-  },
-];
-
 export default function STIGAlerts({ role }) {
   const [alerts, setAlerts] = useState(() => loadSubmissions());
   const [selected, setSelected] = useState(null);

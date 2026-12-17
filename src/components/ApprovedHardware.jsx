@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_HW, DEMO_SW } from '../demo/approvedInventoryFixtures.js';
 const mono = { fontFamily:"'Courier New',monospace" };
 const IS_HW = true;
 const STORE_KEY = IS_HW ? 'rr_approved_hw_v1' : 'rr_approved_sw_v1';
@@ -8,17 +10,6 @@ const CAT_COLORS_HW = { 'Workstation':'#0055cc', 'Server':'#7700cc', 'Network De
 const CAT_COLORS_SW = { 'Operating System':'#7700cc', 'Security Tool':'#cc2222', 'Office / Productivity':'#0055cc', 'Development':'#cc6600', 'Network / Monitoring':'#00aa44', 'Database':'#aaaa00', 'Virtualization':'#cc44aa', 'Communication':'#555', 'Other':'#555' };
 const CAT_COLORS = IS_HW ? CAT_COLORS_HW : CAT_COLORS_SW;
 const STIG_COLOR = { 'Yes':'#00aa44', 'No':'#cc2222', 'Partial':'#cc8800' };
-
-const DEMO_HW = [
-  { id:'hw1', name:'Dell Precision 5560', cat:'Workstation', mfg:'Dell', model:'5560', status:'Approved', classification:'CUI', stigAvail:'Yes', itr:'ITR-001', approvedBy:'F. Ballard / ISSM', conditions:'', notes:'Standard ISSM/ISSO workstation' },
-  { id:'hw2', name:'Cisco Catalyst 9300', cat:'Network Device', mfg:'Cisco', model:'C9300-48P', status:'Approved', classification:'CUI', stigAvail:'Yes', itr:'ITR-002', approvedBy:'F. Ballard / ISSM', conditions:'STIG applied prior to deployment', notes:'Core switch — apply STIG before production' },
-  { id:'hw3', name:'YubiKey 5 NFC', cat:'Peripheral', mfg:'Yubico', model:'5 NFC', status:'Approved', classification:'Unclassified', stigAvail:'No', itr:'ITR-003', approvedBy:'F. Ballard / ISSM', conditions:'FIDO2 PIN required', notes:'Hardware MFA token — FIDO2 + PIN configured' },
-];
-const DEMO_SW = [
-  { id:'sw1', name:'Windows 10 Enterprise', cat:'Operating System', vendor:'Microsoft', version:'22H2', latestPatch:'KB5035845', status:'Approved', license:'Government', classification:'CUI', stigAvail:'Yes', stigBench:'Microsoft Windows 10 STIG V2R8', itr:'N/A', minorUpgrade:'Yes — auto approved', approvedBy:'F. Ballard / ISSM', notes:'Minor updates auto-approved · Major upgrade to Win11 requires ITR' },
-  { id:'sw2', name:'Tenable Nessus Professional', cat:'Security Tool', vendor:'Tenable', version:'10.x', latestPatch:'10.7.4', status:'Approved', license:'Commercial', classification:'CUI', stigAvail:'Partial', stigBench:'', itr:'ITR-004', minorUpgrade:'Yes — auto approved', approvedBy:'F. Ballard / ISSM', notes:'ACAS scanner — required for pre/post scan ITR process' },
-  { id:'sw3', name:'Microsoft Office 365', cat:'Office / Productivity', vendor:'Microsoft', version:'Current Channel', latestPatch:'Current', status:'Approved', license:'Government', classification:'CUI', stigAvail:'Yes', stigBench:'Microsoft Office 365 ProPlus STIG', itr:'N/A', minorUpgrade:'Yes — auto approved', approvedBy:'F. Ballard / ISSM', notes:'GCC tenant required for CUI data' },
-];
 
 function loadItems() {
   try { const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null'); return s||null; } catch { return null; }
@@ -232,7 +223,7 @@ export default function ApprovedList({ readOnly = false }) {
         })}
         {filtered.length===0&&(
           <div style={{textAlign:'center',padding:30,color:'var(--text-mute)',fontSize:12}}>
-            No items match your search
+            {items.length ? 'No items match your search' : `No approved ${IS_HW ? 'hardware' : 'software'} yet. Add the first item once it clears ITR review.`}
           </div>
         )}
       </div>

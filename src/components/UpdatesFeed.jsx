@@ -1,43 +1,18 @@
 import { useState } from 'react';
 import { sha256 } from '../auth/crypto.js';
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_UPDATES, DEMO_LAST_POLLED } from '../demo/updatesFeedFixtures.js';
 
 const mono={fontFamily:"'Courier New',monospace"};
 const SEV_C={CRITICAL:'#E63946',HIGH:'#FF8800',MEDIUM:'#E6B800',LOW:'var(--text-mute)',INFO:'var(--text-mute)'};
 const CAT_L={CVE:'CVE',IAVA:'IAVA/IAVB',KEV:'CISA KEV',STIG_UPDATE:'STIG',POLICY:'POLICY',CNSSI:'CNSSI 1253',JSIG:'JSIG'};
-const DEMO=[
-  {id:'CVE-2026-1234',source:'NIST NVD',cat:'CVE',sev:'CRITICAL',cvss:9.8,date:'2026-04-05',transferred:false,
-   title:'Windows NTLM Authentication Remote Code Execution',
-   desc:'Critical NTLM vulnerability allows unauthenticated RCE on domain controllers. Patch immediately.'},
-  {id:'IAVA-2026-A-0041',source:'DISA IAVA',cat:'IAVA',sev:'HIGH',cvss:8.6,date:'2026-04-04',transferred:false,
-   title:'Cisco IOS XE Web UI Privilege Escalation',
-   desc:'Cisco IOS XE Web UI allows authenticated remote attacker to gain root via privilege escalation.'},
-  {id:'KEV-2026-0312',source:'CISA KEV',cat:'KEV',sev:'CRITICAL',cvss:9.3,date:'2026-04-03',transferred:false,
-   title:'Palo Alto PAN-OS Authentication Bypass — Actively Exploited',
-   desc:'PAN-OS auth bypass is being actively exploited. CISA mandates federal remediation within 3 days.'},
-  {id:'STIG-V-254478',source:'DISA STIG',cat:'STIG_UPDATE',sev:'HIGH',cvss:null,date:'2026-04-02',transferred:true,
-   title:'Windows Server 2022 STIG V2R1 — 12 Updated Controls',
-   desc:'DISA released WS2022 STIG V2R1 with 12 updated controls including SMB signing and FIPS enforcement.'},
-  {id:'CMMC-UPD-02',source:'CMMC AB',cat:'POLICY',sev:'MEDIUM',cvss:null,date:'2026-04-01',transferred:false,
-   title:'CMMC Assessment Guide v2.2 Released',
-   desc:'Updated scoring methodology for AC.2.006 and IA.3.083. All L2 assessments after June 2026 must use v2.2.'},
-  {id:'CNSSI-2026-01',source:'CNSSI',cat:'CNSSI',sev:'HIGH',cvss:null,date:'2026-04-05',transferred:false,
-   title:'CNSSI 1253 Rev 3 — NSS Security Categorization Update',
-   desc:'Updated NSS overlay controls for MODERATE-HIGH systems. New requirements for SC-28(1) hardware encryption and IA-3 machine authentication affecting National Security Systems.'},
-  {id:'JSIG-2026-02',source:'JSIG',cat:'JSIG',sev:'HIGH',cvss:null,date:'2026-04-03',transferred:false,
-   title:'JSIG Rev 4 Errata — SAP Audit Requirements Updated',
-   desc:'Updated audit requirements for Special Access Programs. AU-2 event logging now requires CAC thumbprint in all privileged action records. Effective immediately for all SAP information systems.'},
-  {id:'CSRMC-2026-01',source:'DoD CIO',cat:'POLICY',sev:'INFO',cvss:null,date:'2026-03-28',transferred:false,
-   title:'CSRMC Phase 2 Build Guidance Released',
-   desc:'DoD CIO released Phase 2 implementation guidance outlining DevSecOps pipeline and continuous monitoring specs.'},
-];
-
 function Chip({label,color}){
   return <span style={{fontSize:11,padding:'3px 9px',borderRadius:3,fontWeight:700,
     background:color+'22',color,border:'1px solid '+color}}>{label}</span>;
 }
 
 export default function UpdatesFeed(){
-  const [items,setItems]=useState(DEMO);
+  const [items,setItems]=useState(DEMO_UPDATES);
   const [sel,setSel]=useState(new Set());
   const [filter,setFilter]=useState('ALL');
   const [busy,setBusy]=useState(false);
@@ -78,7 +53,7 @@ export default function UpdatesFeed(){
         <div>
           <div style={{fontSize:16,fontWeight:900,color:'var(--text)',letterSpacing:2}}>🔄 SECURITY UPDATES</div>
           <div style={{fontSize:10,color:'var(--text-mute)',marginTop:3}}>
-            Sources: NIST NVD · CISA KEV · DISA STIG/IAVA · CMMC AB · DoD CIO · CNSSI 1253 · JSIG · Last polled: 2026-04-06 08:00 UTC
+            Sources: NIST NVD · CISA KEV · DISA STIG/IAVA · CMMC AB · DoD CIO · CNSSI 1253 · JSIG · {DEMO_LAST_POLLED ? `Last polled: ${DEMO_LAST_POLLED}` : 'Feeds not connected — not yet polled'}
           </div>
         </div>
         <div style={{display:'flex',gap:8}}>
@@ -155,6 +130,11 @@ export default function UpdatesFeed(){
       </div>
 
       <div style={{display:'grid',gap:8}}>
+        {!shown.length&&(
+          <div style={{fontSize:11,color:'var(--text-mute)',padding:'16px 4px'}}>
+            {items.length?'No updates match this filter.':'No advisories yet. Security update feeds are not connected in this deployment.'}
+          </div>
+        )}
         {shown.map(u=>(
           <div key={u.id} onClick={()=>!u.transferred&&toggle(u.id)}
             style={{background:sel.has(u.id)?'var(--panel-active)':'var(--panel)',

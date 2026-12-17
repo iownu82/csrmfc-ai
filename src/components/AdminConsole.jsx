@@ -2,46 +2,13 @@ import { useState } from 'react';
 import { DEMO_MODE_ENABLED } from '../env.js';
 import { sha256, generateNonce } from '../auth/crypto.js';
 import { useAuth } from './Auth.jsx';
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_ORGS, DEMO_USERS, DEMO_AUDIT } from '../demo/adminConsoleFixtures.js';
 
 const mono={fontFamily:"'Courier New',monospace"};
 const ACTION_C={LOGIN_SUCCESS:'#00cc66',LOGIN_FAIL:'#cc4444',ACCOUNT_LOCKED:'#cc2222',
   ACCOUNT_UNLOCKED:'#00aa44',CERT_UPLOADED:'#4a9fd4',ORG_CREATED:'#aa77ff',
   POAM_UPDATED:'#ffaa44',SESSION_EXPIRED:'#886600'};
-const DEMO_ORGS=[
-  {id:'o1',name:'F-35 JSF Program',slug:'f35-jsf',type:'dod_program',status:'active',
-   created:'2026-03-01',members:4,issm:'j.smith@lm.mil',isso:'j.doe@lm.mil'},
-  {id:'o2',name:'Raytheon AMRAAM',slug:'raytheon-amraam',type:'prime_contractor',status:'active',
-   created:'2026-03-15',members:2,issm:'r.jones@raytheon.mil',isso:'—'},
-  {id:'o3',name:'AcmeDef LLC',slug:'acmedef-cmmc',type:'cmmc_sb',status:'bootstrap',
-   created:'2026-04-01',members:0,issm:'—',isso:'—'},
-];
-const DEMO_USERS=[
-  {id:'u1',name:'Fredrick Ballard',email:'admin@ballardis3.com',org:'Ballard IS3',
-   role:'issm',status:'active',last_login:'2026-04-06',cyber:'2027-01-15',mfa:true,
-   locked:false,locked_reason:''},
-  {id:'u2',name:'John Smith',email:'j.smith@lm.mil',org:'F-35 JSF Program',
-   role:'issm',status:'active',last_login:'2026-04-05',cyber:'2026-11-20',mfa:true,
-   locked:false,locked_reason:''},
-  {id:'u3',name:'Jane Doe',email:'j.doe@lm.mil',org:'F-35 JSF Program',
-   role:'isso',status:'active',last_login:'2026-04-04',cyber:'2026-12-10',mfa:true,
-   locked:false,locked_reason:''},
-  {id:'u4',name:'Bob Wilson',email:'b.wilson@raytheon.mil',org:'Raytheon AMRAAM',
-   role:'issm',status:'locked',last_login:'2026-04-03',cyber:'2026-09-01',mfa:true,
-   locked:true,locked_reason:'3 failed login attempts (AC-7)'},
-];
-const DEMO_AUDIT=[
-  {id:1,ts:'2026-04-06 14:32',actor:'admin@ballardis3.com',role:'issm',org:'Ballard IS3',
-   action:'LOGIN_SUCCESS',ip:'192.168.1.100'},
-  {id:2,ts:'2026-04-06 14:28',actor:'b.wilson@raytheon.mil',role:'issm',org:'Raytheon AMRAAM',
-   action:'LOGIN_FAIL',ip:'10.5.2.88'},
-  {id:3,ts:'2026-04-06 14:29',actor:'SYSTEM',role:'system',org:'Raytheon AMRAAM',
-   action:'ACCOUNT_LOCKED',ip:'10.5.2.88'},
-  {id:4,ts:'2026-04-06 13:15',actor:'j.smith@lm.mil',role:'issm',org:'F-35 JSF Program',
-   action:'CERT_UPLOADED',ip:'10.1.5.4'},
-  {id:5,ts:'2026-04-05 16:45',actor:'admin@ballardis3.com',role:'issm',org:'Ballard IS3',
-   action:'ORG_CREATED',ip:'192.168.1.100'},
-];
-
 function Btn({onClick,children,variant='primary',sm,disabled}){
   const s={...mono,cursor:disabled?'not-allowed':'pointer',fontWeight:700,
     letterSpacing:1,borderRadius:4,padding:sm?'5px 12px':'9px 20px',
@@ -158,6 +125,7 @@ export default function AdminConsole(){
             <Btn onClick={()=>setTab('create')}>➕ NEW ORG</Btn>
           </div>
           <div style={{display:'grid',gap:10}}>
+            {!orgs.length&&<div style={{fontSize:11,color:'var(--text-mute)',padding:'12px 4px'}}>No organizations yet. Use NEW ORG to create the first tenant.</div>}
             {orgs.map(org=>{
               const sc={active:'#00cc66',bootstrap:'#ffaa44',suspended:'#cc4444'}[org.status]||'#888';
               const tc={dod_program:'DoD Program',prime_contractor:'Prime Contractor',
@@ -208,6 +176,7 @@ export default function AdminConsole(){
             USER ACCOUNTS ({users.length})
           </div>
           <div style={{display:'grid',gap:8}}>
+            {!users.length&&<div style={{fontSize:11,color:'var(--text-mute)',padding:'12px 4px'}}>No user accounts to show. User management is not yet connected to the identity provider in this build.</div>}
             {users.map(u=>(
               <div key={u.id} style={{background:'var(--panel)',
                 border:'1px solid '+(u.locked?'#660000':'var(--border)'),
@@ -253,6 +222,11 @@ export default function AdminConsole(){
               letterSpacing:1.5,fontWeight:700}}>
               {['TIMESTAMP','ACTOR / ORG','ACTION','IP'].map((h,i)=><div key={i}>{h}</div>)}
             </div>
+            {!DEMO_AUDIT.length&&(
+              <div style={{padding:'14px',fontSize:11,color:'var(--text-mute)',borderTop:'1px solid #0d1f35'}}>
+                No audit records to display. This view is not yet connected to the backend audit service.
+              </div>
+            )}
             {DEMO_AUDIT.map(row=>(
               <div key={row.id} style={{display:'grid',gridTemplateColumns:'130px 1fr 140px 110px',
                 gap:8,padding:'10px 14px',borderTop:'1px solid #0d1f35',
