@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useColors, useTheme } from "../theme.js";
 import { DEMO_MODE_ENABLED } from "../env.js";
 import { parseNmapXml, NmapParseError, MAX_NMAP_BYTES } from "../utils/nmapParser.js";
+import { createPOAM, getAllPOAMsAsync } from "../services/poamService.js";
+import { useAuth } from "./Auth.jsx";
 
 const C = { bg:"#03080E", panel:"#060D16", panelAlt:"#08111C", panel2:"#08111C", border:"#0D1E2E", borderMd:"#152840", text:"#C8D8E8", textDim:"#7A9AB8", dim:"#7A9AB8", textMute:"#3A5570", mute:"#3A5570", white:"#F0F8FF", input:"#040C16", inputBorder:"#1A3A5C", rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C", teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444", orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF" };
 
@@ -118,6 +120,21 @@ function assessPorts(type, openPorts) {
   });
   return findings;
 }
+// ── POA&M helpers ──────────────────────────────────────────────────────────
+// Remediation ceilings by CAT; same values the Nessus importer uses so every
+// POA&M source in the tracker follows one schedule.
+const CAT_MAX_DAYS = { I:30, II:90, III:365 };
+const isoDatePlusDays = (n) => new Date(Date.now() + n*24*60*60*1000).toISOString().slice(0,10);
+const findingKey = (f) => `${f.device.ip}|${f.id}`;
+// Mirrors poamService's store-time escaping so stored descriptions compare equal.
+const storedForm = (v) => String(v ?? "").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;").trim().slice(0,2000);
+// CSV cell: quote, double quotes, and neutralize spreadsheet formulas (CSV injection),
+// since service/product strings come from an imported file.
+const csvCell = (v) => {
+  let t = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return '"' + t.split('"').join('""') + '"';
+};
 // ── Main Component ─────────────────────────────────────────────────────────
 export default function NetworkScanner() {
   const C = useColors();
@@ -137,6 +154,12 @@ export default function NetworkScanner() {
   const fileRef = useRef(null);
   const [importMeta, setImportMeta] = useState(null);
   const [importError, setImportError] = useState(null);
+  const { user, member, org, role } = useAuth();
+  const actor = { user, member, org, role };
+  const [poc, setPoc] = useState("");
+  const [poamState, setPoamState] = useState({});   // findingKey -> "adding" | "added" | "exists" | "error"
+  const [poamMsg, setPoamMsg] = useState(null);     // { kind:"ok"|"error", text }
+  const [bulkAdding, setBulkAdding] = useState(false);
   const [newTarget, setNewTarget] = useState({ ip:"", type:"cisco9300", label:"" });
   const [scanning, setScanning]   = useState(false);
   const [progress, setProgress]   = useState(0);
@@ -189,6 +212,7 @@ export default function NetworkScanner() {
         })));
         setImportMeta({ fileName:file.name, ...parsed, hosts:undefined, hostCount:parsed.hosts.length });
         setResults(null); setSelected(null); setScanLog([]); setProgress(0);
+        setPoamState({}); setPoamMsg(null);
       } catch (err) {
         setImportError(err instanceof NmapParseError ? err.message : "Could not parse file as Nmap XML.");
       }
@@ -200,6 +224,7 @@ export default function NetworkScanner() {
     if (!active.length) return;
     setScanning(true);
     setResults(null);
+    setPoamState({}); setPoamMsg(null);
     setScanLog([]);
     setProgress(0);
     setActiveTab("scan");
@@ -294,11 +319,79 @@ export default function NetworkScanner() {
   };
   const allFindings = results
     ? results.devices.flatMap(d => [
-        ...d.portFindings.map(f => ({ ...f, device:d.device })),
-        ...d.stigFindings.map(f => ({ ...f, device:d.device })),
+        ...d.portFindings.map(f => ({ ...f, device:d.device, source:d.source })),
+        ...d.stigFindings.map(f => ({ ...f, device:d.device, source:d.source })),
       ])
     : [];
   const catColor = { "I":C.red, "II":C.orange, "III":C.gold };
+  // ── POA&M creation ──
+  const toPOAM = (f) => ({
+    weakness: f.title,
+    source: f.source === "demo" ? "Network Scanner (DEMO DATA)" : "Network Scanner (Nmap import)",
+    cat: `CAT ${f.cat}`,
+    control: f.control || "",
+    stigId: /^V-\d+$/.test(f.id) ? f.id : "",
+    poc: poc.trim(),
+    resources: "",
+    scheduledDate: isoDatePlusDays(CAT_MAX_DAYS[f.cat] || 365),
+    description: `${f.finding} Host: ${f.device.label} (${f.device.ip}).`,
+    comments: f.source === "nmap" && importMeta
+      ? `Evidence: ${importMeta.fileName} (${importMeta.scanner} ${importMeta.version}${importMeta.startedAt ? `, scan started ${importMeta.startedAt}` : ""}).`
+      : "",
+    milestones: [],
+  });
+  const loadExistingKeys = async () => {
+    try {
+      const existing = await getAllPOAMsAsync();
+      return new Set(existing.map(p => `${p.weakness}|${p.description}`));
+    } catch { return new Set(); }
+  };
+  const addFindingsToPOAM = async (list) => {
+    if (!poc.trim()) { setPoamMsg({ kind:"error", text:"Point of contact is required before creating POA&M items." }); return; }
+    const pending = list.filter(f => !["added","exists","adding"].includes(poamState[findingKey(f)]));
+    if (!pending.length) return;
+    setPoamMsg(null);
+    setPoamState(prev => ({ ...prev, ...Object.fromEntries(pending.map(f => [findingKey(f), "adding"])) }));
+    const existing = await loadExistingKeys();
+    let added = 0, dup = 0, failed = 0;
+    for (const f of pending) {
+      const item = toPOAM(f);
+      const k = findingKey(f);
+      if (existing.has(`${storedForm(item.weakness)}|${storedForm(item.description)}`) || existing.has(`${item.weakness}|${item.description}`)) {
+        dup++; setPoamState(prev => ({ ...prev, [k]:"exists" })); continue;
+      }
+      const res = await createPOAM(item, actor);
+      if (res.success) { added++; setPoamState(prev => ({ ...prev, [k]:"added" })); }
+      else { failed++; setPoamState(prev => ({ ...prev, [k]:"error" })); }
+    }
+    const parts = [`${added} POA&M item(s) created`];
+    if (dup) parts.push(`${dup} already in tracker`);
+    if (failed) parts.push(`${failed} failed`);
+    setPoamMsg({ kind: failed ? "error" : "ok", text: parts.join(" · ") + (added ? " — open the POA&M Tracker to review and export to eMASS." : "") });
+  };
+  const addAllToPOAM = async () => {
+    setBulkAdding(true);
+    try { await addFindingsToPOAM(allFindings); } finally { setBulkAdding(false); }
+  };
+  const exportFindingsCSV = () => {
+    const headers = ["Host","IP","Device Type","Finding ID","CAT","Control","Title","Detail","Data Source","Evidence File","Scan Started"];
+    const rows = allFindings.map(f => [
+      f.device.label, f.device.ip, DEVICE_TYPES[f.device.type]?.label || f.device.type,
+      f.id, `CAT ${f.cat}`, f.control, f.title, f.finding,
+      f.source === "demo" ? "DEMO DATA (simulated)" : "Nmap import",
+      f.source === "nmap" ? importMeta?.fileName || "" : "",
+      f.source === "nmap" ? importMeta?.startedAt || "" : "",
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(csvCell).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `network-scan-findings_${new Date().toISOString().slice(0,10)}${results?.hasDemo ? "_DEMO" : ""}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const poamButtonLabel = (st) => ({ adding:"… ADDING", added:"✓ IN POA&M", exists:"✓ ALREADY IN POA&M", error:"✗ RETRY POA&M" }[st] || "+ POA&M");
   return (
     <div style={{ minHeight:"100vh", background:C.bg, color:C.text, fontFamily:"'Helvetica Neue',Arial,sans-serif", display:"flex", flexDirection:"column" }}>
       <style>{`::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:${C.bg}}::-webkit-scrollbar-thumb{background:${C.scroll||C.inputBorder};border-radius:2px}`}</style>
@@ -602,12 +695,30 @@ export default function NetworkScanner() {
               <div style={{ textAlign:"center", color:C.textMute, marginTop:60, fontSize:13 }}>No findings yet — import an Nmap report and click ANALYZE</div>
             ) : (
               <>
+                {/* POA&M settings */}
+                <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14, marginBottom:14 }}>
+                  <div style={{ display:"flex", gap:12, alignItems:"flex-end", flexWrap:"wrap" }}>
+                    <label style={{ flex:1, minWidth:200 }}>
+                      <div style={{ ...mono, fontSize:11, color:C.textMute, marginBottom:4 }}>POA&amp;M POINT OF CONTACT *</div>
+                      <input value={poc} onChange={e=>setPoc(e.target.value)} placeholder="e.g. J. Smith / ISSO" maxLength={200}
+                        style={{ width:"100%", boxSizing:"border-box", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"6px 10px", fontSize:11, ...mono, outline:"none" }} />
+                    </label>
+                    <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6, flex:2, minWidth:220 }}>
+                      Scheduled completion is set from today by CAT: I = {CAT_MAX_DAYS.I} days, II = {CAT_MAX_DAYS.II}, III = {CAT_MAX_DAYS.III}. Adjust individual items in the POA&amp;M Tracker.
+                    </div>
+                  </div>
+                  {poamMsg && (
+                    <div role={poamMsg.kind==="error"?"alert":"status"} style={{ ...mono, fontSize:11, marginTop:10, color:poamMsg.kind==="error"?C.red:C.green }}>
+                      {poamMsg.kind==="error"?"✗":"✓"} {poamMsg.text}
+                    </div>
+                  )}
+                </div>
                 {/* Summary KPIs */}
                 <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:10, marginBottom:16 }}>
                   {[
-                    { l:"CAT I (Critical)", v:results.catI,   c:C.red,    sub:"30-day remediation" },
-                    { l:"CAT II (High)",    v:results.catII,  c:C.orange, sub:"90-day remediation" },
-                    { l:"CAT III (Med)",    v:results.catIII, c:C.gold,   sub:"180-day remediation" },
+                    { l:"CAT I (Critical)", v:results.catI,   c:C.red,    sub:`${CAT_MAX_DAYS.I}-day remediation` },
+                    { l:"CAT II (High)",    v:results.catII,  c:C.orange, sub:`${CAT_MAX_DAYS.II}-day remediation` },
+                    { l:"CAT III (Med)",    v:results.catIII, c:C.gold,   sub:`${CAT_MAX_DAYS.III}-day remediation` },
                     { l:"Total Findings",  v:allFindings.length, c:C.white, sub:"across all devices" },
                   ].map(k => (
                     <div key={k.l} style={{ background:C.panel, border:`1px solid ${k.c}30`, borderRadius:8, padding:"12px 14px" }}>
@@ -629,9 +740,17 @@ export default function NetworkScanner() {
                           <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control}</span>
                           <span style={{ fontSize:11, color:dt?.color }}>{dt?.icon} {f.device.label} ({f.device.ip})</span>
                         </div>
-                        <button style={{ ...mono, fontSize:11, background:`${C.orange}0F`, border:`1px solid ${C.orange}30`, color:C.orange, borderRadius:4, padding:"3px 10px", cursor:"pointer", whiteSpace:"nowrap" }}>
-                          + POAM
-                        </button>
+                        {(() => {
+                          const st = poamState[findingKey(f)];
+                          const done = st === "added" || st === "exists";
+                          const busy = st === "adding";
+                          return (
+                            <button onClick={()=>addFindingsToPOAM([f])} disabled={done || busy || bulkAdding}
+                              style={{ ...mono, fontSize:11, background:done?`${C.green}0F`:`${C.orange}0F`, border:`1px solid ${done?C.green:C.orange}30`, color:done?C.green:C.orange, borderRadius:4, padding:"3px 10px", cursor:(done||busy||bulkAdding)?"default":"pointer", whiteSpace:"nowrap" }}>
+                              {poamButtonLabel(st)}
+                            </button>
+                          );
+                        })()}
                       </div>
                       <div style={{ fontSize:11, fontWeight:600, color:C.white, marginBottom:5 }}>{f.title}</div>
                       <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6 }}>{f.finding}</div>
@@ -640,11 +759,13 @@ export default function NetworkScanner() {
                 })}
                 {/* Export button */}
                 <div style={{ display:"flex", gap:10, marginTop:16 }}>
-                  <button style={{ ...mono, background:C.teal, border:"none", color:C.bg, borderRadius:5, padding:"8px 20px", cursor:"pointer", fontSize:11, fontWeight:700 }}>
-                    ↓ EXPORT ALL TO POAM (eMASS FORMAT)
+                  <button onClick={addAllToPOAM} disabled={bulkAdding || !allFindings.length}
+                    style={{ ...mono, background:(bulkAdding||!allFindings.length)?"transparent":C.teal, border:`1px solid ${C.teal}`, color:(bulkAdding||!allFindings.length)?C.textMute:C.bg, borderRadius:5, padding:"8px 20px", cursor:(bulkAdding||!allFindings.length)?"not-allowed":"pointer", fontSize:11, fontWeight:700 }}>
+                    {bulkAdding ? "… ADDING TO POA&M" : "+ ADD ALL TO POA&M TRACKER"}
                   </button>
-                  <button style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textDim, borderRadius:5, padding:"8px 16px", cursor:"pointer", fontSize:11 }}>
-                    ↓ EXPORT SCAN REPORT (PDF)
+                  <button onClick={exportFindingsCSV} disabled={!allFindings.length}
+                    style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textDim, borderRadius:5, padding:"8px 16px", cursor:allFindings.length?"pointer":"not-allowed", fontSize:11 }}>
+                    ↓ EXPORT FINDINGS (CSV)
                   </button>
                 </div>
               </>
