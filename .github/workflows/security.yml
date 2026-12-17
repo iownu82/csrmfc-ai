@@ -262,6 +262,53 @@ jobs:
           fi
 
   # ===== Terraform static analysis (tighter signal — stays as gate) =====
+  pytest:
+    name: pytest (backend lambdas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'   # matches the Lambda runtime
+          cache: pip
+          cache-dependency-path: backend-lambdas/requirements-test.txt
+      - name: Install test dependencies
+        run: pip install -r backend-lambdas/requirements-test.txt
+      - name: Run pytest
+        working-directory: backend-lambdas
+        # -m "not network": the opt-in live-feed test is deselected, so no
+        # test should be skipped in CI. pytest.ini supplies the stub env.
+        run: |
+          set -o pipefail
+          python -m pytest -m "not network" --color=no --junitxml=pytest-report.xml 2>&1 | tee pytest-output.txt
+      - name: Verify tests actually ran
+        if: always()
+        working-directory: backend-lambdas
+        run: |
+          if [ ! -s pytest-report.xml ]; then
+            echo "::error::pytest produced no JUnit report (collection error?)"; exit 1
+          fi
+          read -r tests failures errors skipped < <(python - <<'PY'
+          import xml.etree.ElementTree as ET  # our own CI artifact, not untrusted input
+          r = ET.parse("pytest-report.xml").getroot()
+          s = r if r.tag == "testsuite" else r.find("testsuite")
+          print(*(int(s.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")))
+          PY
+          )
+          ran=$((tests - skipped))
+          echo "::notice::pytest totals — tests=$tests ran=$ran failures=$failures errors=$errors skipped=$skipped"
+          if [ "$ran" -le 0 ]; then
+            echo "::error::pytest ran 0 tests — refusing to pass silently"; exit 1
+          fi
+          if [ "$failures" -ne 0 ] || [ "$errors" -ne 0 ]; then
+            echo "::error::pytest: $failures failure(s), $errors error(s)"; exit 1
+          fi
+          if [ "$skipped" -ne 0 ]; then
+            echo "::error::pytest skipped $skipped test(s) in CI. Network tests are deselected, so a skip means a test silently did not run. Fix it, or mark it 'network' if it needs a live host."
+            exit 1
+          fi
+
   tfsec:
     name: tfsec (terraform misconfig)
     runs-on: ubuntu-latest
@@ -373,7 +420,7 @@ jobs:
   # ===== Summary job for branch protection =====
   security-gate:
     name: security gate (required check)
-    needs: [gitleaks, pip-audit, npm-audit, npm-test, tfsec]  # Checkov deliberately excluded
+    needs: [gitleaks, pip-audit, npm-audit, npm-test, pytest, tfsec]  # Checkov deliberately excluded
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -383,6 +430,7 @@ jobs:
           echo "pip-audit: ${{ needs.pip-audit.result }}"
           echo "npm-audit: ${{ needs.npm-audit.result }}"
           echo "npm-test:  ${{ needs.npm-test.result }}"
+          echo "pytest:    ${{ needs.pytest.result }}"
           echo "tfsec:     ${{ needs.tfsec.result }}"
 
           failed=0
@@ -395,6 +443,7 @@ jobs:
 
           # Unit tests must actually succeed: cancelled/skipped also blocks.
           if [[ "${{ needs.npm-test.result }}" != "success" ]]; then failed=1; fi
+          if [[ "${{ needs.pytest.result }}" != "success" ]]; then failed=1; fi
 
           if [[ $failed -eq 1 ]]; then
             echo "::error::One or more gates failed (CRITICAL finding or unit tests) — block merge"

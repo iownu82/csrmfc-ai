@@ -79,3 +79,4 @@ backend-lambdas/.venv/
 backend-lambdas/**/.venv/
 __pycache__/
 *.pyc
+backend-lambdas/pytest-report.xml
