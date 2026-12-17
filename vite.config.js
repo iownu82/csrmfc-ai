@@ -148,6 +148,12 @@ export default defineConfig({
         find: /^\.\.\/demo\/dashboardFixtures\.js$/,
         replacement: path.resolve(__dirname, 'src/demo/dashboardFixtures.stub.js'),
       },
+      // Generic rule: any ../demo/<name>Fixtures.js resolves to its .stub.js.
+      // A fixture added without a stub fails the production build (fail closed).
+      {
+        find: /^\.\.\/demo\/(\w+Fixtures)\.js$/,
+        replacement: path.resolve(__dirname, 'src/demo') + '/$1.stub.js',
+      },
     ],
   },
 })
