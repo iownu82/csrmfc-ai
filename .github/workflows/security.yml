@@ -10,6 +10,8 @@ name: security
 #                         100-200 findings day one; pre-merge triage is not feasible.
 #                         False positives captured in .checkov.yaml.
 #
+# Unit tests (npm test) hard-fail and feed the security gate.
+#
 # Scans run on PRs to main, every push to main, and weekly cron (Monday 05:00 CT).
 
 on:
@@ -218,6 +220,47 @@ jobs:
           path: npm-audit.json
           retention-days: 30
 
+  # ===== Unit tests (repo-root package.json, Node built-in test runner) =====
+  # Hard-fails on any failing test AND if zero tests ran (no silent skip).
+  npm-test:
+    name: npm test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Install (lockfile-only, no scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run npm test
+        # Log names every test (TAP "ok N - name" or spec "✔ name"); copy kept for the count check.
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.txt
+
+      - name: Verify tests actually ran
+        if: always()
+        run: |
+          if [ ! -s test-output.txt ]; then
+            echo "::error::npm test produced no output"; exit 1
+          fi
+          # Totals lines: TAP '# tests N' / spec 'ℹ tests N'
+          count() { grep -E "^(# |ℹ )$1 [0-9]+" test-output.txt | tail -1 | awk '{print $3}'; }
+          tests=$(count tests); pass=$(count pass); fail=$(count fail)
+          echo "::notice::npm test totals — tests=${tests:-0} pass=${pass:-0} fail=${fail:-?}"
+          if [ "${tests:-0}" -eq 0 ]; then
+            echo "::error::npm test ran 0 tests — refusing to pass silently"; exit 1
+          fi
+          if [ "${fail:-1}" -ne 0 ]; then
+            echo "::error::npm test: ${fail} failing test(s)"; exit 1
+          fi
+
   # ===== Terraform static analysis (tighter signal — stays as gate) =====
   tfsec:
     name: tfsec (terraform misconfig)
@@ -330,7 +373,7 @@ jobs:
   # ===== Summary job for branch protection =====
   security-gate:
     name: security gate (required check)
-    needs: [gitleaks, pip-audit, npm-audit, tfsec]  # Checkov deliberately excluded
+    needs: [gitleaks, pip-audit, npm-audit, npm-test, tfsec]  # Checkov deliberately excluded
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -339,6 +382,7 @@ jobs:
           echo "gitleaks:  ${{ needs.gitleaks.result }}"
           echo "pip-audit: ${{ needs.pip-audit.result }}"
           echo "npm-audit: ${{ needs.npm-audit.result }}"
+          echo "npm-test:  ${{ needs.npm-test.result }}"
           echo "tfsec:     ${{ needs.tfsec.result }}"
 
           failed=0
@@ -349,8 +393,11 @@ jobs:
             if [[ "$r" == "failure" ]]; then failed=1; fi
           done
 
+          # Unit tests must actually succeed: cancelled/skipped also blocks.
+          if [[ "${{ needs.npm-test.result }}" != "success" ]]; then failed=1; fi
+
           if [[ $failed -eq 1 ]]; then
-            echo "::error::One or more CRITICAL gates failed — block merge"
+            echo "::error::One or more gates failed (CRITICAL finding or unit tests) — block merge"
             exit 1
           fi
           echo "All CRITICAL gates passed; HIGH + Checkov findings in Security tab for Monday review"
