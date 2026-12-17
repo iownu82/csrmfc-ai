@@ -109,7 +109,8 @@ jobs:
                         "J. Doe (ISSO)" "AD-Account-Audit-Q1-2025.xlsx" \
                         "J. Martinez (SysAdmin)" "K. Thompson (SysAdmin)" \
                         "Raytheon AMRAAM" "j.smith@lm.mil" "b.wilson@raytheon.mil" \
-                        "Dell Precision 5560" "Tenable Nessus Professional"; do
+                        "Dell Precision 5560" "Tenable Nessus Professional" \
+                        "ACAS_Scan_2025-03-15.nessus" "Splunk_AuditLog_Review_March2025.pdf"; do
             if grep -qF "$marker" dist/*.html dist/assets/*.js 2>/dev/null; then
               echo "ERROR: demo fixture '$marker' present in production bundle" >&2
               exit 1
