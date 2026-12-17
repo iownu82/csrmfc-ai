@@ -81,12 +81,13 @@ jobs:
               continue
             fi
             
-            # Skip SAM-managed data Lambdas (audit-logs, poam, sprs) — those
+            # Skip SAM-managed data Lambdas (audit-logs, poam, sprs,
+            # threat-intel-feed) — those
             # are deployed via their own CloudFormation stacks from
             # backend-lambdas/<name>/template.yaml. This workflow is for the
             # 18 auth/admin Lambdas only, which don't use SAM.
             case "$lambda_dir_clean" in
-              audit-logs|poam|sprs)
+              audit-logs|poam|sprs|threat-intel-feed)
                 echo "Skipping $lambda_dir_clean (SAM-managed, deployed via separate stack)"
                 continue
                 ;;

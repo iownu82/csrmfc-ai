@@ -1,0 +1,7 @@
+# threat-intel-feed Lambda dependencies
+# defusedxml: the ONLY XML parser used for feed content (XXE / entity-
+# expansion / external-DTD protection). Never parse feeds with xml.etree.
+defusedxml==0.7.1
+# authlib used by _shared/jwt_verifier (api.py verifies the caller's JWT)
+authlib==1.3.2
+# boto3 is pre-installed in the AWS Lambda python3.12 runtime.

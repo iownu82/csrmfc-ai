@@ -23,11 +23,19 @@
 #
 # SSP narrative for ATO:
 # "Lambda functions egress to AWS services exclusively via VPC endpoints
-# (4 services), with one documented exception (Cognito IDP) routed via
-# a NAT Gateway in a controlled public subnet. The NAT subnet is the
-# only subnet with internet routing; Lambda subnets have no direct
-# internet access. Egress IP is a single Elastic IP that can be added
-# to allow-lists or audit logs."
+# (4 services), with documented exceptions routed via a NAT Gateway in a
+# controlled public subnet. The NAT subnet is the only subnet with
+# internet routing; Lambda subnets have no direct internet access.
+# Egress IP is a single Elastic IP that can be added to allow-lists or
+# audit logs."
+#
+# Documented NAT egress exceptions:
+#   1. Cognito IDP (no VPC endpoint in GovCloud) - auth Lambdas.
+#   2. Threat-intel feed hosts - bis3-defense-threat-intel-fetch only
+#      (backend-lambdas/threat-intel-feed). Hourly HTTPS GET of public RSS;
+#      hosts allowlisted in feeds.py, redirects refused, nothing sent but
+#      the request itself. Current list: feeds.feedburner.com.
+#      SA-9 external information service; the browser never contacts it.
 #
 # Federal compliance:
 #   SC-7    Boundary Protection - VPC IS the boundary, NAT is a controlled access point

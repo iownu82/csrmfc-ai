@@ -1,0 +1,264 @@
+# =============================================================================
+# SAM template for the threat-intel feed (attaches to shared Gateway)
+# =============================================================================
+# Follows the audit-logs pattern: RAW CloudFormation ApiGateway resources so
+# the route attaches to the shared Gateway passed in as a Parameter.
+#
+# Two functions from the same code, split for least privilege (AC-6):
+#   ThreatIntelFetchFunction  hourly EventBridge schedule. The ONLY component
+#                             that contacts the external feed host (egress via
+#                             NAT). DynamoDB read/write. No API route.
+#   ThreatIntelApiFunction    GET /feeds/threat-intel behind the Cognito
+#                             authorizer. DynamoDB read only. Never contacts
+#                             the feed host.
+#
+# The DynamoDB table (dedupe by guid, 30-day TTL, KMS CMK, PITR) is
+# Terraform-managed: infra/backend/threat-intel.tf. Apply that first.
+#
+# Routes added by this stack: GET /feeds/threat-intel, OPTIONS /feeds/threat-intel
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CSRMFC AI - threat-intel feed (hourly fetcher + read API on shared Gateway)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+
+  AllowedOrigins:
+    Type: String
+    Default: "https://app.csrmfc.com"
+    Description: >
+      Comma-separated allowlist of browser origins (echoed with Vary: Origin
+      by _shared/responses.py). Never include "*" (SC-7).
+
+  ApiId:
+    Type: String
+    Description: RestApiId of the shared API Gateway (csrmfc-api-dev = feoc1mj5m2).
+
+  ApiRootResourceId:
+    Type: String
+    Description: Root resource ID of the shared API Gateway (RootResourceId output of csrmfc-api-dev).
+
+  CognitoUserPoolId:
+    Type: String
+    Description: Cognito User Pool ID. REQUIRED, no default (H-6, IA-5, CM-6).
+
+  CognitoClientId:
+    Type: String
+    Description: Cognito App Client ID. REQUIRED, no default (H-6).
+
+  CognitoAuthorizerId:
+    Type: String
+    Description: Cognito Authorizer ID on the shared Gateway (aws apigateway get-authorizers).
+
+  ThreatIntelTableName:
+    Type: String
+    Default: bis3-defense-threat-intel-dev
+    Description: DynamoDB table from infra/backend/threat-intel.tf (output threat_intel_table_name).
+
+  VpcSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Private subnets with the NAT route (the fetcher needs HTTPS egress).
+  VpcSecurityGroupIds:
+    Type: List<AWS::EC2::SecurityGroup::Id>
+
+  LambdaDlqArn:
+    Type: String
+    Default: arn:aws-us-gov:sqs:us-gov-west-1:615978631048:bis3-defense-lambda-dlq-dev
+    Description: >
+      Shared SQS DLQ (AU-11, IR-5, SI-4). The fetcher is invoked
+      asynchronously by EventBridge, so a fetch run that fails with an
+      internal error (DynamoDB/IAM) lands here after its retry.
+
+  PlatformKmsKeyArn:
+    Type: String
+    Default: arn:aws-us-gov:kms:us-gov-west-1:615978631048:key/411e2a90-f2f3-47fa-bde6-2bea979bc9bf
+    Description: >
+      Platform KMS CMK. Encrypts the shared DLQ and the threat-intel table;
+      both functions need Decrypt/GenerateDataKey on it (SC-28).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 256
+    Architectures: [arm64]
+    Tracing: Active
+    CodeUri: .
+    DeadLetterQueue:
+      Type: SQS
+      TargetArn: !Ref LambdaDlqArn
+    VpcConfig:
+      SubnetIds: !Ref VpcSubnetIds
+      SecurityGroupIds: !Ref VpcSecurityGroupIds
+    Tags:
+      Project: csrmfc-ai
+      Component: threat-intel-feed
+      Environment: !Ref Environment
+
+Resources:
+
+  # ── Fetcher (scheduled, no route) ────────────────────────────────────────
+  ThreatIntelFetchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: bis3-defense-threat-intel-fetch
+      Handler: fetcher.lambda_handler
+      Description: Hourly server-side fetch of threat-intel RSS feeds into DynamoDB (guid dedupe).
+      Timeout: 60
+      # One run at a time: overlapping runs could double-fetch the source.
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          THREAT_INTEL_TABLE: !Ref ThreatIntelTableName
+          AWS_USE_FIPS_ENDPOINT: "true"
+          LOG_LEVEL: INFO
+      Events:
+        Hourly:
+          Type: Schedule
+          Properties:
+            # Matches the feed's sy:updatePeriod=hourly / sy:updateFrequency=1.
+            Schedule: rate(1 hour)
+            Description: Fetch threat-intel feeds hourly
+            Enabled: true
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1
+        MaximumEventAgeInSeconds: 1800
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !Sub "arn:aws-us-gov:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ThreatIntelTableName}"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource:
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-threat-intel-fetch"
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-threat-intel-fetch:log-stream:*"
+        - Statement:
+            # SC-28: KMS-encrypted DLQ + CMK-encrypted DynamoDB table.
+            - Effect: Allow
+              Action:
+                - kms:GenerateDataKey
+                - kms:Decrypt
+                - kms:DescribeKey
+              Resource: !Ref PlatformKmsKeyArn
+
+  # ── Read API ─────────────────────────────────────────────────────────────
+  ThreatIntelApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: bis3-defense-threat-intel-api
+      Handler: api.lambda_handler
+      Description: GET /feeds/threat-intel - read-only view of stored threat-intel items.
+      Timeout: 20  # cold VPC start + JWKS fetch
+      ReservedConcurrentExecutions: 50  # SC-5: bounded slice of account concurrency
+      Environment:
+        Variables:
+          THREAT_INTEL_TABLE: !Ref ThreatIntelTableName
+          COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+          COGNITO_USER_POOL_CLIENT_ID: !Ref CognitoClientId
+          ALLOWED_ORIGINS: !Ref AllowedOrigins
+          AWS_USE_FIPS_ENDPOINT: "true"
+          LOG_LEVEL: INFO
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource:
+                - !Sub "arn:aws-us-gov:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ThreatIntelTableName}"
+                - !Sub "arn:aws-us-gov:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ThreatIntelTableName}/index/published_index"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource:
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-threat-intel-api"
+                - !Sub "arn:aws-us-gov:logs:us-gov-west-1:${AWS::AccountId}:log-group:/aws/lambda/bis3-defense-threat-intel-api:log-stream:*"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - kms:GenerateDataKey
+                - kms:Decrypt
+                - kms:DescribeKey
+              Resource: !Ref PlatformKmsKeyArn
+
+  # ── API Gateway: /feeds/threat-intel ─────────────────────────────────────
+  FeedsResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref ApiRootResourceId
+      PathPart: feeds
+
+  ThreatIntelResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref ApiId
+      ParentId: !Ref FeedsResource
+      PathPart: threat-intel
+
+  ThreatIntelGetMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref ThreatIntelResource
+      HttpMethod: GET
+      AuthorizationType: COGNITO_USER_POOLS
+      AuthorizerId: !Ref CognitoAuthorizerId
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ThreatIntelApiFunction.Arn}/invocations
+
+  ThreatIntelOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref ApiId
+      ResourceId: !Ref ThreatIntelResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: MOCK
+        RequestTemplates:
+          application/json: '{"statusCode": 200}'
+        IntegrationResponses:
+          - StatusCode: 200
+            ResponseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,Authorization,X-CSRF-Token'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,OPTIONS'"
+              method.response.header.Access-Control-Allow-Origin: !Sub
+                - "'${PrimaryOrigin}'"
+                - PrimaryOrigin: !Select [0, !Split [",", !Ref AllowedOrigins]]
+            ResponseTemplates:
+              application/json: ''
+      MethodResponses:
+        - StatusCode: 200
+          ResponseParameters:
+            method.response.header.Access-Control-Allow-Headers: true
+            method.response.header.Access-Control-Allow-Methods: true
+            method.response.header.Access-Control-Allow-Origin: true
+
+  ThreatIntelGetPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt ThreatIntelApiFunction.Arn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/*/GET/feeds/threat-intel
+
+Outputs:
+  ThreatIntelFetchFunctionArn:
+    Value: !GetAtt ThreatIntelFetchFunction.Arn
+  ThreatIntelApiFunctionArn:
+    Value: !GetAtt ThreatIntelApiFunction.Arn
