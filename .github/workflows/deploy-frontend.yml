@@ -101,7 +101,15 @@ jobs:
             echo "ERROR: Demo credentials present in production bundle — C-1 regression" >&2
             exit 1
           fi
-          echo "Build verified: CSP present, no demo credential leaks."
+          # Network Scanner demo fixtures (src/demo/networkScannerFixtures.js)
+          # must be aliased to the empty stub in production builds.
+          for marker in "Telnet service detected on mgmt interface" "V-214518" "Authentication successful (key-based)"; do
+            if grep -qF "$marker" dist/*.html dist/assets/*.js 2>/dev/null; then
+              echo "ERROR: Network Scanner demo fixture '$marker' present in production bundle" >&2
+              exit 1
+            fi
+          done
+          echo "Build verified: CSP present, no demo credential or scanner fixture leaks."
 
       - name: Sync built assets to S3
         run: |
