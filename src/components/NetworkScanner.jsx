@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useColors, useTheme } from "../theme.js";
+import { DEMO_MODE_ENABLED } from "../env.js";
+import { parseNmapXml, NmapParseError, MAX_NMAP_BYTES } from "../utils/nmapParser.js";
 
 const C = { bg:"#03080E", panel:"#060D16", panelAlt:"#08111C", panel2:"#08111C", border:"#0D1E2E", borderMd:"#152840", text:"#C8D8E8", textDim:"#7A9AB8", dim:"#7A9AB8", textMute:"#3A5570", mute:"#3A5570", white:"#F0F8FF", input:"#040C16", inputBorder:"#1A3A5C", rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C", teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444", orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF" };
 
@@ -10,6 +12,7 @@ const DEVICE_TYPES = {
   paloalto: { label:"Palo Alto Firewall",  icon:"🔥", stig:"Palo Alto Networks STIG",              color:"#FF4444", vendor:"Palo Alto Networks"},
   windows:  { label:"Windows Server",      icon:"⊞",  stig:"Windows Server 2022 STIG",            color:"#1A7AFF", vendor:"Microsoft"         },
   rhel:     { label:"RHEL / Linux",        icon:"🐧", stig:"Red Hat Enterprise Linux 8 STIG",     color:"#FF6688", vendor:"Red Hat"            },
+  unclassified:{ label:"Unclassified Host", icon:"❔", stig:"— assign a device type",              color:"#7A9AB8", vendor:"Unknown"            },
 };
 // ── STIG findings database (realistic DoD findings per device type) ────────
 const STIG_CHECKS = {
@@ -79,19 +82,39 @@ const SCAN_STEPS = [
   { pct:100,msg:(ip, type) => `[DONE] Scan complete — generating findings report` },
 ];
 // ── Port risk assessment ───────────────────────────────────────────────────
+// Protocols that send credentials/data in cleartext. Flagged on any host,
+// even one without a PPSM baseline for its device type (SC-8).
+const CLEARTEXT_PORTS = { 21:"FTP", 23:"Telnet", 69:"TFTP", 80:"HTTP", 512:"rexec", 513:"rlogin" };
+const PORT_NAMES = { 23:"Telnet (plaintext)", 80:"HTTP (plaintext)", 8080:"HTTP-alt", 21:"FTP (plaintext)", 25:"SMTP", 8443:"HTTPS-alt" };
+function hasPortBaseline(type) {
+  return Array.isArray(APPROVED_PORTS[type]);
+}
+// openPorts: [{ port, protocol, service, tunnel }]
 function assessPorts(type, openPorts) {
-  const approved = APPROVED_PORTS[type] || [];
   const findings = [];
-  openPorts.forEach(port => {
-    if (!approved.includes(port)) {
-      const portNames = { 23:"Telnet (plaintext)", 80:"HTTP (plaintext)", 8080:"HTTP-alt", 21:"FTP (plaintext)", 25:"SMTP", 8443:"HTTPS-alt" };
+  if (hasPortBaseline(type)) {
+    const approved = APPROVED_PORTS[type];
+    openPorts.forEach(({ port, protocol, service }) => {
+      if (approved.includes(port)) return;
+      const name = PORT_NAMES[port] || service || "Unknown Service";
       findings.push({
-        id:`PORT-${port}`, cat:"I", control:"CM-7",
-        title:`Unauthorized port ${port} (${portNames[port]||"Unknown Service"}) detected`,
-        finding:`Port ${port}/${portNames[port]||"unknown"} is open and not on the approved ports/protocols/services list. This port must be disabled or justified.`,
+        id:`PORT-${protocol||"tcp"}-${port}`, cat:"I", control:"CM-7",
+        title:`Unauthorized port ${port}/${protocol||"tcp"} (${name}) detected`,
+        finding:`Port ${port}/${protocol||"tcp"} (${name}) is open and not on the approved ports/protocols/services list. This port must be disabled or justified.`,
         pass:false,
       });
-    }
+    });
+    return findings;
+  }
+  // No PPSM baseline: only flag cleartext protocols we can judge without one.
+  openPorts.forEach(({ port, protocol, service, tunnel }) => {
+    if (!(port in CLEARTEXT_PORTS) || tunnel === "ssl") return;
+    findings.push({
+      id:`CLEAR-${protocol||"tcp"}-${port}`, cat:"II", control:"SC-8",
+      title:`Cleartext protocol ${CLEARTEXT_PORTS[port]} on ${port}/${protocol||"tcp"}`,
+      finding:`Port ${port}/${protocol||"tcp"} (${service || CLEARTEXT_PORTS[port]}) is open and transmits in cleartext. Disable it or replace with an encrypted equivalent. Assign a device type to evaluate the full PPSM baseline.`,
+      pass:false,
+    });
   });
   return findings;
 }
@@ -101,14 +124,19 @@ export default function NetworkScanner() {
   const theme = useTheme();
   const mono = { fontFamily:"'Courier New',monospace" };
   const logRef = useRef(null);
-  const [targets, setTargets] = useState([
+  // Sample targets exist only in demo builds; production starts empty and
+  // is populated from an imported Nmap XML report.
+  const [targets, setTargets] = useState(DEMO_MODE_ENABLED ? [
     { id:1, ip:"10.1.10.1",   type:"juniper",   label:"RTR-CORE-01",   enabled:true  },
     { id:2, ip:"10.1.20.1",   type:"cisco9300", label:"SW-DIST-01",    enabled:true  },
     { id:3, ip:"10.1.20.2",   type:"cisco9300", label:"SW-DIST-02",    enabled:true  },
     { id:4, ip:"10.0.0.1",    type:"paloalto",  label:"FW-PERIMETER",  enabled:true  },
     { id:5, ip:"10.1.10.5",   type:"juniper",   label:"RTR-EDGE-01",   enabled:false },
     { id:6, ip:"10.0.0.2",    type:"paloalto",  label:"FW-DMZ",        enabled:false },
-  ]);
+  ] : []);
+  const fileRef = useRef(null);
+  const [importMeta, setImportMeta] = useState(null);
+  const [importError, setImportError] = useState(null);
   const [newTarget, setNewTarget] = useState({ ip:"", type:"cisco9300", label:"" });
   const [scanning, setScanning]   = useState(false);
   const [progress, setProgress]   = useState(0);
@@ -127,8 +155,48 @@ export default function NetworkScanner() {
     setNewTarget({ ip:"", type:"cisco9300", label:"" });
   };
   const toggleTarget = (id) => setTargets(prev => prev.map(t => t.id===id?{...t,enabled:!t.enabled}:t));
+  const setTargetType = (id, type) => setTargets(prev => prev.map(t => t.id===id?{...t,type}:t));
+  // A target is analyzable if it carries imported port data, or (demo only) simulated data.
+  const isAnalyzable = (t) => t.enabled && (Array.isArray(t.ports) || DEMO_MODE_ENABLED);
+  const handleImport = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImportError(null);
+    if (file.size > MAX_NMAP_BYTES) {
+      setImportError(`File exceeds ${MAX_NMAP_BYTES / 1024 / 1024} MB limit.`);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => setImportError("Could not read file.");
+    reader.onload = () => {
+      try {
+        const parsed = parseNmapXml(String(reader.result));
+        if (!parsed.hosts.length) {
+          setImportError("No hosts marked 'up' were found in this report.");
+          return;
+        }
+        const base = Date.now();
+        setTargets(parsed.hosts.map((h, i) => ({
+          id: `nmap-${base}-${i}`,
+          ip: h.ip,
+          label: h.hostnames[0] || h.ip,
+          type: "unclassified",
+          enabled: true,
+          ports: h.ports,
+          os: h.os,
+          mac: h.mac,
+        })));
+        setImportMeta({ fileName:file.name, ...parsed, hosts:undefined, hostCount:parsed.hosts.length });
+        setResults(null); setSelected(null); setScanLog([]); setProgress(0);
+      } catch (err) {
+        setImportError(err instanceof NmapParseError ? err.message : "Could not parse file as Nmap XML.");
+      }
+    };
+    reader.readAsText(file);
+  };
   const runScan = async () => {
-    const active = targets.filter(t => t.enabled);
+    const active = targets.filter(isAnalyzable);
     if (!active.length) return;
     setScanning(true);
     setResults(null);
@@ -136,9 +204,37 @@ export default function NetworkScanner() {
     setProgress(0);
     setActiveTab("scan");
     const allFindings = [];
+    let hasDemo = false;
+    const now = () => new Date().toLocaleTimeString();
+    if (importMeta) {
+      setScanLog(prev => [...prev, { time:now(), msg:`[IMPORT] ${importMeta.fileName} — ${importMeta.scanner} ${importMeta.version}, scan started ${importMeta.startedAt || "unknown"}`, dev:"", highlight:true }]);
+    }
     for (let di = 0; di < active.length; di++) {
       const dev = active[di];
       setCurrentDevice(dev);
+      if (Array.isArray(dev.ports)) {
+        // Real data from an imported Nmap report — no simulated steps.
+        const openPorts = dev.ports;
+        const portFindings = assessPorts(dev.type, openPorts);
+        setScanLog(prev => [...prev,
+          { time:now(), msg:`[NMAP] ${openPorts.length} open port(s): ${openPorts.map(p=>`${p.port}/${p.protocol}`).join(", ") || "none"}`, dev:dev.label, highlight:true },
+          ...(hasPortBaseline(dev.type) ? [] : [{ time:now(), msg:`[INFO] No PPSM baseline for ${DEVICE_TYPES[dev.type]?.label} — only cleartext protocols evaluated`, dev:dev.label }]),
+          ...portFindings.map(f => ({ time:now(), msg:`[WARN] ${f.title}`, dev:dev.label, warn:true })),
+        ]);
+        allFindings.push({
+          device: dev, source:"nmap", openPorts, portFindings,
+          stigFindings: [], stigPassed: [], stigAssessed:false,
+          noBaseline: !hasPortBaseline(dev.type),
+          totalChecks: portFindings.length, failedChecks: portFindings.length,
+        });
+        setProgress(Math.round(((di + 1) / active.length) * 100));
+        continue;
+      }
+      // ── DEMO ONLY: simulated scan with sample data ──
+      if (!hasDemo) {
+        hasDemo = true;
+        setScanLog(prev => [...prev, { time:now(), msg:"[DEMO] Simulated scan — sample data, not a live network result", dev:"", warn:true }]);
+      }
       for (let si = 0; si < SCAN_STEPS.length; si++) {
         const step = SCAN_STEPS[si];
         const overallPct = Math.round(((di / active.length) + (step.pct / 100 / active.length)) * 100);
@@ -148,7 +244,7 @@ export default function NetworkScanner() {
         // Show port results after discovery step
         if (si === 3) {
           const openPorts = SCAN_RESULTS_MOCK[dev.type] || [];
-          const approved = APPROVED_PORTS[dev.type] || [];
+          const approved = APPROVED_PORTS[dev.type] || [];  // demo sample only
           const unauthorized = openPorts.filter(p => !approved.includes(p));
           setScanLog(prev => [...prev,
             { time:new Date().toLocaleTimeString(), msg:`[NMAP] Open ports: ${openPorts.join(", ")}`, dev:dev.label, highlight:true },
@@ -162,12 +258,15 @@ export default function NetworkScanner() {
         await new Promise(r => setTimeout(r, 180 + Math.random()*120));
       }
       // Collect findings
-      const openPorts = SCAN_RESULTS_MOCK[dev.type] || [];
+      const openPorts = (SCAN_RESULTS_MOCK[dev.type] || []).map(port => ({ port, protocol:"tcp", service:"" }));
       const portFindings = assessPorts(dev.type, openPorts);
       const stigFindings = (STIG_CHECKS[dev.type] || []).filter(f => !f.pass);
       const stigPassed   = (STIG_CHECKS[dev.type] || []).filter(f => f.pass);
       allFindings.push({
         device: dev,
+        source: "demo",
+        stigAssessed: true,
+        noBaseline: !hasPortBaseline(dev.type),
         openPorts,
         portFindings,
         stigFindings,
@@ -178,16 +277,16 @@ export default function NetworkScanner() {
     }
     // Summary
     const catI  = allFindings.flatMap(d => [...d.portFindings,...d.stigFindings]).filter(f=>f.cat==="I").length;
-    const catII = allFindings.flatMap(d => [...d.stigFindings]).filter(f=>f.cat==="II").length;
-    const catIII= allFindings.flatMap(d => [...d.stigFindings]).filter(f=>f.cat==="III").length;
+    const catII = allFindings.flatMap(d => [...d.portFindings,...d.stigFindings]).filter(f=>f.cat==="II").length;
+    const catIII= allFindings.flatMap(d => [...d.portFindings,...d.stigFindings]).filter(f=>f.cat==="III").length;
     setScanLog(prev => [...prev,
-      { time:new Date().toLocaleTimeString(), msg:"━━━━━━━━━━ SCAN COMPLETE ━━━━━━━━━━", dev:"", highlight:true },
-      { time:new Date().toLocaleTimeString(), msg:`Devices scanned: ${active.length}`, dev:"" },
+      { time:new Date().toLocaleTimeString(), msg:"━━━━━━━━━━ ANALYSIS COMPLETE ━━━━━━━━━━", dev:"", highlight:true },
+      { time:new Date().toLocaleTimeString(), msg:`Devices analyzed: ${active.length}`, dev:"" },
       { time:new Date().toLocaleTimeString(), msg:`CAT I findings: ${catI}`, dev:"", warn:catI>0 },
       { time:new Date().toLocaleTimeString(), msg:`CAT II findings: ${catII}`, dev:"" },
       { time:new Date().toLocaleTimeString(), msg:`CAT III findings: ${catIII}`, dev:"" },
     ]);
-    setResults({ devices:allFindings, catI, catII, catIII });
+    setResults({ devices:allFindings, catI, catII, catIII, hasDemo });
     setScanning(false);
     setCurrentDevice(null);
     setProgress(100);
@@ -209,7 +308,7 @@ export default function NetworkScanner() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg,${C.teal},${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.bg }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>CSRMFC AI — Network Device Scanner</div>
-            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>NMAP PORT SCAN · SSH CONFIG COLLECTION · STIG COMPLIANCE · AUTO-POAM GENERATION</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>NMAP XML IMPORT · PPSM PORT REVIEW · STIG COMPLIANCE · POA&amp;M</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:8, alignItems:"center" }}>
@@ -219,12 +318,17 @@ export default function NetworkScanner() {
               {results.catII > 0 && <span style={{ ...mono, fontSize:11, color:C.orange, background:`${C.orange}14`, border:`1px solid ${C.orange}40`, borderRadius:4, padding:"4px 10px" }}>● {results.catII} CAT II</span>}
             </>
           )}
-          <button onClick={runScan} disabled={scanning || !targets.some(t=>t.enabled)}
+          <button onClick={runScan} disabled={scanning || !targets.some(isAnalyzable)}
             style={{ ...mono, background:scanning?"transparent":C.teal, border:`1px solid ${scanning?C.border:C.teal}`, color:scanning?C.textMute:C.bg, borderRadius:5, padding:"7px 18px", cursor:scanning?"not-allowed":"pointer", fontSize:11, fontWeight:700 }}>
-            {scanning ? `⟳ SCANNING... ${progress}%` : "▶ RUN SCAN"}
+            {scanning ? `⟳ ANALYZING... ${progress}%` : "▶ ANALYZE"}
           </button>
         </div>
       </div>
+      {(DEMO_MODE_ENABLED || results?.hasDemo) && (
+        <div role="note" style={{ ...mono, fontSize:11, fontWeight:700, color:C.bg, background:C.orange, padding:"6px 20px", letterSpacing:0.8 }}>
+          ⚠ DEMO DATA — targets without an imported Nmap report use simulated sample results, not a live network scan
+        </div>
+      )}
       {/* Tabs */}
       <div style={{ display:"flex", borderBottom:`1px solid ${C.border}`, background:C.panel2||C.panel, padding:"0 20px" }}>
         {[["targets","🎯 Targets"],["scan","📡 Scan Console"],["results","📊 Results"],["findings","🔍 Findings"]].map(([id,label]) => (
@@ -239,7 +343,35 @@ export default function NetworkScanner() {
         {/* ── TARGETS TAB ──────────────────────────────────────────── */}
         {activeTab === "targets" && (
           <div style={{ flex:1, overflowY:"auto", padding:20 }}>
-            {/* Add target */}
+            {/* Import Nmap XML */}
+            <div style={{ background:C.panel, border:`1px solid ${C.teal}40`, borderRadius:8, padding:16, marginBottom:16 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap" }}>
+                <div>
+                  <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:4 }}>⇪ IMPORT NMAP XML REPORT</div>
+                  <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6 }}>
+                    Run Nmap inside your authorized boundary (e.g. <span style={mono}>nmap -sV -oX scan.xml &lt;targets&gt;</span>) and import the XML here. The file is parsed in your browser and is not uploaded.
+                  </div>
+                </div>
+                <button onClick={()=>fileRef.current?.click()}
+                  style={{ ...mono, background:C.teal, border:"none", color:C.bg, borderRadius:5, padding:"7px 16px", cursor:"pointer", fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>
+                  ⇪ CHOOSE FILE
+                </button>
+                <input ref={fileRef} type="file" accept=".xml,text/xml,application/xml" style={{ display:"none" }} onChange={handleImport} />
+              </div>
+              {importError && (
+                <div role="alert" style={{ ...mono, fontSize:11, color:C.red, marginTop:10 }}>✗ {importError}</div>
+              )}
+              {importMeta && (
+                <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:10, lineHeight:1.7 }}>
+                  ✓ {importMeta.fileName} · {importMeta.scanner} {importMeta.version} · {importMeta.hostCount} host(s) up
+                  {importMeta.startedAt && <> · started {importMeta.startedAt}</>}
+                  {importMeta.truncated && <span style={{ color:C.orange }}> · truncated to first hosts (file over limit)</span>}
+                  {importMeta.args && <div style={{ wordBreak:"break-all" }}>args: {importMeta.args}</div>}
+                </div>
+              )}
+            </div>
+            {/* Add target (demo only — manual targets have no real data source) */}
+            {DEMO_MODE_ENABLED && (
             <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16, marginBottom:16 }}>
               <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:12 }}>+ ADD SCAN TARGET</div>
               <div style={{ display:"flex", gap:10, alignItems:"flex-end", flexWrap:"wrap" }}>
@@ -268,6 +400,7 @@ export default function NetworkScanner() {
                 </button>
               </div>
             </div>
+            )}
             {/* Target list */}
             <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:10 }}>
               SCAN TARGETS — {targets.filter(t=>t.enabled).length} ENABLED / {targets.length} TOTAL
@@ -290,10 +423,23 @@ export default function NetworkScanner() {
                         <div style={{ width:16, height:16, borderRadius:"50%", background:C.white, position:"absolute", top:2, left:t.enabled?18:2, transition:"left 0.2s" }} />
                       </div>
                     </div>
+                    {Array.isArray(t.ports) && (
+                      <select value={t.type} onChange={e=>setTargetType(t.id, e.target.value)} aria-label={`Device type for ${t.label}`}
+                        style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"4px 8px", fontSize:11, ...mono, outline:"none", cursor:"pointer", marginBottom:8 }}>
+                        {Object.entries(DEVICE_TYPES).map(([k,v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
+                      </select>
+                    )}
                     <div style={{ ...mono, fontSize:11, color:C.textMute }}>STIG: {dt.stig}</div>
                     <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:3 }}>
-                      Approved ports: {(APPROVED_PORTS[t.type]||[]).join(", ")}
+                      {hasPortBaseline(t.type) ? `Approved ports: ${APPROVED_PORTS[t.type].join(", ")}` : "No PPSM baseline — cleartext protocols only"}
                     </div>
+                    {Array.isArray(t.ports) ? (
+                      <div style={{ ...mono, fontSize:11, color:C.teal, marginTop:3 }}>
+                        Nmap: {t.ports.length} open port(s){t.os ? ` · ${t.os}` : ""}
+                      </div>
+                    ) : (
+                      <div style={{ ...mono, fontSize:11, color:C.orange, marginTop:3 }}>Sample data (demo)</div>
+                    )}
                   </div>
                 );
               })}
@@ -328,7 +474,7 @@ export default function NetworkScanner() {
               {scanLog.length === 0 ? (
                 <div style={{ color:"#3A5570", textAlign:"center", marginTop:40 }}>
                   <div style={{ fontSize:32, marginBottom:10 }}>📡</div>
-                  <div>Select targets and click RUN SCAN to begin</div>
+                  <div>{DEMO_MODE_ENABLED ? "Import an Nmap XML report or use the demo targets, then click ANALYZE" : "Import an Nmap XML report on the Targets tab, then click ANALYZE"}</div>
                 </div>
               ) : (
                 scanLog.map((entry, i) => (
@@ -346,7 +492,7 @@ export default function NetworkScanner() {
         {/* ── RESULTS TAB ───────────────────────────────────────────── */}
         {activeTab === "results" && !results && (
           <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", color:C.textMute, fontSize:13 }}>
-            No scan results yet — run a scan first
+            No results yet — import an Nmap report and click ANALYZE
           </div>
         )}
         {activeTab === "results" && results && (
@@ -373,7 +519,10 @@ export default function NetworkScanner() {
                     <div style={{ display:"flex", gap:6 }}>
                       {catI > 0 && <span style={{ ...mono, fontSize:11, color:C.red, background:`${C.red}14`, border:`1px solid ${C.red}30`, borderRadius:3, padding:"1px 5px" }}>CAT I: {catI}</span>}
                       <span style={{ ...mono, fontSize:11, color:C.orange, background:`${C.orange}14`, border:`1px solid ${C.orange}30`, borderRadius:3, padding:"1px 5px" }}>{d.failedChecks} FAILED</span>
-                      <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}14`, border:`1px solid ${C.green}30`, borderRadius:3, padding:"1px 5px" }}>{d.stigPassed.length} PASSED</span>
+                      {d.stigAssessed
+                        ? <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}14`, border:`1px solid ${C.green}30`, borderRadius:3, padding:"1px 5px" }}>{d.stigPassed.length} PASSED</span>
+                        : <span style={{ ...mono, fontSize:11, color:C.textMute, border:`1px solid ${C.border}`, borderRadius:3, padding:"1px 5px" }}>STIG NOT ASSESSED</span>}
+                      {d.source === "demo" && <span style={{ ...mono, fontSize:11, color:C.orange, border:`1px solid ${C.orange}40`, borderRadius:3, padding:"1px 5px" }}>DEMO</span>}
                     </div>
                   </div>
                 );
@@ -391,19 +540,30 @@ export default function NetworkScanner() {
                 </div>
                 {/* Port scan results */}
                 <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:14, marginBottom:14 }}>
-                  <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:10 }}>NMAP PORT SCAN RESULTS</div>
+                  <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:10 }}>
+                    {selected.source === "demo" ? "PORT RESULTS (DEMO SAMPLE DATA)" : "NMAP PORT RESULTS (IMPORTED)"}
+                  </div>
+                  {selected.openPorts.length === 0 && <div style={{ fontSize:11, color:C.textMute }}>No open ports reported.</div>}
                   <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-                    {selected.openPorts.map(port => {
-                      const approved = (APPROVED_PORTS[selected.device.type]||[]).includes(port);
+                    {selected.openPorts.map(p => {
+                      const flagged = selected.portFindings.some(f => f.id.endsWith(`-${p.protocol||"tcp"}-${p.port}`));
+                      const color = flagged ? C.red : selected.noBaseline ? C.textMute : C.green;
+                      const status = flagged ? "✗ UNAUTHORIZED" : selected.noBaseline ? "NO BASELINE" : "✓ APPROVED";
                       return (
-                        <div key={port} style={{ padding:"5px 12px", borderRadius:5, background:approved?`${C.green}0F`:`${C.red}0F`, border:`1px solid ${approved?C.green:C.red}40` }}>
-                          <span style={{ ...mono, fontSize:11, fontWeight:700, color:approved?C.green:C.red }}>{port}</span>
-                          <span style={{ ...mono, fontSize:11, color:C.textMute, marginLeft:6 }}>{approved?"✓ APPROVED":"✗ UNAUTHORIZED"}</span>
+                        <div key={`${p.protocol}-${p.port}`} style={{ padding:"5px 12px", borderRadius:5, background:`${color}0F`, border:`1px solid ${color}40` }}>
+                          <span style={{ ...mono, fontSize:11, fontWeight:700, color }}>{p.port}/{p.protocol}</span>
+                          {p.service && <span style={{ ...mono, fontSize:11, color:C.textDim, marginLeft:6 }}>{p.service}{p.product ? ` (${p.product}${p.version ? " " + p.version : ""})` : ""}</span>}
+                          <span style={{ ...mono, fontSize:11, color:C.textMute, marginLeft:6 }}>{status}</span>
                         </div>
                       );
                     })}
                   </div>
                 </div>
+                {!selected.stigAssessed && (
+                  <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6, background:C.panel, border:`1px dashed ${C.border}`, borderRadius:8, padding:12, marginBottom:14 }}>
+                    Configuration compliance (STIG) was not assessed for this host. A port scan cannot show STIG configuration findings; those require a STIG checklist or SCAP results.
+                  </div>
+                )}
                 {/* STIG findings */}
                 {[...selected.portFindings,...selected.stigFindings].map((f,i) => (
                   <div key={i} style={{ background:C.panel, border:`1px solid ${catColor[f.cat]||C.border}30`, borderRadius:8, padding:14, marginBottom:8 }}>
@@ -419,7 +579,7 @@ export default function NetworkScanner() {
                   </div>
                 ))}
                 {/* Passed checks */}
-                <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, margin:"14px 0 8px" }}>PASSED CHECKS ({selected.stigPassed.length})</div>
+                {selected.stigAssessed && <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, margin:"14px 0 8px" }}>PASSED CHECKS ({selected.stigPassed.length})</div>}
                 {selected.stigPassed.map((f,i) => (
                   <div key={i} style={{ display:"flex", gap:10, padding:"7px 12px", background:C.panel, border:`1px solid ${C.green}20`, borderRadius:6, marginBottom:5 }}>
                     <span style={{ color:C.green }}>✓</span>
@@ -439,7 +599,7 @@ export default function NetworkScanner() {
         {activeTab === "findings" && (
           <div style={{ flex:1, overflowY:"auto", padding:20 }}>
             {!results ? (
-              <div style={{ textAlign:"center", color:C.textMute, marginTop:60, fontSize:13 }}>No findings yet — run a scan first</div>
+              <div style={{ textAlign:"center", color:C.textMute, marginTop:60, fontSize:13 }}>No findings yet — import an Nmap report and click ANALYZE</div>
             ) : (
               <>
                 {/* Summary KPIs */}
