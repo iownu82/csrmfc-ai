@@ -18,7 +18,7 @@
 
 ## WHO BIS3 DEFENSE IS
 
-- **Fredrick Ballard (CTO, 49%)** — 18 years DoD cybersecurity; DoD program cybersecurity at a prime contractor; USAF AOC engineering tech lead (Qatar, Germany, 19 AOC sites) at Raytheon; Army DCO at Buffalo Group; CISSP, CASP+, CEH; MS Cybersecurity (WGU); SANS LDR551 in progress
+- **Fredrick Ballard (CTO, 49%)** — 18 years as a DoD cybersecurity engineer across prime contractors, blue team focus, pursuing purple team.
 - **Sandra Ballard (CEO, 51%)** — 100% P&T disabled veteran, retired USAF MSgt (Law Office Superintendent); civilian AF employment; cybersecurity degree in progress at Collin College
 - **Company status:** CA LLC, registered SAM.gov, VetCert thru Nov 2027, principal office Plano TX
 
