@@ -298,7 +298,7 @@ ISSO/ISSM sees in their admin console:
 │ Requester:       admin@ballardis3.com (Access: agent-...) │
 │ Role:            ISSO                                     │
 │ Export type:     eMASS POA&M CSV v3.1                     │
-│ Scope:           All POAMs for system F-35-FTN            │
+│ Scope:           All POAMs for system EXAMPLE-SYS         │
 │                  12 POAMs × 26 columns                    │
 │ Estimated size:  ~18 KB                                   │
 │ Justification:   "Quarterly review package for Q4-2026   │

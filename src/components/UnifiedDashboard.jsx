@@ -91,7 +91,7 @@ export default function UnifiedDashboard() {
             <StatusDot status={connectedSources ? "connected" : "not_connected"} />
             <span style={{ ...mono, fontSize:11, color:C.textMute }}>{connectedSources}/{Object.keys(SOURCES).length} SOURCES ACTIVE</span>
           </div>
-          <div style={{ ...mono, background:"rgba(0,212,170,0.06)", border:"1px solid rgba(0,212,170,0.2)", borderRadius:4, padding:"4px 10px", fontSize:11, color:C.teal }}>● GOVCLOUD IL4 · FIPS · CAC</div>
+          <div style={{ ...mono, background:"rgba(0,212,170,0.06)", border:"1px solid rgba(0,212,170,0.2)", borderRadius:4, padding:"4px 10px", fontSize:11, color:C.teal }}>● AWS GOVCLOUD · FIPS ENDPOINTS · TARGET: IL4 + CAC</div>
         </div>
       </div>
       <div style={{ flex:1, overflowY:"auto", padding:20 }}>

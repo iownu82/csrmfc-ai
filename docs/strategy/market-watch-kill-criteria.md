@@ -108,7 +108,7 @@ Fire if any of these happen — update BLUF brief + outbound within 1 week:
 | DoD AI governance directive | Lead with multi-agent SoD story + Crypto Agent as validated boundary |
 | OSCAL v1.2 released | Announce support in 30 days; demonstrates platform agility |
 | Volt/Salt Typhoon escalation | Accelerate Critical Infrastructure Profile (post-MVP backlog) |
-| Prime (LM/NG/RTX) announces CMMC subcontract requirement | Direct outbound to that prime's SBLO |
+| A prime contractor announces CMMC subcontract requirement | Direct outbound to that prime's SBLO |
 | Government shutdown / budget crisis | Pause gov outreach, double down on DIB SMB |
 
 ---

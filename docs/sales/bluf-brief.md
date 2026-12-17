@@ -7,7 +7,7 @@
 
 ## BLUF
 
-**CSRMFC AI is DoD-native compliance automation for Defense Industrial Base companies pursuing CMMC Level 2.** Built on AWS GovCloud, FIPS 140-3 validated endpoints, phishing-resistant passkey authentication. Designed by a 20-year F-35 cybersecurity engineer. Priced for SMB DIB contractors ($500-$5,000/month) — not enterprise GRC budgets.
+**CSRMFC AI is DoD-native compliance automation for Defense Industrial Base companies pursuing CMMC Level 2.** Built on AWS GovCloud, FIPS 140-3 validated endpoints, phishing-resistant passkey authentication. Designed by a career DoD cybersecurity engineer. Priced for SMB DIB contractors ($500-$5,000/month) — not enterprise GRC budgets.
 
 **Three ways to buy:**
 1. **CMMC L2 Readiness Assessment** — $15-25K engagement, 4-6 weeks, you leave with a prioritized POA&M, a draft SSP, and a cost estimate to close gaps
@@ -18,11 +18,11 @@
 
 ## WHO BIS3 DEFENSE IS
 
-- **Fredrick Ballard (CTO, 49%)** — 18 years DoD cybersecurity; F-35 JPO at Lockheed Martin; USAF AOC engineering tech lead (Qatar, Germany, 19 AOC sites) at Raytheon; Army DCO at Buffalo Group; CISSP, CASP+, CEH; MS Cybersecurity (WGU); SANS LDR551 in progress
+- **Fredrick Ballard (CTO, 49%)** — 18 years as a DoD cybersecurity engineer across prime contractors, blue team focus, pursuing purple team.
 - **Sandra Ballard (CEO, 51%)** — 100% P&T disabled veteran, retired USAF MSgt (Law Office Superintendent); civilian AF employment; cybersecurity degree in progress at Collin College
 - **Company status:** CA LLC, registered SAM.gov, VetCert thru Nov 2027, principal office Plano TX
 
-**Why this matters:** when a DIB SMB hires BIS3, they get a vendor whose principals have carried actual DoD ATOs across F-35, AOC, and Army DCO programs. Not a GRC generalist. Not a startup with no DoD experience.
+**Why this matters:** when a DIB SMB hires BIS3, they get a vendor whose principals have carried actual DoD ATOs across major DoD program, AOC, and Army DCO work. Not a GRC generalist. Not a startup with no DoD experience.
 
 ---
 
@@ -52,7 +52,7 @@ DIB SMBs (companies NAICS 336413, 336412, 334511, 332710, 336414, 541712, 541330
 
 **You need this if:**
 - You hold or pursue DoD contracts with CUI
-- Your prime (LM / NG / RTX / Boeing / GD / L3Harris) is pressuring you on CMMC L2 timing
+- Your prime contractor is pressuring you on CMMC L2 timing
 - You've tried Vanta/Drata and found it doesn't speak NIST 800-171 natively
 - You don't have budget for a $100K+ Big 4 engagement
 
@@ -152,7 +152,7 @@ DIB SMBs (companies NAICS 336413, 336412, 334511, 332710, 336414, 541712, 541330
 - Passkey authentication live end-to-end on YubiKey + platform authenticators
 - Internal SSP for BIS3 Defense itself passing NIST 800-53 Rev 5 moderate baseline (we are our first customer)
 - eMASS POA&Ms open and tracked for application-layer FIPS gaps (demonstrating real compliance hygiene)
-- Lockheed Martin F-35 engineering experience (CTO)
+- Prime-contractor DoD program engineering experience (CTO)
 - USAF AOC engineering tech lead experience across 19 sites (CTO)
 
 ---

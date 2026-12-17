@@ -591,7 +591,7 @@ export default function SPRSCalculator() {
             <div style={{ fontFamily:"monospace", fontSize:11, fontWeight:700, color:C.blue, marginBottom:6 }}>🎖 CMMC LEVEL 3 — EXPERT TIER</div>
             <div style={{ fontSize:12, color:C.textDim, lineHeight:1.8 }}>
               Level 3 adds <strong>24 enhanced requirements</strong> from NIST SP 800-172 on top of all 110 Level 2 practices.
-              Applies to contractors handling CUI associated with <strong>high-value assets or critical programs</strong> (F-35, nuclear, special programs).
+              Applies to contractors handling CUI associated with <strong>high-value assets or critical programs</strong> (weapons systems, nuclear, special programs).
               Assessment conducted exclusively by <strong>DIBCAC</strong> (government, not C3PAO). Must achieve Level 2 C3PAO first.
             </div>
           </div>

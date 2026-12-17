@@ -115,7 +115,7 @@ curl -X PUT "$VITE_API_URL/sprs/default" \
   -H "Content-Type: application/json" \
   -d '{
     "statuses": {"3.1.1":"met","3.1.2":"partial","3.1.3":"not_met"},
-    "metadata": {"orgName":"BIS3 LLC","systemName":"F-35 FTN","assessDate":"2026-12-12"}
+    "metadata": {"orgName":"BIS3 LLC","systemName":"Example System","assessDate":"2026-12-12"}
   }'
 # Expect 200 with the row
 

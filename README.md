@@ -29,7 +29,7 @@ Share with anyone. Fully interactive demo.
 - ATO Package Generator (eMASS / DIBCAC / SPRS / SAV)
 - Unified Security Dashboard (all tool feeds)
 - POAM Tracker
-- Deployment Architecture (LM/F-35 scenario)
+- Deployment Architecture (example DoD program scenario; demo/dev builds only)
 - Product Roadmap (Cloud → Classified → SAP)
 
 ## Next step — AWS GovCloud backend

@@ -101,22 +101,32 @@ jobs:
             echo "ERROR: Demo credentials present in production bundle — C-1 regression" >&2
             exit 1
           fi
-          # Demo fixtures (src/demo/*Fixtures.js)
+          # Demo fixtures (src/demo/*Fixtures.js) and internal pages (src/demo/internalPages.jsx)
           # must be aliased to their empty stubs in production builds.
           for marker in "Telnet service detected on mgmt interface" "V-214518" "Authentication successful (key-based)" \
                         "acme.mil" "CVE-2024-21413 - Microsoft Outlook RCE" "Ransomware behavior blocked on endpoint" \
                         "CVE-2026-1234" "Windows NTLM Authentication Remote Code Execution" \
                         "J. Doe (ISSO)" "AD-Account-Audit-Q1-2025.xlsx" \
                         "J. Martinez (SysAdmin)" "K. Thompson (SysAdmin)" \
-                        "Raytheon AMRAAM" "j.smith@lm.mil" "b.wilson@raytheon.mil" \
+                        "Raytheon AMRAAM" "j.smith@prime.example" "b.wilson@raytheon.mil" \
                         "Dell Precision 5560" "Tenable Nessus Professional" \
-                        "ACAS_Scan_2025-03-15.nessus" "Splunk_AuditLog_Review_March2025.pdf"; do
+                        "ACAS_Scan_2025-03-15.nessus" "Splunk_AuditLog_Review_March2025.pdf" \
+                        "MSSP-MANAGED TOOLS" "On-Prem Classified Build"; do
             if grep -qF "$marker" dist/*.html dist/assets/*.js 2>/dev/null; then
               echo "ERROR: demo fixture '$marker' present in production bundle" >&2
               exit 1
             fi
           done
-          echo "Build verified: CSP present, no demo credential or demo fixture leaks."
+          # Program / company names that must never ship in the product
+          # (case-insensitive). F-35 is matched literally and JSF as a whole
+          # word so CSS colours like #0d1f35 cannot false-positive.
+          for pat in 'F-35' '\bJSF\b' 'Joint Strike Fighter' 'Lockheed'; do
+            if grep -qiE "$pat" dist/*.html dist/assets/*.js 2>/dev/null; then
+              echo "ERROR: banned reference matching '$pat' present in production bundle" >&2
+              exit 1
+            fi
+          done
+          echo "Build verified: CSP present, no demo credential, demo fixture or banned-reference leaks."
 
       - name: Sync built assets to S3
         run: |

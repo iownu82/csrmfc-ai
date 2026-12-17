@@ -85,23 +85,23 @@ const PACKAGES = {
 };
 // ─── Mock system data ─────────────────────────────────────────────────────────
 const SYSTEM_DATA = {
-  system_name: "F-35 Mission Data Repository System",
+  system_name: "Example Mission System",
   system_type: "Major Application",
   impact_level: "IL4",
   authorization_status: "ATO",
-  ao_name: "Brig Gen J. Smith, USAF",
+  ao_name: "(Authorizing Official)",
   isso_name: "Current User (ISSO)",
   issm_name: "Sr. Technical SME (ISSM)",
   operating_environment: "AWS GovCloud + On-Prem",
   ato_expiration: "2026-09-15",
-  org_name: "Lockheed Martin Corporation",
-  cage_code: "52406",
-  contract_numbers: ["N00019-23-C-0001", "FA8611-23-C-0005"],
+  org_name: "Example Defense Contractor",
+  cage_code: "(CAGE code)",
+  contract_numbers: ["(contract number)"],
   cmmc_level: "Level 3",
   c3pao_name: "TBD - DIBCAC (Government-led for L3)",
   assessment_date: new Date().toISOString().split("T")[0],
-  scoping_boundary: "CUI processing environment including AWS GovCloud and on-premises F-35 data systems",
-  sprs_system_name: "F-35 Mission Data Repository",
+  scoping_boundary: "CUI processing environment including AWS GovCloud and on-premises program data systems",
+  sprs_system_name: "Example Mission System",
   confidence_level: "High",
   assessor_name: "Current User / Authorized ISSM",
 };
@@ -251,7 +251,7 @@ export default function ATOGenerator() {
           <div style={{ width:30, height:30, background:`linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", ...mono, fontSize:14, fontWeight:900, color:C.panelAlt }}>S</div>
           <div>
             <div style={{ fontSize:13, fontWeight:700, color:C.white }}>CSRMFC AI — ATO Package Generator</div>
-            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>EMASS · DIBCAC · SPRS · SAV · F-35 JSF PROGRAM</div>
+            <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>EMASS · DIBCAC · SPRS · SAV</div>
           </div>
         </div>
         <div style={{ display:"flex", gap:10, alignItems:"center" }}>

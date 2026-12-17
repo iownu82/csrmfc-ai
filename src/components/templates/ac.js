@@ -1,6 +1,6 @@
 // AC — Access Control
 // NIST SP 800-53 Rev 5 — Base controls + all enhancements
-// DoD-aligned statements for F-35/DIB environment
+// DoD-aligned statements for DIB environments
 
 export default {
 
