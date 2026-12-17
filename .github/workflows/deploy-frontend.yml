@@ -108,7 +108,8 @@ jobs:
                         "CVE-2026-1234" "Windows NTLM Authentication Remote Code Execution" \
                         "J. Doe (ISSO)" "AD-Account-Audit-Q1-2025.xlsx" \
                         "J. Martinez (SysAdmin)" "K. Thompson (SysAdmin)" \
-                        "Raytheon AMRAAM" "j.smith@lm.mil" "b.wilson@raytheon.mil"; do
+                        "Raytheon AMRAAM" "j.smith@lm.mil" "b.wilson@raytheon.mil" \
+                        "Dell Precision 5560" "Tenable Nessus Professional"; do
             if grep -qF "$marker" dist/*.html dist/assets/*.js 2>/dev/null; then
               echo "ERROR: demo fixture '$marker' present in production bundle" >&2
               exit 1
