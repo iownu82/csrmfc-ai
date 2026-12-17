@@ -3,6 +3,7 @@ import { useColors, useTheme } from "../theme.js";
 import { DEMO_MODE_ENABLED } from "../env.js";
 import { parseNmapXml, NmapParseError, MAX_NMAP_BYTES } from "../utils/nmapParser.js";
 import { createPOAM, getAllPOAMsAsync } from "../services/poamService.js";
+import { parseChecklist, ChecklistParseError, MAX_CKL_BYTES } from "../utils/stigChecklistParser.js";
 import { useAuth } from "./Auth.jsx";
 
 const C = { bg:"#03080E", panel:"#060D16", panelAlt:"#08111C", panel2:"#08111C", border:"#0D1E2E", borderMd:"#152840", text:"#C8D8E8", textDim:"#7A9AB8", dim:"#7A9AB8", textMute:"#3A5570", mute:"#3A5570", white:"#F0F8FF", input:"#040C16", inputBorder:"#1A3A5C", rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C", teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444", orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF" };
@@ -125,7 +126,7 @@ function assessPorts(type, openPorts) {
 // POA&M source in the tracker follows one schedule.
 const CAT_MAX_DAYS = { I:30, II:90, III:365 };
 const isoDatePlusDays = (n) => new Date(Date.now() + n*24*60*60*1000).toISOString().slice(0,10);
-const findingKey = (f) => `${f.device.ip}|${f.id}`;
+const findingKey = (f) => `${f.device.id}|${f.id}`;
 // Mirrors poamService's store-time escaping so stored descriptions compare equal.
 const storedForm = (v) => String(v ?? "").split("<").join("&lt;").split(">").join("&gt;").split('"').join("&quot;").trim().slice(0,2000);
 // CSV cell: quote, double quotes, and neutralize spreadsheet formulas (CSV injection),
@@ -135,6 +136,35 @@ const csvCell = (v) => {
   if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
   return '"' + t.split('"').join('""') + '"';
 };
+// ── STIG checklist ↔ target matching ───────────────────────────────────────
+const normStr = (v) => String(v ?? "").trim().toLowerCase();
+const shortHost = (v) => normStr(v).split(".")[0];
+function checklistMatchesTarget(t, ck) {
+  if (ck.target.ip && normStr(t.ip) === normStr(ck.target.ip)) return true;
+  const ckHost = shortHost(ck.target.hostName || ck.target.fqdn);
+  return !!ckHost && shortHost(t.label) === ckHost;
+}
+// Returns a new target list with ck attached to its matching target (replacing
+// any earlier import of the same file), or appended as a checklist-only target.
+function attachChecklist(list, ck) {
+  const idx = list.findIndex(t => checklistMatchesTarget(t, ck));
+  if (idx >= 0) {
+    return list.map((t, i) => i !== idx ? t : {
+      ...t,
+      checklists: [...(t.checklists || []).filter(c => c.fileName !== ck.fileName), ck],
+    });
+  }
+  return [...list, {
+    id: `ckl-${ck.importedAt}-${list.length}`,
+    ip: ck.target.ip || "—",
+    label: ck.target.hostName || ck.target.fqdn || ck.fileName,
+    type: "unclassified",
+    enabled: true,
+    mac: ck.target.mac,
+    checklists: [ck],
+  }];
+}
+const stigVersionLabel = (st) => [st.version && `V${st.version}`, st.release].filter(Boolean).join(" · ");
 // ── Main Component ─────────────────────────────────────────────────────────
 export default function NetworkScanner() {
   const C = useColors();
@@ -154,6 +184,8 @@ export default function NetworkScanner() {
   const fileRef = useRef(null);
   const [importMeta, setImportMeta] = useState(null);
   const [importError, setImportError] = useState(null);
+  const cklRef = useRef(null);
+  const [cklMsgs, setCklMsgs] = useState([]);   // [{ kind:"ok"|"error", text }]
   const { user, member, org, role } = useAuth();
   const actor = { user, member, org, role };
   const [poc, setPoc] = useState("");
@@ -179,8 +211,42 @@ export default function NetworkScanner() {
   };
   const toggleTarget = (id) => setTargets(prev => prev.map(t => t.id===id?{...t,enabled:!t.enabled}:t));
   const setTargetType = (id, type) => setTargets(prev => prev.map(t => t.id===id?{...t,type}:t));
-  // A target is analyzable if it carries imported port data, or (demo only) simulated data.
-  const isAnalyzable = (t) => t.enabled && (Array.isArray(t.ports) || DEMO_MODE_ENABLED);
+  // A target is analyzable if it carries imported data (Nmap ports and/or STIG
+  // checklists), or (demo only) simulated data.
+  const hasImportedData = (t) => Array.isArray(t.ports) || (t.checklists?.length > 0);
+  const isAnalyzable = (t) => t.enabled && (hasImportedData(t) || DEMO_MODE_ENABLED);
+  const resetResults = () => {
+    setResults(null); setSelected(null); setScanLog([]); setProgress(0);
+    setPoamState({}); setPoamMsg(null);
+  };
+  const handleChecklistImport = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    const msgs = [];
+    const parsedList = [];
+    for (const file of files) {
+      if (file.size > MAX_CKL_BYTES) {
+        msgs.push({ kind:"error", text:`${file.name}: exceeds ${MAX_CKL_BYTES / 1024 / 1024} MB limit.` });
+        continue;
+      }
+      try {
+        const parsed = parseChecklist(await file.text());
+        const ck = { fileName:file.name, importedAt:Date.now(), ...parsed };
+        parsedList.push(ck);
+        const open = ck.stigs.reduce((n, st) => n + st.counts.open, 0);
+        const nr = ck.stigs.reduce((n, st) => n + st.counts.not_reviewed, 0);
+        msgs.push({ kind:"ok", text:`${file.name}: ${ck.stigs.length} STIG(s), ${open} open, ${nr} not reviewed — host ${ck.target.hostName || ck.target.ip || "unknown"}${ck.truncated ? " (truncated: rule limit)" : ""}` });
+      } catch (err) {
+        msgs.push({ kind:"error", text:`${file.name}: ${err instanceof ChecklistParseError ? err.message : "could not parse checklist."}` });
+      }
+    }
+    if (parsedList.length) {
+      setTargets(prev => parsedList.reduce(attachChecklist, prev));
+      resetResults();
+    }
+    setCklMsgs(msgs);
+  };
   const handleImport = (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -200,7 +266,7 @@ export default function NetworkScanner() {
           return;
         }
         const base = Date.now();
-        setTargets(parsed.hosts.map((h, i) => ({
+        const fresh = parsed.hosts.map((h, i) => ({
           id: `nmap-${base}-${i}`,
           ip: h.ip,
           label: h.hostnames[0] || h.ip,
@@ -209,10 +275,12 @@ export default function NetworkScanner() {
           ports: h.ports,
           os: h.os,
           mac: h.mac,
-        })));
+        }));
+        // A new Nmap report replaces port data but keeps imported checklists,
+        // re-attaching each to its host in the new report where one matches.
+        setTargets(prev => prev.flatMap(t => t.checklists || []).reduce(attachChecklist, fresh));
         setImportMeta({ fileName:file.name, ...parsed, hosts:undefined, hostCount:parsed.hosts.length });
-        setResults(null); setSelected(null); setScanLog([]); setProgress(0);
-        setPoamState({}); setPoamMsg(null);
+        resetResults();
       } catch (err) {
         setImportError(err instanceof NmapParseError ? err.message : "Could not parse file as Nmap XML.");
       }
@@ -237,20 +305,49 @@ export default function NetworkScanner() {
     for (let di = 0; di < active.length; di++) {
       const dev = active[di];
       setCurrentDevice(dev);
-      if (Array.isArray(dev.ports)) {
-        // Real data from an imported Nmap report — no simulated steps.
-        const openPorts = dev.ports;
-        const portFindings = assessPorts(dev.type, openPorts);
+      if (hasImportedData(dev)) {
+        // Real data from imported Nmap report and/or STIG checklists — no simulated steps.
+        const hasPortData = Array.isArray(dev.ports);
+        const openPorts = dev.ports || [];
+        const nmapEvidence = importMeta
+          ? `${importMeta.fileName} (${importMeta.scanner} ${importMeta.version}${importMeta.startedAt ? `, scan started ${importMeta.startedAt}` : ""})`
+          : "";
+        const portFindings = hasPortData
+          ? assessPorts(dev.type, openPorts).map(f => ({ ...f, source:"nmap", evidence:nmapEvidence }))
+          : [];
+        const checklists = dev.checklists || [];
+        const ruleRows = checklists.flatMap(ck => ck.stigs.flatMap(st => st.rules.map(r => ({ r, st, ck }))));
+        const evidenceOf = (ck, st) => `${ck.fileName} — ${st.title}${stigVersionLabel(st) ? ` (${stigVersionLabel(st)})` : ""}`;
+        const stigFindings = ruleRows.filter(x => x.r.status === "open").map(({ r, st, ck }) => ({
+          id: r.vulnId, cat: r.cat, control: "", cci: r.ccis,
+          title: r.title || r.ruleVersion || r.vulnId,
+          finding: r.findingDetails || "Marked Open in the STIG checklist; no finding details were recorded.",
+          fix: r.fixText, stigTitle: st.title, pass: false,
+          source: "ckl", evidence: evidenceOf(ck, st),
+        }));
+        const stigPassed = ruleRows.filter(x => x.r.status === "not_a_finding")
+          .map(({ r }) => ({ id: r.vulnId, title: r.title || r.ruleVersion || r.vulnId, pass: true }));
+        const notReviewed = ruleRows.filter(x => x.r.status === "not_reviewed").length;
+        const notApplicable = ruleRows.filter(x => x.r.status === "not_applicable").length;
         setScanLog(prev => [...prev,
-          { time:now(), msg:`[NMAP] ${openPorts.length} open port(s): ${openPorts.map(p=>`${p.port}/${p.protocol}`).join(", ") || "none"}`, dev:dev.label, highlight:true },
-          ...(hasPortBaseline(dev.type) ? [] : [{ time:now(), msg:`[INFO] No PPSM baseline for ${DEVICE_TYPES[dev.type]?.label} — only cleartext protocols evaluated`, dev:dev.label }]),
-          ...portFindings.map(f => ({ time:now(), msg:`[WARN] ${f.title}`, dev:dev.label, warn:true })),
+          ...(hasPortData ? [
+            { time:now(), msg:`[NMAP] ${openPorts.length} open port(s): ${openPorts.map(p=>`${p.port}/${p.protocol}`).join(", ") || "none"}`, dev:dev.label, highlight:true },
+            ...(hasPortBaseline(dev.type) ? [] : [{ time:now(), msg:`[INFO] No PPSM baseline for ${DEVICE_TYPES[dev.type]?.label} — only cleartext protocols evaluated`, dev:dev.label }]),
+            ...portFindings.map(f => ({ time:now(), msg:`[WARN] ${f.title}`, dev:dev.label, warn:true })),
+          ] : [{ time:now(), msg:"[INFO] No Nmap data for this host — port review skipped", dev:dev.label }]),
+          ...checklists.flatMap(ck => ck.stigs.map(st => ({
+            time:now(), dev:dev.label, highlight: st.counts.open === 0, warn: st.counts.open > 0,
+            msg:`[STIG] ${st.title}${stigVersionLabel(st) ? ` ${stigVersionLabel(st)}` : ""}: ${st.counts.open} open · ${st.counts.not_a_finding} not a finding · ${st.counts.not_applicable} N/A · ${st.counts.not_reviewed} not reviewed`,
+          }))),
+          ...(notReviewed > 0 ? [{ time:now(), msg:`[GAP] ${notReviewed} STIG rule(s) not reviewed — assessment incomplete`, dev:dev.label, warn:true }] : []),
         ]);
         allFindings.push({
-          device: dev, source:"nmap", openPorts, portFindings,
-          stigFindings: [], stigPassed: [], stigAssessed:false,
+          device: dev, source:"import", hasPortData, openPorts, portFindings,
+          stigFindings, stigPassed, stigAssessed: checklists.length > 0,
+          checklists, notReviewed, notApplicable,
           noBaseline: !hasPortBaseline(dev.type),
-          totalChecks: portFindings.length, failedChecks: portFindings.length,
+          totalChecks: portFindings.length + stigFindings.length + stigPassed.length,
+          failedChecks: portFindings.length + stigFindings.length,
         });
         setProgress(Math.round(((di + 1) / active.length) * 100));
         continue;
@@ -290,6 +387,7 @@ export default function NetworkScanner() {
       allFindings.push({
         device: dev,
         source: "demo",
+        hasPortData: true,
         stigAssessed: true,
         noBaseline: !hasPortBaseline(dev.type),
         openPorts,
@@ -319,15 +417,15 @@ export default function NetworkScanner() {
   };
   const allFindings = results
     ? results.devices.flatMap(d => [
-        ...d.portFindings.map(f => ({ ...f, device:d.device, source:d.source })),
-        ...d.stigFindings.map(f => ({ ...f, device:d.device, source:d.source })),
+        ...d.portFindings.map(f => ({ ...f, device:d.device, source:f.source || d.source })),
+        ...d.stigFindings.map(f => ({ ...f, device:d.device, source:f.source || d.source })),
       ])
     : [];
   const catColor = { "I":C.red, "II":C.orange, "III":C.gold };
   // ── POA&M creation ──
   const toPOAM = (f) => ({
     weakness: f.title,
-    source: f.source === "demo" ? "Network Scanner (DEMO DATA)" : "Network Scanner (Nmap import)",
+    source: f.source === "demo" ? "Network Scanner (DEMO DATA)" : f.source === "ckl" ? "STIG Checklist" : "Network Scanner (Nmap import)",
     cat: `CAT ${f.cat}`,
     control: f.control || "",
     stigId: /^V-\d+$/.test(f.id) ? f.id : "",
@@ -335,9 +433,11 @@ export default function NetworkScanner() {
     resources: "",
     scheduledDate: isoDatePlusDays(CAT_MAX_DAYS[f.cat] || 365),
     description: `${f.finding} Host: ${f.device.label} (${f.device.ip}).`,
-    comments: f.source === "nmap" && importMeta
-      ? `Evidence: ${importMeta.fileName} (${importMeta.scanner} ${importMeta.version}${importMeta.startedAt ? `, scan started ${importMeta.startedAt}` : ""}).`
-      : "",
+    comments: [
+      f.evidence && `Evidence: ${f.evidence}.`,
+      f.cci?.length && `CCI: ${f.cci.join(", ")}.`,
+      f.fix && `Fix: ${f.fix.slice(0, 300)}${f.fix.length > 300 ? "…" : ""}`,
+    ].filter(Boolean).join(" "),
     milestones: [],
   });
   const loadExistingKeys = async () => {
@@ -374,13 +474,12 @@ export default function NetworkScanner() {
     try { await addFindingsToPOAM(allFindings); } finally { setBulkAdding(false); }
   };
   const exportFindingsCSV = () => {
-    const headers = ["Host","IP","Device Type","Finding ID","CAT","Control","Title","Detail","Data Source","Evidence File","Scan Started"];
+    const headers = ["Host","IP","Device Type","Finding ID","CAT","Control","CCI","Title","Detail","Data Source","Evidence"];
+    const sourceName = { demo:"DEMO DATA (simulated)", nmap:"Nmap import", ckl:"STIG checklist" };
     const rows = allFindings.map(f => [
       f.device.label, f.device.ip, DEVICE_TYPES[f.device.type]?.label || f.device.type,
-      f.id, `CAT ${f.cat}`, f.control, f.title, f.finding,
-      f.source === "demo" ? "DEMO DATA (simulated)" : "Nmap import",
-      f.source === "nmap" ? importMeta?.fileName || "" : "",
-      f.source === "nmap" ? importMeta?.startedAt || "" : "",
+      f.id, `CAT ${f.cat}`, f.control, (f.cci || []).join("; "), f.title, f.finding,
+      sourceName[f.source] || f.source, f.evidence || "",
     ]);
     const csv = [headers, ...rows].map(r => r.map(csvCell).join(",")).join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type:"text/csv;charset=utf-8" });
@@ -463,6 +562,27 @@ export default function NetworkScanner() {
                 </div>
               )}
             </div>
+            {/* Import STIG checklists */}
+            <div style={{ background:C.panel, border:`1px solid ${C.purple}40`, borderRadius:8, padding:16, marginBottom:16 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap" }}>
+                <div>
+                  <div style={{ ...mono, fontSize:11, color:C.purple, fontWeight:700, marginBottom:4 }}>⇪ IMPORT STIG CHECKLISTS (.ckl / .cklb)</div>
+                  <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6 }}>
+                    Checklists from STIG Viewer 2 (.ckl) or 3 (.cklb). Each attaches to the Nmap host with the same IP or hostname; unmatched checklists become their own target. Parsed in your browser, not uploaded.
+                  </div>
+                </div>
+                <button onClick={()=>cklRef.current?.click()}
+                  style={{ ...mono, background:C.purple, border:"none", color:C.bg, borderRadius:5, padding:"7px 16px", cursor:"pointer", fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>
+                  ⇪ CHOOSE FILES
+                </button>
+                <input ref={cklRef} type="file" multiple accept=".ckl,.cklb,.xml,.json" style={{ display:"none" }} onChange={handleChecklistImport} />
+              </div>
+              {cklMsgs.map((m, i) => (
+                <div key={i} role={m.kind==="error"?"alert":"status"} style={{ ...mono, fontSize:11, color:m.kind==="error"?C.red:C.textMute, marginTop:i?4:10 }}>
+                  {m.kind==="error"?"✗":"✓"} {m.text}
+                </div>
+              ))}
+            </div>
             {/* Add target (demo only — manual targets have no real data source) */}
             {DEMO_MODE_ENABLED && (
             <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16, marginBottom:16 }}>
@@ -516,21 +636,29 @@ export default function NetworkScanner() {
                         <div style={{ width:16, height:16, borderRadius:"50%", background:C.white, position:"absolute", top:2, left:t.enabled?18:2, transition:"left 0.2s" }} />
                       </div>
                     </div>
-                    {Array.isArray(t.ports) && (
+                    {hasImportedData(t) && (
                       <select value={t.type} onChange={e=>setTargetType(t.id, e.target.value)} aria-label={`Device type for ${t.label}`}
                         style={{ width:"100%", background:C.input, border:`1px solid ${C.inputBorder||C.border}`, borderRadius:5, color:C.text, padding:"4px 8px", fontSize:11, ...mono, outline:"none", cursor:"pointer", marginBottom:8 }}>
                         {Object.entries(DEVICE_TYPES).map(([k,v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
                       </select>
                     )}
-                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>STIG: {dt.stig}</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>
+                      STIG: {t.checklists?.length ? t.checklists.flatMap(ck => ck.stigs.map(st => st.title)).join("; ") : dt.stig}
+                    </div>
                     <div style={{ ...mono, fontSize:11, color:C.textMute, marginTop:3 }}>
                       {hasPortBaseline(t.type) ? `Approved ports: ${APPROVED_PORTS[t.type].join(", ")}` : "No PPSM baseline — cleartext protocols only"}
                     </div>
-                    {Array.isArray(t.ports) ? (
+                    {Array.isArray(t.ports) && (
                       <div style={{ ...mono, fontSize:11, color:C.teal, marginTop:3 }}>
                         Nmap: {t.ports.length} open port(s){t.os ? ` · ${t.os}` : ""}
                       </div>
-                    ) : (
+                    )}
+                    {t.checklists?.length > 0 && (
+                      <div style={{ ...mono, fontSize:11, color:C.purple, marginTop:3 }}>
+                        Checklist: {t.checklists.length} file(s) · {t.checklists.reduce((n, ck) => n + ck.stigs.reduce((m, st) => m + st.counts.open, 0), 0)} open
+                      </div>
+                    )}
+                    {!hasImportedData(t) && (
                       <div style={{ ...mono, fontSize:11, color:C.orange, marginTop:3 }}>Sample data (demo)</div>
                     )}
                   </div>
@@ -609,12 +737,13 @@ export default function NetworkScanner() {
                         <div style={{ ...mono, fontSize:11, color:C.textMute }}>{d.device.ip}</div>
                       </div>
                     </div>
-                    <div style={{ display:"flex", gap:6 }}>
+                    <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                       {catI > 0 && <span style={{ ...mono, fontSize:11, color:C.red, background:`${C.red}14`, border:`1px solid ${C.red}30`, borderRadius:3, padding:"1px 5px" }}>CAT I: {catI}</span>}
                       <span style={{ ...mono, fontSize:11, color:C.orange, background:`${C.orange}14`, border:`1px solid ${C.orange}30`, borderRadius:3, padding:"1px 5px" }}>{d.failedChecks} FAILED</span>
                       {d.stigAssessed
                         ? <span style={{ ...mono, fontSize:11, color:C.green, background:`${C.green}14`, border:`1px solid ${C.green}30`, borderRadius:3, padding:"1px 5px" }}>{d.stigPassed.length} PASSED</span>
                         : <span style={{ ...mono, fontSize:11, color:C.textMute, border:`1px solid ${C.border}`, borderRadius:3, padding:"1px 5px" }}>STIG NOT ASSESSED</span>}
+                      {d.notReviewed > 0 && <span style={{ ...mono, fontSize:11, color:C.gold, border:`1px solid ${C.gold}40`, borderRadius:3, padding:"1px 5px" }}>{d.notReviewed} NOT REVIEWED</span>}
                       {d.source === "demo" && <span style={{ ...mono, fontSize:11, color:C.orange, border:`1px solid ${C.orange}40`, borderRadius:3, padding:"1px 5px" }}>DEMO</span>}
                     </div>
                   </div>
@@ -628,7 +757,7 @@ export default function NetworkScanner() {
                   <span style={{ fontSize:24 }}>{DEVICE_TYPES[selected.device.type]?.icon}</span>
                   <div>
                     <div style={{ fontSize:14, fontWeight:700, color:C.white }}>{selected.device.label}</div>
-                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>{selected.device.ip} · {DEVICE_TYPES[selected.device.type]?.stig}</div>
+                    <div style={{ ...mono, fontSize:11, color:C.textMute }}>{selected.device.ip} · {selected.checklists?.length ? `${selected.checklists.length} checklist file(s)` : DEVICE_TYPES[selected.device.type]?.stig}</div>
                   </div>
                 </div>
                 {/* Port scan results */}
@@ -636,7 +765,9 @@ export default function NetworkScanner() {
                   <div style={{ ...mono, fontSize:11, color:C.teal, fontWeight:700, marginBottom:10 }}>
                     {selected.source === "demo" ? "PORT RESULTS (DEMO SAMPLE DATA)" : "NMAP PORT RESULTS (IMPORTED)"}
                   </div>
-                  {selected.openPorts.length === 0 && <div style={{ fontSize:11, color:C.textMute }}>No open ports reported.</div>}
+                  {!selected.hasPortData
+                    ? <div style={{ fontSize:11, color:C.textMute }}>No Nmap data imported for this host — port review not performed.</div>
+                    : selected.openPorts.length === 0 && <div style={{ fontSize:11, color:C.textMute }}>No open ports reported.</div>}
                   <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                     {selected.openPorts.map(p => {
                       const flagged = selected.portFindings.some(f => f.id.endsWith(`-${p.protocol||"tcp"}-${p.port}`));
@@ -654,7 +785,25 @@ export default function NetworkScanner() {
                 </div>
                 {!selected.stigAssessed && (
                   <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6, background:C.panel, border:`1px dashed ${C.border}`, borderRadius:8, padding:12, marginBottom:14 }}>
-                    Configuration compliance (STIG) was not assessed for this host. A port scan cannot show STIG configuration findings; those require a STIG checklist or SCAP results.
+                    Configuration compliance (STIG) was not assessed for this host. A port scan cannot show STIG configuration findings; import a STIG Viewer checklist (.ckl / .cklb) for this host on the Targets tab.
+                  </div>
+                )}
+                {selected.source !== "demo" && selected.checklists?.length > 0 && (
+                  <div style={{ background:C.panel, border:`1px solid ${C.purple}40`, borderRadius:8, padding:14, marginBottom:14 }}>
+                    <div style={{ ...mono, fontSize:11, color:C.purple, fontWeight:700, marginBottom:10 }}>STIG CHECKLISTS (IMPORTED)</div>
+                    {selected.checklists.flatMap(ck => ck.stigs.map((st, j) => (
+                      <div key={`${ck.fileName}-${j}`} style={{ marginBottom:8 }}>
+                        <div style={{ fontSize:11, fontWeight:600, color:C.white }}>{st.title}{stigVersionLabel(st) && <span style={{ ...mono, color:C.textMute, fontWeight:400 }}> · {stigVersionLabel(st)}</span>}</div>
+                        <div style={{ ...mono, fontSize:11, color:C.textMute }}>
+                          {ck.fileName} · <span style={{ color:st.counts.open?C.red:C.textMute }}>{st.counts.open} open</span> · {st.counts.not_a_finding} not a finding · {st.counts.not_applicable} N/A · <span style={{ color:st.counts.not_reviewed?C.gold:C.textMute }}>{st.counts.not_reviewed} not reviewed</span>
+                        </div>
+                      </div>
+                    )))}
+                    {selected.notReviewed > 0 && (
+                      <div style={{ fontSize:11, color:C.gold, lineHeight:1.6, marginTop:6 }}>
+                        ⚠ {selected.notReviewed} rule(s) are Not Reviewed. They are not counted as passed or failed; the assessment is incomplete until they are reviewed.
+                      </div>
+                    )}
                   </div>
                 )}
                 {/* STIG findings */}
@@ -663,7 +812,7 @@ export default function NetworkScanner() {
                     <div style={{ display:"flex", gap:8, alignItems:"flex-start", marginBottom:6 }}>
                       <span style={{ ...mono, fontSize:11, fontWeight:700, color:catColor[f.cat]||C.orange, flexShrink:0 }}>CAT {f.cat}</span>
                       <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.id}</span>
-                      <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control}</span>
+                      <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control || (f.cci || []).join(", ")}</span>
                     </div>
                     <div style={{ fontSize:11, fontWeight:600, color:C.white, marginBottom:5 }}>{f.title}</div>
                     <div style={{ fontSize:11, color:C.textDim, lineHeight:1.6, background:`${catColor[f.cat]||C.orange}08`, borderRadius:5, padding:"8px 10px" }}>
@@ -737,7 +886,7 @@ export default function NetworkScanner() {
                         <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}>
                           <span style={{ ...mono, fontSize:11, fontWeight:700, color:catColor[f.cat] }}>CAT {f.cat}</span>
                           <span style={{ ...mono, fontSize:11, color:C.textMute }}>{f.id}</span>
-                          <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control}</span>
+                          <span style={{ ...mono, fontSize:11, color:C.blue }}>{f.control || (f.cci || []).join(", ")}</span>
                           <span style={{ fontSize:11, color:dt?.color }}>{dt?.icon} {f.device.label} ({f.device.ip})</span>
                         </div>
                         {(() => {
