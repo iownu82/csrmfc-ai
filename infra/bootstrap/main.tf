@@ -13,7 +13,10 @@
 #   AU-9  Protection of Audit Information     - state file is sensitive metadata
 #   SC-13 Cryptographic Protection            - AES-256 server-side encryption
 #   CM-2  Baseline Configuration              - state IS our baseline config
-#   CP-9  Information System Backup           - versioning enables rollback
+#   CP-9  Information System Backup           - versioning enables rollback;
+#                                               Object Lock protects versions
+#   SI-7  Information Integrity               - Object Lock (GOVERNANCE, 7 days)
+#   CP-10 System Recovery and Reconstitution  - locked state history
 #   AC-3  Access Enforcement                  - public access blocked
 #   SC-7  Boundary Protection                 - public access blocked
 
@@ -43,6 +46,39 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   versioning_configuration {
     status = "Enabled"
   }
+}
+
+# Object Lock: default GOVERNANCE retention of 7 days on every NEW object
+# version written to the state bucket (each terraform apply writes one).
+# A locked version cannot be overwritten or deleted until retention expires,
+# so a compromised credential or ransomware cannot destroy state history.
+#
+# - PERMANENT: once enabled on a bucket, AWS cannot disable Object Lock.
+#   Only the retention mode/period can be changed afterwards.
+# - GOVERNANCE (not COMPLIANCE): an admin holding s3:BypassGovernanceRetention
+#   can still remove a lock in an emergency. Same pattern as our AWS Backup vaults.
+# - Applies to new versions only. Versions written before this is applied
+#   stay unlocked.
+# - Enabled on the EXISTING bucket via this resource (provider >= 5.33.0).
+#   Do NOT set object_lock_enabled = true on aws_s3_bucket.tfstate: that
+#   argument is ForceNew and would plan a destroy/recreate of the state bucket.
+#
+# Federal compliance:
+#   CP-9  System Backup                         - state history protected from deletion
+#   SI-7  Software, Firmware, and Information Integrity - versions immutable during retention
+#   CP-10 System Recovery and Reconstitution    - known-good state always recoverable
+resource "aws_s3_bucket_object_lock_configuration" "tfstate" {
+  bucket = aws_s3_bucket.tfstate.id
+
+  rule {
+    default_retention {
+      mode = "GOVERNANCE"
+      days = 7
+    }
+  }
+
+  # Object Lock requires versioning to be enabled first.
+  depends_on = [aws_s3_bucket_versioning.tfstate]
 }
 
 # Server-side encryption with AES-256 (SSE-S3).
