@@ -106,7 +106,8 @@ jobs:
           for marker in "Telnet service detected on mgmt interface" "V-214518" "Authentication successful (key-based)" \
                         "acme.mil" "CVE-2024-21413 - Microsoft Outlook RCE" "Ransomware behavior blocked on endpoint" \
                         "CVE-2026-1234" "Windows NTLM Authentication Remote Code Execution" \
-                        "J. Doe (ISSO)" "AD-Account-Audit-Q1-2025.xlsx"; do
+                        "J. Doe (ISSO)" "AD-Account-Audit-Q1-2025.xlsx" \
+                        "J. Martinez (SysAdmin)" "K. Thompson (SysAdmin)"; do
             if grep -qF "$marker" dist/*.html dist/assets/*.js 2>/dev/null; then
               echo "ERROR: demo fixture '$marker' present in production bundle" >&2
               exit 1

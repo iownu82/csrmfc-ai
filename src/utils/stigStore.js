@@ -1,43 +1,22 @@
 // Shared STIG Evidence store using localStorage as cross-role event bus
 // Allows SysAdmin submissions to appear in ISSO/ISSM review and vice versa
 
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_STIG_SUBMISSIONS } from '../demo/stigEvidenceFixtures.js';
+
 const STORE_KEY = 'rr_stig_evidence_v1';
 
-const DEFAULT_SUBMISSIONS = [
-  {
-    id:'SE-001', ruleId:'V-220706', vulnId:'V-220706',
-    title:'Account lockout threshold must be 3 attempts',
-    cat:'CAT I', family:'Windows Server 2022', status:'approved',
-    submittedBy:'K. Thompson (SysAdmin)', submittedAt:'2026-04-08 14:32',
-    notes:'Applied via Default Domain Policy GPO. RSOP confirms lockout threshold = 3.',
-    hasScreenshot:false, approvedBy:'ISSO', approvedAt:'2026-04-08 15:45',
-  },
-  {
-    id:'SE-002', ruleId:'V-254239', vulnId:'V-254239',
-    title:'Minimum password length must be 14 characters',
-    cat:'CAT II', family:'Windows Server 2022', status:'pending',
-    submittedBy:'J. Martinez (SysAdmin)', submittedAt:'2026-04-09 08:14',
-    notes:'Configured via Local Security Policy. Screenshot shows minimum password length set to 14.',
-    hasScreenshot:true,
-  },
-  {
-    id:'SE-003', ruleId:'V-254315', vulnId:'V-254315',
-    title:'Windows Server must use FIPS-compliant algorithms',
-    cat:'CAT II', family:'Windows Server 2022', status:'pending',
-    submittedBy:'J. Martinez (SysAdmin)', submittedAt:'2026-04-09 09:18',
-    notes:'Registry key: HKLM\\System\\CurrentControlSet\\Control\\Lsa\\FIPSAlgorithmPolicy\\Enabled = 1.',
-    hasScreenshot:true,
-  },
-];
+// Seed data exists only in demo builds; production starts empty.
+const DEFAULT_SUBMISSIONS = DEMO_STIG_SUBMISSIONS;
 
 export function loadSubmissions() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) return JSON.parse(raw);
   } catch(e) {}
-  // Seed with demo data on first load
+  // First load: seed (demo builds only; empty in production)
   saveSubmissions(DEFAULT_SUBMISSIONS);
-  return DEFAULT_SUBMISSIONS;
+  return [...DEFAULT_SUBMISSIONS];
 }
 
 export function saveSubmissions(submissions) {
