@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import { useColors } from "../theme.js";
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_SYSTEM_DATA, DEMO_POSTURE } from "../demo/atoGeneratorFixtures.js";
 
 const C = { bg:"#03080E", panel:"#060D16", panelAlt:"#08111C", panel2:"#08111C", border:"#0D1E2E", borderMd:"#152840", text:"#C8D8E8", textDim:"#7A9AB8", dim:"#7A9AB8", textMute:"#3A5570", mute:"#3A5570", white:"#F0F8FF", input:"#040C16", inputBorder:"#1A3A5C", rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C", teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444", orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF" };
 
@@ -83,39 +85,12 @@ const PACKAGES = {
     system_info_fields: ["system_name","assessment_date","lead_assessor","isso_name","issm_name","ao_name","location"],
   },
 };
-// ─── Mock system data ─────────────────────────────────────────────────────────
-const SYSTEM_DATA = {
-  system_name: "Example Mission System",
-  system_type: "Major Application",
-  impact_level: "IL4",
-  authorization_status: "ATO",
-  ao_name: "(Authorizing Official)",
-  isso_name: "Current User (ISSO)",
-  issm_name: "Sr. Technical SME (ISSM)",
-  operating_environment: "AWS GovCloud + On-Prem",
-  ato_expiration: "2026-09-15",
-  org_name: "Example Defense Contractor",
-  cage_code: "(CAGE code)",
-  contract_numbers: ["(contract number)"],
-  cmmc_level: "Level 3",
-  c3pao_name: "TBD - DIBCAC (Government-led for L3)",
-  assessment_date: new Date().toISOString().split("T")[0],
-  scoping_boundary: "CUI processing environment including AWS GovCloud and on-premises program data systems",
-  sprs_system_name: "Example Mission System",
-  confidence_level: "High",
-  assessor_name: "Current User / Authorized ISSM",
-};
-// ─── Mock posture data ────────────────────────────────────────────────────────
-const POSTURE = {
-  total_controls: 52, implemented: 44, partial: 5, not_impl: 3,
-  open_poams: 8, critical_poams: 2, overdue_poams: 0,
-  n800_53_score: 83, n800_171_score: 79, cmmc_l2_score: 78, cmmc_l3_score: 52, sprs_score: 96,
-  stig_findings: { cat_i: 2, cat_ii: 12, cat_iii: 31 },
-  last_acas_scan: "2025-04-01",
-  last_stig_scan: "2025-03-28",
-  ato_status: "ATO",
-  csrmc_score: 69,
-};
+// ─── System profile + posture ─────────────────────────────────────────────────
+// Demo builds use placeholder fixtures; production gets null (no system data
+// yet) and shows an empty state instead of generating from made-up numbers.
+const SYSTEM_DATA = DEMO_SYSTEM_DATA;
+const POSTURE = DEMO_POSTURE;
+const HAS_SYSTEM_DATA = !!(SYSTEM_DATA && POSTURE);
 // ─── Colors ───────────────────────────────────────────────────────────────────
 const mono = { fontFamily:"'Courier New', monospace" };
 const FormatBadge = ({ format }) => {
@@ -222,13 +197,14 @@ export default function ATOGenerator() {
     [...selected].reduce((sum, id) => sum + PACKAGES[id].deliverables.length, 0)
   , [selected]);
   const startGeneration = async () => {
+    if (!HAS_SYSTEM_DATA) return;
     setStep("generating");
     const steps = [
-      { id:"data",    label:"Collecting control assessment data",          detail:"Reading 44 implemented controls, 8 open POAMs, STIG findings..." },
+      { id:"data",    label:"Collecting control assessment data",          detail:`Reading ${POSTURE.implemented} implemented controls, ${POSTURE.open_poams} open POAMs, STIG findings...` },
       { id:"map",     label:"Cross-framework mapping",                     detail:"Mapping 800-53 → 800-171 → CMMC → CSRMC for all assessed controls..." },
       { id:"ssp",     label:"Generating System Security Plan (SSP)",       detail:"Writing control statements, system description, boundary info..." },
-      { id:"poam",    label:"Generating POAM (eMASS format)",              detail:"Formatting 8 open POAMs with CAT, schedule, milestones, POC..." },
-      { id:"sprs",    label:"Calculating SPRS score",                      detail:"Applying DoD Assessment Methodology... Score: 96/110..." },
+      { id:"poam",    label:"Generating POAM (eMASS format)",              detail:`Formatting ${POSTURE.open_poams} open POAMs with CAT, schedule, milestones, POC...` },
+      { id:"sprs",    label:"Calculating SPRS score",                      detail:`Applying DoD Assessment Methodology... Score: ${POSTURE.sprs_score}/110...` },
       { id:"cmmc",    label:"Building CMMC assessment scope",              detail:"Identifying in-scope CUI assets and practices..." },
       { id:"encrypt", label:"Encrypting packages with org KMS key",       detail:"AES-256-GCM encryption with key alias/sentinelgrc-packages..." },
       { id:"audit",   label:"Writing to immutable audit log",              detail:"Recording package generation event with EDIPI and timestamp..." },
@@ -291,6 +267,14 @@ export default function ATOGenerator() {
             </div>
             {/* Right sidebar — system summary */}
             <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+              {!HAS_SYSTEM_DATA ? (
+                <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16 }}>
+                  <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:10 }}>NO ATO PACKAGE YET</div>
+                  <div style={{ fontSize:12, color:C.textDim, lineHeight:1.7 }}>
+                    No system profile or assessment data is available yet. ATO packages are generated from your system profile, Self-Assessment, POA&amp;M and scan data. You can review what each package contains, but generation is unavailable until that data exists.
+                  </div>
+                </div>
+              ) : (<>
               <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16 }}>
                 <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>SYSTEM INFORMATION</div>
                 {[
@@ -328,6 +312,7 @@ export default function ATOGenerator() {
                   ))}
                 </div>
               </div>
+              </>)}
               <button className="btn-h" disabled={selected.size === 0} onClick={() => setStep("review")}
                 style={{ background:selected.size>0?C.teal:C.borderMd, border:"none", color:selected.size>0?C.headerBg:C.textMute, borderRadius:6, padding:"11px 0", cursor:selected.size>0?"pointer":"not-allowed", ...mono, fontSize:12, fontWeight:700, transition:"all 0.2s" }}>
                 {selected.size > 0 ? `REVIEW ${totalDeliverables} DELIVERABLES →` : "SELECT AT LEAST ONE PACKAGE"}
@@ -401,9 +386,10 @@ export default function ATOGenerator() {
               style={{ ...mono, background:"transparent", border:`1px solid ${C.border}`, color:C.textMute, borderRadius:5, padding:"9px 18px", cursor:"pointer", fontSize:11 }}>
               ← Back
             </button>
-            <button className="btn-h" onClick={startGeneration}
-              style={{ background:`linear-gradient(90deg, ${C.teal}, ${C.blue})`, border:"none", color:C.headerBg, borderRadius:5, padding:"9px 24px", cursor:"pointer", ...mono, fontSize:12, fontWeight:700 }}>
-              ⚡ GENERATE {totalDeliverables} DELIVERABLES →
+            <button className="btn-h" onClick={startGeneration} disabled={!HAS_SYSTEM_DATA}
+              title={HAS_SYSTEM_DATA ? undefined : "No system profile or assessment data yet"}
+              style={{ background:HAS_SYSTEM_DATA?`linear-gradient(90deg, ${C.teal}, ${C.blue})`:C.borderMd, border:"none", color:HAS_SYSTEM_DATA?C.headerBg:C.textMute, borderRadius:5, padding:"9px 24px", cursor:HAS_SYSTEM_DATA?"pointer":"not-allowed", ...mono, fontSize:12, fontWeight:700 }}>
+              {HAS_SYSTEM_DATA ? `⚡ GENERATE ${totalDeliverables} DELIVERABLES →` : "NO SYSTEM DATA YET — GENERATION UNAVAILABLE"}
             </button>
           </div>
         )}
@@ -434,7 +420,7 @@ export default function ATOGenerator() {
                 const downloadSets = {
                   emass:  [["System Security Plan (SSP)","DOCX","~2.4 MB"],["POAM — eMASS Format","XLSX","~380 KB"],["Security Assessment Report","DOCX","~1.8 MB"],["Continuous Monitoring Plan","DOCX","~640 KB"],["Full ATO Package (ZIP)","ZIP","~8.2 MB"]],
                   cmmc:   [["CMMC Assessment Scope","DOCX","~480 KB"],["SSP — 800-171 Aligned","DOCX","~1.6 MB"],["Self-Assessment Report","DOCX","~920 KB"],["Evidence Package Manifest","XLSX","~240 KB"],["Full CMMC Package (ZIP)","ZIP","~5.1 MB"]],
-                  sprs:   [["SPRS Score Report (Score: 96/110)","PDF","~320 KB"],["DoD Assessment Summary","DOCX","~640 KB"],["SPRS Portal Upload Data","XML","~18 KB"],["Full SPRS Package (ZIP)","ZIP","~1.2 MB"]],
+                  sprs:   [[`SPRS Score Report (Score: ${POSTURE.sprs_score}/110)`,"PDF","~320 KB"],["DoD Assessment Summary","DOCX","~640 KB"],["SPRS Portal Upload Data","XML","~18 KB"],["Full SPRS Package (ZIP)","ZIP","~1.2 MB"]],
                   sav:    [["SAV Readiness Checklist","XLSX","~480 KB"],["Assessor Walkthrough Guide","DOCX","~1.2 MB"],["Evidence Binder (by family)","PDF","~12 MB"],["Open POAM Status Report","XLSX","~280 KB"],["Full SAV Package (ZIP)","ZIP","~15 MB"]],
                 };
                 return (
@@ -460,7 +446,7 @@ export default function ATOGenerator() {
                 <div>
                   <div style={{ fontSize:12, fontWeight:600, color:C.white, marginBottom:4 }}>Next Step: Submit SPRS Score to DoD Portal</div>
                   <div style={{ fontSize:11, color:C.textDim, lineHeight:1.7 }}>
-                    Your SPRS score of <strong style={{ color:C.green }}>96/110</strong> must be submitted to the SPRS portal at <span style={{ ...mono, color:C.blue }}>https://www.sprs.csd.disa.mil</span> — login with your CAC. 
+                    Your SPRS score of <strong style={{ color:C.green }}>{POSTURE.sprs_score}/110</strong> must be submitted to the SPRS portal at <span style={{ ...mono, color:C.blue }}>https://www.sprs.csd.disa.mil</span> — login with your CAC. 
                     Under DFARS 252.204-7019, this is required before contract award for any contract with a DoD cybersecurity requirement. 
                     Use the XML upload file from your download package for direct submission.
                   </div>
