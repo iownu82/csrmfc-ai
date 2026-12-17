@@ -46,7 +46,7 @@ Three ships, no slippage. See `02_SPRINT_PLAN_24_DAY.md` for day-by-day.
 
 | Ship | What | Why it matters |
 |---|---|---|
-| **S1** | FIPS Compliance Scanner MVP (Offer #2 demo-ready) | Only way to have a paid product in Q1 2027 |
+| **S1** | Harden Network Scanner module (Offer #2 demo-ready; Dec 12 pivot from standalone FIPS Scanner MVP) | Only way to have a paid product in Q1 2027 |
 | **S2** | Sales motion live — BLUF brief, pitch deck, target list of 50, 20 outbound asks sent, 5 discovery calls booked | Only way to have contracts in Q1 2027 |
 | **S3** | OSCAL SSP mapping doc complete + exporter scaffold (Offer #3 foundation) | Only way to have Platform demo in Q3 2027 |
 
