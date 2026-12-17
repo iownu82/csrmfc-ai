@@ -1,52 +1,40 @@
 import { useState, useMemo } from "react";
 import { useColors } from "../theme.js";
+// Demo fixtures: aliased to an empty stub in production builds (vite.config.js).
+import { DEMO_SOURCE_STATUS, DEMO_FINDINGS, DEMO_COVERAGE_SCORES } from "../demo/dashboardFixtures.js";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
 
 const C = { bg:"#03080E", panel:"#060D16", panelAlt:"#08111C", panel2:"#08111C", border:"#0D1E2E", borderMd:"#152840", text:"#C8D8E8", textDim:"#7A9AB8", dim:"#7A9AB8", textMute:"#3A5570", mute:"#3A5570", white:"#F0F8FF", input:"#040C16", inputBorder:"#1A3A5C", rowA:"#050C14", rowB:"#040A12", scroll:"#1A3A5C", headerBg:"#02060C", teal:"#00D4AA", blue:"#1A7AFF", red:"#FF4444", orange:"#FF8C00", gold:"#FFD700", green:"#00CC88", purple:"#AA66FF" };
 
-// ─── Mock Data representing normalized findings from all sources ───────────────
-const SOURCES = {
-  TENABLE_ACAS:   { label: "Tenable / ACAS",       icon: "🔍", color: "#00BCD4", controls: ["RA-5","SI-2","CM-6","CM-7","CA-7"],       status: "connected", last_sync: "4 min ago",   findings: 47, critical: 3  },
-  CROWDSTRIKE:    { label: "CrowdStrike Falcon",    icon: "🦅", color: "#E91E63", controls: ["SI-3","IR-6","AU-6","RA-5","IA-3"],       status: "connected", last_sync: "2 min ago",   findings: 12, critical: 1  },
-  TRELLIX_HBSS:   { label: "Trellix / HBSS",        icon: "🛡", color: "#FF9800", controls: ["SI-3","SC-7","CM-7","AU-6"],              status: "connected", last_sync: "8 min ago",   findings: 8,  critical: 0  },
-  DEFENDER_MDE:   { label: "Microsoft Defender MDE",icon: "⊞",  color: "#2196F3", controls: ["SI-3","SI-2","RA-5"],                    status: "connected", last_sync: "6 min ago",   findings: 19, critical: 2  },
-  STIG_SCAP:      { label: "STIG / SCAP",           icon: "📋", color: "#9C27B0", controls: ["CM-6","AC-2","AU-2","SC-7","IA-5","SC-13"], status: "connected", last_sync: "1 hr ago",   findings: 34, critical: 4  },
-  AWS_SECURITYHUB:{ label: "AWS Security Hub",      icon: "☁",  color: "#00D4AA", controls: ["SC-7","SC-28","IA-2","AC-6","AU-2"],      status: "connected", last_sync: "1 min ago",   findings: 22, critical: 2  },
-  SPLUNK_SIEM:    { label: "Splunk SIEM",            icon: "📊", color: "#FF5722", controls: ["AU-2","AU-3","AU-6","AU-9","IR-6"],       status: "warning",  last_sync: "3 hrs ago",   findings: 6,  critical: 0  },
-  NETWORK_SCAN:   { label: "Network Scanner",        icon: "🌐", color: "#607D8B", controls: ["SC-7","CM-6","CM-7","AC-17"],             status: "pending",  last_sync: "Not run",      findings: 0,  critical: 0  },
+// ─── Integration catalog (product capability — what each feed covers) ─────────
+// Connection status, counts and findings come from live integrations; in demo
+// builds they come from src/demo/dashboardFixtures.js (empty stub in production).
+const SOURCE_CATALOG = {
+  TENABLE_ACAS:   { label: "Tenable / ACAS",       icon: "🔍", color: "#00BCD4", controls: ["RA-5","SI-2","CM-6","CM-7","CA-7"] },
+  CROWDSTRIKE:    { label: "CrowdStrike Falcon",    icon: "🦅", color: "#E91E63", controls: ["SI-3","IR-6","AU-6","RA-5","IA-3"] },
+  TRELLIX_HBSS:   { label: "Trellix / HBSS",        icon: "🛡", color: "#FF9800", controls: ["SI-3","SC-7","CM-7","AU-6"] },
+  DEFENDER_MDE:   { label: "Microsoft Defender MDE",icon: "⊞",  color: "#2196F3", controls: ["SI-3","SI-2","RA-5"] },
+  STIG_SCAP:      { label: "STIG / SCAP",           icon: "📋", color: "#9C27B0", controls: ["CM-6","AC-2","AU-2","SC-7","IA-5","SC-13"] },
+  AWS_SECURITYHUB:{ label: "AWS Security Hub",      icon: "☁",  color: "#00D4AA", controls: ["SC-7","SC-28","IA-2","AC-6","AU-2"] },
+  SPLUNK_SIEM:    { label: "Splunk SIEM",            icon: "📊", color: "#FF5722", controls: ["AU-2","AU-3","AU-6","AU-9","IR-6"] },
+  NETWORK_SCAN:   { label: "Network Scanner",        icon: "🌐", color: "#607D8B", controls: ["SC-7","CM-6","CM-7","AC-17"] },
 };
-const ALL_FINDINGS = [
-  { id:"F-001", source:"TENABLE_ACAS",    control:"RA-5",    sev:"CRITICAL", title:"CVE-2024-21413 - Microsoft Outlook RCE",            asset:"WIN-DC01.acme.mil",       cve:"CVE-2024-21413", time:"2h ago"  },
-  { id:"F-002", source:"STIG_SCAP",       control:"CM-6",    sev:"CRITICAL", title:"V-253263: Windows Defender Credential Guard off",    asset:"WIN-WS001.acme.mil",      cve:"",               time:"1h ago"  },
-  { id:"F-003", source:"AWS_SECURITYHUB", control:"SC-7",    sev:"CRITICAL", title:"Security group allows unrestricted inbound 0.0.0.0", asset:"sg-0abc123456",           cve:"",               time:"5m ago"  },
-  { id:"F-004", source:"CROWDSTRIKE",     control:"IR-6",    sev:"CRITICAL", title:"Threat Detection: Credential Access - LSASS Dump",  asset:"WIN-ADMIN01.acme.mil",    cve:"",               time:"12m ago" },
-  { id:"F-005", source:"DEFENDER_MDE",    control:"SI-3",    sev:"CRITICAL", title:"Ransomware behavior blocked on endpoint",            asset:"WIN-WS034.acme.mil",      cve:"",               time:"35m ago" },
-  { id:"F-006", source:"TENABLE_ACAS",    control:"SI-2",    sev:"HIGH",     title:"CVE-2024-38213 - Windows SmartScreen bypass",       asset:"WIN-WS012.acme.mil",      cve:"CVE-2024-38213", time:"4h ago"  },
-  { id:"F-007", source:"STIG_SCAP",       control:"AC-2",    sev:"HIGH",     title:"V-220708: Local Guest account enabled",              asset:"WIN-WS002.acme.mil",      cve:"",               time:"1h ago"  },
-  { id:"F-008", source:"STIG_SCAP",       control:"SC-13",   sev:"HIGH",     title:"V-254239: RHEL FIPS mode not enabled",               asset:"RHEL-APP01.acme.mil",     cve:"",               time:"1h ago"  },
-  { id:"F-009", source:"AWS_SECURITYHUB", control:"SC-28",   sev:"HIGH",     title:"EBS volume not encrypted at rest",                   asset:"vol-0def789012345",       cve:"",               time:"5m ago"  },
-  { id:"F-010", source:"CROWDSTRIKE",     control:"RA-5",    sev:"HIGH",     title:"CVE-2024-6387 - OpenSSH RegreSSHion",                asset:"RHEL-APP02.acme.mil",     cve:"CVE-2024-6387",  time:"20m ago" },
-  { id:"F-011", source:"TRELLIX_HBSS",    control:"SI-3",    sev:"HIGH",     title:"Malware signature DAT file out of date (>7 days)",   asset:"WIN-WS045.acme.mil",      cve:"",               time:"8m ago"  },
-  { id:"F-012", source:"DEFENDER_MDE",    control:"RA-5",    sev:"HIGH",     title:"CVE-2024-43491 - Windows Update RCE",                asset:"WIN-SERVER02.acme.mil",   cve:"CVE-2024-43491", time:"6m ago"  },
-  { id:"F-013", source:"TENABLE_ACAS",    control:"CM-7",    sev:"MEDIUM",   title:"Telnet service enabled on host",                     asset:"WIN-WS023.acme.mil",      cve:"",               time:"4h ago"  },
-  { id:"F-014", source:"STIG_SCAP",       control:"AU-2",    sev:"MEDIUM",   title:"V-220706: Audit logging for Logon/Logoff disabled",  asset:"WIN-WS003.acme.mil",      cve:"",               time:"1h ago"  },
-  { id:"F-015", source:"AWS_SECURITYHUB", control:"IA-2",    sev:"HIGH",     title:"IAM user with console access has no MFA",            asset:"gap-user-no-mfa",         cve:"",               time:"5m ago"  },
-  { id:"F-016", source:"SPLUNK_SIEM",     control:"AU-6",    sev:"MEDIUM",   title:"Anomalous authentication failures (>50 in 1hr)",     asset:"AUTH-SVCS.acme.mil",      cve:"",               time:"3h ago"  },
-  { id:"F-017", source:"TENABLE_ACAS",    control:"RA-5",    sev:"MEDIUM",   title:"CVE-2024-20399 - Cisco IOS XE auth bypass",         asset:"RTR-CORE-01.acme.mil",    cve:"CVE-2024-20399", time:"4h ago"  },
-  { id:"F-018", source:"STIG_SCAP",       control:"IA-5",    sev:"MEDIUM",   title:"V-220709: Windows password complexity not enforced",  asset:"WIN-WS004.acme.mil",      cve:"",               time:"1h ago"  },
-];
+const NOT_CONNECTED = { status:"not_connected", last_sync:"Not connected", findings:0, critical:0 };
+const SOURCES = Object.fromEntries(Object.entries(SOURCE_CATALOG).map(([k, v]) => [k, { ...v, ...(DEMO_SOURCE_STATUS[k] || NOT_CONNECTED) }]));
+const ALL_FINDINGS = DEMO_FINDINGS;
 // ─── NIST control families and which source covers them ───────────────────────
+// Which sources can cover each family is catalog; the score is assessment data.
 const CONTROL_COVERAGE = [
-  { family:"AC",  name:"Access Control",        covered: ["STIG_SCAP","AWS_SECURITYHUB","TRELLIX_HBSS"],                   score: 72 },
-  { family:"AU",  name:"Audit & Accountability",covered: ["SPLUNK_SIEM","AWS_SECURITYHUB","STIG_SCAP","TRELLIX_HBSS"],     score: 85 },
-  { family:"CA",  name:"Assessment & Auth",     covered: ["TENABLE_ACAS"],                                                  score: 45 },
-  { family:"CM",  name:"Config Management",     covered: ["STIG_SCAP","TENABLE_ACAS","TRELLIX_HBSS","NETWORK_SCAN"],       score: 68 },
-  { family:"IA",  name:"Identification & Auth", covered: ["STIG_SCAP","AWS_SECURITYHUB","TRELLIX_HBSS"],                   score: 76 },
-  { family:"IR",  name:"Incident Response",     covered: ["CROWDSTRIKE","SPLUNK_SIEM","DEFENDER_MDE"],                     score: 62 },
-  { family:"RA",  name:"Risk Assessment",       covered: ["TENABLE_ACAS","CROWDSTRIKE","DEFENDER_MDE"],                    score: 78 },
-  { family:"SC",  name:"System & Comms Prot",   covered: ["AWS_SECURITYHUB","STIG_SCAP","TENABLE_ACAS","TRELLIX_HBSS"],    score: 71 },
-  { family:"SI",  name:"System & Info Integrity",covered: ["CROWDSTRIKE","DEFENDER_MDE","TRELLIX_HBSS","TENABLE_ACAS"],    score: 80 },
-];
+  { family:"AC",  name:"Access Control",        covered: ["STIG_SCAP","AWS_SECURITYHUB","TRELLIX_HBSS"] },
+  { family:"AU",  name:"Audit & Accountability",covered: ["SPLUNK_SIEM","AWS_SECURITYHUB","STIG_SCAP","TRELLIX_HBSS"] },
+  { family:"CA",  name:"Assessment & Auth",     covered: ["TENABLE_ACAS"] },
+  { family:"CM",  name:"Config Management",     covered: ["STIG_SCAP","TENABLE_ACAS","TRELLIX_HBSS","NETWORK_SCAN"] },
+  { family:"IA",  name:"Identification & Auth", covered: ["STIG_SCAP","AWS_SECURITYHUB","TRELLIX_HBSS"] },
+  { family:"IR",  name:"Incident Response",     covered: ["CROWDSTRIKE","SPLUNK_SIEM","DEFENDER_MDE"] },
+  { family:"RA",  name:"Risk Assessment",       covered: ["TENABLE_ACAS","CROWDSTRIKE","DEFENDER_MDE"] },
+  { family:"SC",  name:"System & Comms Prot",   covered: ["AWS_SECURITYHUB","STIG_SCAP","TENABLE_ACAS","TRELLIX_HBSS"] },
+  { family:"SI",  name:"System & Info Integrity",covered: ["CROWDSTRIKE","DEFENDER_MDE","TRELLIX_HBSS","TENABLE_ACAS"] },
+].map(f => ({ ...f, score: DEMO_COVERAGE_SCORES[f.family] ?? null }));
 // ─── Colors ───────────────────────────────────────────────────────────────────
 const SEV = { CRITICAL:{fg:"#FF4444",bg:"rgba(255,68,68,0.12)"}, HIGH:{fg:"#FF8C00",bg:"rgba(255,140,0,0.12)"}, MEDIUM:{fg:"#FFD700",bg:"rgba(255,215,0,0.10)"}, LOW:{fg:"#00CC88",bg:"rgba(0,204,136,0.10)"} };
 const mono = { fontFamily:"'Courier New', monospace" };
@@ -63,6 +51,8 @@ export default function UnifiedDashboard() {
   const [filterSource, setFilterSource] = useState("ALL");
   const [filterSev, setFilterSev] = useState("ALL");
   const [selectedFinding, setSelectedFinding] = useState(null);
+  const scored = CONTROL_COVERAGE.filter(cf => cf.score != null);
+  const avgCoverage = scored.length ? Math.round(scored.reduce((n, cf) => n + cf.score, 0) / scored.length) : null;
   const totalFindings = Object.values(SOURCES).reduce((s, src) => s + src.findings, 0);
   const totalCritical = Object.values(SOURCES).reduce((s, src) => s + src.critical, 0);
   const connectedSources = Object.values(SOURCES).filter(s => s.status === "connected").length;
@@ -98,7 +88,7 @@ export default function UnifiedDashboard() {
         </div>
         <div style={{ display:"flex", gap:12, alignItems:"center" }}>
           <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-            <StatusDot status="connected" />
+            <StatusDot status={connectedSources ? "connected" : "not_connected"} />
             <span style={{ ...mono, fontSize:11, color:C.textMute }}>{connectedSources}/{Object.keys(SOURCES).length} SOURCES ACTIVE</span>
           </div>
           <div style={{ ...mono, background:"rgba(0,212,170,0.06)", border:"1px solid rgba(0,212,170,0.2)", borderRadius:4, padding:"4px 10px", fontSize:11, color:C.teal }}>● GOVCLOUD IL4 · FIPS · CAC</div>
@@ -115,7 +105,7 @@ export default function UnifiedDashboard() {
                 { l:"Critical",          v:totalCritical, c:C.red,      sub:"Requires immediate action" },
                 { l:"High",              v:ALL_FINDINGS.filter(f=>f.severity==="HIGH").length, c:C.orange, sub:"45-day POAM required" },
                 { l:"Sources Online",    v:connectedSources, c:C.green, sub:`${Object.keys(SOURCES).length} total configured` },
-                { l:"Controls Covered",  v:"78%",         c:C.teal,     sub:"Avg coverage across 9 families" },
+                { l:"Controls Covered",  v:avgCoverage == null ? "—" : `${avgCoverage}%`, c:C.teal, sub: avgCoverage == null ? "No coverage data yet" : `Avg coverage across ${scored.length} families` },
               ].map(s => (
                 <div key={s.l} style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:"14px 16px" }}>
                   <div style={{ ...mono, fontSize:26, fontWeight:800, color:s.c, lineHeight:1 }}>{s.v}</div>
@@ -143,6 +133,11 @@ export default function UnifiedDashboard() {
               {/* Recent critical findings */}
               <div style={{ background:C.panel, border:`1px solid ${C.border}`, borderRadius:8, padding:16 }}>
                 <div style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:1, marginBottom:12 }}>CRITICAL FINDINGS — REQUIRES IMMEDIATE ACTION</div>
+                {!ALL_FINDINGS.some(f=>f.severity==="CRITICAL") && (
+                  <div style={{ fontSize:11, color:C.textMute, padding:"8px 10px" }}>
+                    {connectedSources ? "No critical findings." : "No data sources connected — findings appear here once a feed is configured."}
+                  </div>
+                )}
                 {ALL_FINDINGS.filter(f=>f.severity==="CRITICAL").map((f,i) => (
                   <div key={f.id} className="row-hover" onClick={() => { setSelectedFinding(f); setActiveTab("findings"); }}
                     style={{ display:"flex", gap:10, alignItems:"center", padding:"8px 10px", borderBottom:`1px solid #0A1828`, borderRadius:4, background: i%2===0?"transparent":"rgba(255,68,68,0.03)" }}>
@@ -211,6 +206,11 @@ export default function UnifiedDashboard() {
                     <div key={h} style={{ ...mono, fontSize:11, color:C.textMute, letterSpacing:0.8 }}>{h}</div>
                   ))}
                 </div>
+                {!visibleFindings.length && (
+                  <div style={{ fontSize:11, color:C.textMute, padding:"16px 12px" }}>
+                    {ALL_FINDINGS.length ? "No findings match the current filters." : "No findings — no data sources are connected yet."}
+                  </div>
+                )}
                 {visibleFindings.map((f,i) => {
                   const src = SOURCES[f.source];
                   const isSelected = selectedFinding?.id === f.id;
@@ -294,7 +294,9 @@ export default function UnifiedDashboard() {
                   </button>
                 </div>
                 <div style={{ ...mono, fontSize:11, color:C.textMute }}>
-                  Last sync: {src.last_sync} · Credentials stored in AWS Secrets Manager · API polling every 5 minutes
+                  {src.status === "not_connected"
+                    ? "Not connected — no credentials configured for this feed."
+                    : <>Last sync: {src.last_sync} · Credentials stored in AWS Secrets Manager · API polling every 5 minutes</>}
                 </div>
               </div>
             ))}
@@ -311,10 +313,10 @@ export default function UnifiedDashboard() {
                   <div style={{ flex:1 }}>
                     <div style={{ fontSize:12, color:C.white, marginBottom:4 }}>{cf.name}</div>
                     <div style={{ height:6, background:C.gaugeTrack,border:`1px solid ${C.border}`, borderRadius:3, overflow:"hidden" }}>
-                      <div style={{ width:`${cf.score}%`, height:"100%", background:cf.score>=80?C.green:cf.score>=60?C.teal:cf.score>=40?C.orange:C.red, borderRadius:3, transition:"width 0.8s ease" }} />
+                      <div style={{ width:`${cf.score ?? 0}%`, height:"100%", background:cf.score>=80?C.green:cf.score>=60?C.teal:cf.score>=40?C.orange:C.red, borderRadius:3, transition:"width 0.8s ease" }} />
                     </div>
                   </div>
-                  <div style={{ ...mono, fontSize:14, fontWeight:800, color:cf.score>=80?C.green:cf.score>=60?C.teal:cf.score>=40?C.orange:C.red, minWidth:40, textAlign:"right" }}>{cf.score}%</div>
+                  <div style={{ ...mono, fontSize:14, fontWeight:800, color:cf.score>=80?C.green:cf.score>=60?C.teal:cf.score>=40?C.orange:C.red, minWidth:40, textAlign:"right" }}>{cf.score == null ? "—" : `${cf.score}%`}</div>
                 </div>
                 <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                   {cf.covered.map(src => (
