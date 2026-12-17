@@ -11,3 +11,5 @@ pytest==8.3.3
 pytest-env==1.1.5
 authlib==1.3.2     # same version pinned in production Lambda requirements
 cryptography>=42.0 # transitive, pinned loosely
+defusedxml==0.7.1  # same version pinned in threat-intel-feed
+boto3              # in the Lambda runtime; tests need botocore ClientError

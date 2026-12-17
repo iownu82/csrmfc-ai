@@ -17,5 +17,5 @@ sys.path.insert(0, str(_SHARED))
 # Also make each function's package importable, for handler-level tests
 # we'll add later (audit-logs, poam, sprs).
 _BACKEND_LAMBDAS = Path(__file__).resolve().parent.parent
-for pkg in ("audit-logs", "poam", "sprs"):
+for pkg in ("audit-logs", "poam", "sprs", "threat-intel-feed"):
     sys.path.insert(0, str(_BACKEND_LAMBDAS / pkg))

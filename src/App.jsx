@@ -58,7 +58,7 @@ const NAV_ALL = [
   { id:"ai",         label:"CSRMFC AI",           icon:"🧠", desc:"ISSM · ISSO · SysAdmin advisor" },
   { id:"stig_evidence", label:"STIG Evidence",        icon:"📸", desc:"Submit STIG implementation proof · SysAdmin" },
   { id:"stig_alerts",   label:"STIG Review",          icon:"🔔", desc:"Review SysAdmin evidence submissions" },
-  { id:"cyber_news", label:"Cyber Intelligence",     icon:"📡", desc:"CISA · SANS · Krebs · Dark Reading · Microsoft · CrowdStrike" },
+  { id:"cyber_news", label:"Cyber Intelligence",     icon:"📡", desc:"Threat intel · The Hacker News · fetched server-side hourly" },
   { id:"feed_mgr",   label:"Feed Manager",           icon:"⚙️",  desc:"Add · remove · toggle feeds · ITR vendor tracking" },
   { id:"approved_hw",label:"Approved Hardware",       icon:"🖥️",  desc:"ITR-approved hardware · STIG status · read-only for admins" },
   { id:"approved_sw",label:"Approved Software",       icon:"💿",  desc:"ITR-approved software · version policy · STIG benchmark" },
