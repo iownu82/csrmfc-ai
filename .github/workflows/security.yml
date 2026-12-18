@@ -328,8 +328,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Pinned to the commit SHA, because tags can be moved. This action pins
+      # the tfsec binary in its own Dockerfile (tfsec v1.28.1); its
+      # `tfsec_version` input does nothing in v0.1.4 (the download code is
+      # commented out). So the SHA pin is what fixes the tfsec version. A
+      # tfsec installed in an earlier step would not reach the action's container.
+      # Known parser limit: tfsec 1.28.x cannot parse Terraform 1.7+
+      # `removed {}` blocks ("Unsupported block type"), and the scan fails.
+      # Use direct deletion + `terraform state rm` instead (see the runbook, PR #30).
       - name: Run tfsec on all infra stacks
-        uses: aquasecurity/tfsec-sarif-action@v0.1.4
+        uses: aquasecurity/tfsec-sarif-action@21ded20e8ca120cd9d3d6ab04ef746477542a608 # v0.1.4 (tfsec v1.28.1)
         with:
           sarif_file: tfsec.sarif
           working_directory: infra
