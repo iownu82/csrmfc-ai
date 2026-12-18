@@ -8,7 +8,8 @@ services.** No commercial AWS, no CloudFront commercial, no Vercel, no
 Netlify, no Cloudflare, no third-party edge CDNs, no commercial PaaS.
 
 This applies to:
-- The React frontend bundle (served from GovCloud S3 + GovCloud equivalent CDN)
+- The React frontend bundle (GovCloud S3, fronted by GovCloud API Gateway;
+  CloudFront is not available in GovCloud)
 - API Gateway, Lambda, RDS (already GovCloud via the `backend-lambdas/` SAM stacks)
 - Secrets Manager, KMS, Cognito (all GovCloud)
 - CI/CD runners (GitHub Actions is in the "assess before use" category —
@@ -35,7 +36,7 @@ This applies to:
 
 | Surface                       | Target                                           | Notes                                                 |
 |-------------------------------|--------------------------------------------------|-------------------------------------------------------|
-| React production bundle       | GovCloud S3 + GovCloud CloudFront (via Terraform) | `infra/frontend/` already provisions this             |
+| React production bundle       | GovCloud S3 + GovCloud API Gateway entry          | `infra/frontend/` (entry currently a Lambda stub)     |
 | API Gateway                   | GovCloud API Gateway (REGIONAL)                   | `backend-lambdas/_shared/infra/api-gateway.yaml`      |
 | Lambda compute                | GovCloud Lambda (arm64, python3.12)               | `backend-lambdas/<name>/template.yaml`                |
 | Database                      | GovCloud RDS Postgres                             | TLS required, Secrets Manager for creds               |
@@ -118,20 +119,21 @@ MUST NOT enable it.
 **Call sites gated by `DEMO_MODE_ENABLED`:**
 - `src/components/Auth.jsx` — demo email/password login + demo MFA `000000`
 - `src/components/AdminConsole.jsx` — account-unlock PIN `000000`
-- `src/services/rsaService.js` — RSA SecurID demo fallback (OTP `000000`)
 - `src/components/SetupPage.jsx` + `src/components/ISSOInviteAcceptance.jsx` — demo-code display text
 
 **Enforcement:**
 - CI build pipeline for the production bundle must run `npm run build` with
   `VITE_DEMO_MODE` unset.
 - Sales-demo builds run with `VITE_DEMO_MODE=1 npm run build` and deploy to
-  a separate GovCloud S3 bucket + CloudFront distribution clearly labeled
-  "demo" in its URL. Demo builds must not be served from the production
-  CloudFront distribution.
+  a separate GovCloud S3 bucket and entry point clearly labeled "demo" in
+  its URL. Demo builds must not be served from the production bucket or
+  entry point.
 - A build-step check: `! grep -r 'DemoAdmin2026\|Demo MFA code' dist/` must
   succeed for a build to be accepted as production-ready.
 
 ## ## Policy owner
 
 Fredrick Ballard (CTO, BIS3 LLC)
-This document version: 2026-12-12
+This document version: 2026-12-17 (corrections: removed deleted
+`rsaService.js` call site; replaced GovCloud CloudFront, which does not
+exist in GovCloud, with the API Gateway entry). Original: 2026-12-12
