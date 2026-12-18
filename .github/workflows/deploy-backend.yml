@@ -91,6 +91,10 @@ jobs:
                 echo "Skipping $lambda_dir_clean (SAM-managed, deployed via separate stack)"
                 continue
                 ;;
+              db-migrate)
+                echo "Skipping db-migrate (Terraform-managed, manually invoked; see its DEPLOY.md)"
+                continue
+                ;;
               tests)
                 echo "Skipping tests (pytest suite, not a Lambda)"
                 continue
