@@ -6,7 +6,7 @@
 # fail to make API calls.
 #
 # Endpoint types:
-#   Gateway endpoints (free, route-table-based): S3
+#   Gateway endpoints (free, route-table-based): S3, DynamoDB
 #   Interface endpoints (~$7.20/mo + data, ENI-based): Cognito, Secrets Mgr, KMS, Logs
 #
 # Cost: ~$22-30/month total (4 interface endpoints x $7.20 + minor data)
@@ -38,6 +38,47 @@ resource "aws_vpc_endpoint" "s3" {
 }
 
 # ============================================================================
+
+# ============================================================================
+# DynamoDB - Gateway endpoint (FREE)
+# ============================================================================
+
+# Keeps DynamoDB traffic (passkey credentials, threat-intel cache) on the AWS
+# backbone instead of the NAT Gateway. The route is a prefix-list entry,
+# which is more specific than the 0.0.0.0/0 NAT route, so the existing
+# clients (boto3 default regional endpoint) switch over with no code or
+# config change. The Lambda SG already allows 443 egress. No IAM policy uses
+# aws:SourceIp / aws:SourceVpce, so nothing keyed to the NAT path breaks.
+#
+# Endpoint policy: only this account's bis3-defense-* tables are reachable
+# through the endpoint (data-exfiltration guard, AC-4). Identity policies
+# still decide what each role may do on those tables.
+resource "aws_vpc_endpoint" "dynamodb" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.us-gov-west-1.dynamodb"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.private.id]
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "OwnAccountProjectTablesOnly"
+      Effect    = "Allow"
+      Principal = "*"
+      Action    = "dynamodb:*"
+      Resource = [
+        "arn:aws-us-gov:dynamodb:us-gov-west-1:${data.aws_caller_identity.current.account_id}:table/bis3-defense-*",
+      ]
+    }]
+  })
+
+  tags = {
+    Name         = "bis3-defense-vpce-dynamodb"
+    Description  = "Gateway endpoint for DynamoDB access from private subnets"
+    EndpointType = "gateway"
+    Service      = "dynamodb"
+  }
+}
 
 # ============================================================================
 # SECRETS MANAGER - Interface endpoint
