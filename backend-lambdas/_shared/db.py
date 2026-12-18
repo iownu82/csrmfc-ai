@@ -111,8 +111,10 @@ def _fetch_credentials() -> dict[str, Any]:
     Fetch DB credentials from Secrets Manager. Cached at module scope.
 
     The secret is expected to be a JSON blob like:
-        {"username": "...", "password": "..."}
-    (Standard AWS-managed RDS secret format.)
+        {"engine": "postgres", "host": "...", "port": 5432, "dbname": "...",
+         "username": "...", "password": "..."}
+    Only username/password are read here (host/port/dbname come from env);
+    the other keys are required by the Secrets Manager rotation function.
     """
     global _cached_credentials
     if _cached_credentials is not None:
@@ -139,27 +141,87 @@ def _fetch_credentials() -> dict[str, Any]:
         raise DBError("Credential fetch failed")
 
 
+def _invalidate_credentials() -> None:
+    """Drop the module-scope credential cache so the next fetch hits Secrets Manager."""
+    global _cached_credentials
+    _cached_credentials = None
+
+
+# Postgres SQLSTATE 28P01 = invalid_password; 28000 = invalid_authorization_specification.
+_AUTH_FAILURE_SQLSTATES = frozenset({"28P01", "28000"})
+
+
+def _is_auth_failure(e: Exception) -> bool:
+    """True if a connect error is a login (credential) failure, not network/timeout."""
+    if getattr(e, "pgcode", None) in _AUTH_FAILURE_SQLSTATES:
+        return True
+    # libpq connect errors usually carry no pgcode; match the server message.
+    return "password authentication failed" in str(e).lower()
+
+
+def _connect(creds: dict[str, Any]) -> psycopg2.extensions.connection:
+    return psycopg2.connect(
+        host=DB_HOST,
+        port=DB_PORT,
+        dbname=DB_NAME,
+        user=creds["username"],
+        password=creds["password"],
+        sslmode="require",                  # SC-8 - TLS enforced
+        connect_timeout=DB_CONNECT_TIMEOUT,
+        cursor_factory=RealDictCursor,
+    )
+
+
 def _open_connection() -> psycopg2.extensions.connection:
-    """Open a fresh connection to RDS with TLS required."""
+    """
+    Open a fresh connection to RDS with TLS required.
+
+    Credential rotation (IA-5): Secrets Manager rotates the app secrets every
+    30 days. A warm container still holds the pre-rotation password in
+    _cached_credentials, so its next new connection fails authentication.
+    On a login failure ONLY, drop the cache, re-fetch the secret, and retry
+    EXACTLY ONCE. If the retry also fails, raise: persistent auth failures
+    must stay visible to operations. Network/timeout errors are not retried.
+
+    Log markers (SI-4 / AU-6; use as CloudWatch metric-filter patterns):
+      DB_AUTH_RETRY            - login failed with cached creds; re-fetching once
+      DB_AUTH_RETRY_RECOVERED  - retry succeeded (transient, e.g. rotation window)
+      DB_AUTH_RETRY_FAILED     - retry also failed (real auth failure; investigate)
+    """
     if not DB_HOST:
         raise DBError("DB_HOST not configured")
 
     creds = _fetch_credentials()
     try:
-        conn = psycopg2.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            dbname=DB_NAME,
-            user=creds["username"],
-            password=creds["password"],
-            sslmode="require",                  # SC-8 - TLS enforced
-            connect_timeout=DB_CONNECT_TIMEOUT,
-            cursor_factory=RealDictCursor,
-        )
-        conn.autocommit = False
+        conn = _connect(creds)
     except OperationalError as e:
-        logger.error("DB connection failed: %s", type(e).__name__)
-        raise DBError("Database unavailable")
+        if not _is_auth_failure(e):
+            logger.error("DB connection failed: %s", type(e).__name__)
+            raise DBError("Database unavailable")
+
+        logger.warning(
+            "DB_AUTH_RETRY: login failed with cached credentials; clearing "
+            "cache and re-fetching secret once (expected during Secrets "
+            "Manager rotation)"
+        )
+        _invalidate_credentials()
+        creds = _fetch_credentials()
+        try:
+            conn = _connect(creds)
+        except OperationalError as e2:
+            _invalidate_credentials()
+            logger.error(
+                "DB_AUTH_RETRY_FAILED: login failed again after re-fetching "
+                "the secret (%s, auth_failure=%s); not retrying",
+                type(e2).__name__, _is_auth_failure(e2),
+            )
+            raise DBError("Database unavailable")
+        logger.warning(
+            "DB_AUTH_RETRY_RECOVERED: login succeeded with re-fetched "
+            "credentials (transient; consistent with a credential rotation)"
+        )
+
+    conn.autocommit = False
 
     # Defense-in-depth role check — see AU-9 note at top of file.
     # Rejects a connection whose current_user is not an app-scoped role.
