@@ -20,19 +20,19 @@ const COMPONENTS = [
   },
   {
     category:"Database",
-    cloud:    { impl:"AWS RDS PostgreSQL (managed, multi-AZ, encrypted)",        status:"done",   note:"Automated backups, patching, failover — fully managed" },
+    cloud:    { impl:"AWS RDS PostgreSQL (managed, encrypted)",        status:"partial",   note:"Live: encryption, 35-day automated backups, patching. Remaining: multi-AZ failover (staging/prod), schema applied Dec 20" },
     onprem:   { impl:"Self-hosted PostgreSQL on enclave VM",                      status:"delta",  note:"Customer DBA manages. Same schema. Same RLS policies." },
     sap:      { impl:"Same, but on SAP network segment",                          status:"future", note:"Backup media must follow classified media handling procedures" },
   },
   {
     category:"Secrets Management",
-    cloud:    { impl:"AWS Secrets Manager + KMS per-org encryption keys",         status:"done",   note:"IAM role-based access, automatic rotation" },
+    cloud:    { impl:"AWS Secrets Manager + platform KMS key",         status:"partial",   note:"Live: IAM role-scoped access. Remaining: automatic rotation (after Dec 20), per-org keys" },
     onprem:   { impl:"HashiCorp Vault (air-gapped mode) + local KMS",             status:"delta",  note:"Vault initialized in enclave, no cloud dependency" },
     sap:      { impl:"HashiCorp Vault Enterprise + FIPS HSM integration",         status:"future", note:"May require NSA-approved hardware security module" },
   },
   {
     category:"STIG Library",
-    cloud:    { impl:"Auto-polled from public.cyber.mil every 24 hours",           status:"done",   note:"Always current — DISA STIG poller Lambda runs nightly" },
+    cloud:    { impl:"Server-side STIG poller (Lambda)",           status:"planned",   note:"Roadmap. The browser never polls external hosts" },
     onprem:   { impl:"Bundled with release package, quarterly update archive",     status:"delta",  note:"ISSO submits classified update media through normal patch process" },
     sap:      { impl:"Same as on-prem + program-specific STIG content",            status:"future", note:"SAP programs may have additional classified STIGs for weapons systems" },
   },
@@ -44,25 +44,25 @@ const COMPONENTS = [
   },
   {
     category:"Updates / Patches",
-    cloud:    { impl:"Container registry pull, zero-downtime rolling deploy",      status:"done",   note:"CI/CD pipeline with SLSA provenance, supply chain security" },
+    cloud:    { impl:"Container packaging + SLSA build provenance",      status:"planned",   note:"Roadmap. Live today: GitHub Actions → Lambda / S3 deploys (OIDC, security-gated)" },
     onprem:   { impl:"Signed encrypted archive via classified portable media",     status:"delta",  note:"SHA-256 manifest + digital sig verified before install" },
     sap:      { impl:"Same + PSO approval workflow before installation",           status:"future", note:"Update manifest must be approved by cognizant security authority" },
   },
   {
     category:"Connectors / Integrations",
-    cloud:    { impl:"CrowdStrike, Tenable.sc, Trellix, Defender, AWS, Splunk",   status:"done",   note:"API-based, cloud-to-cloud or collector agent" },
+    cloud:    { impl:"API connectors: CrowdStrike, Tenable.sc, Trellix, Defender, Splunk",   status:"planned",   note:"Roadmap (incl. collector agent). Live today: Tenable / ACAS .nessus file import" },
     onprem:   { impl:"ACAS, HBSS, OpenSCAP (built-in), network scanner",          status:"delta",  note:"On-prem tools only. Cloud connectors disabled." },
     sap:      { impl:"Program-specific tools only — whatever is in the enclave",  status:"future", note:"Custom connectors may be needed for SAP-specific tooling" },
   },
   {
     category:"User Roles",
-    cloud:    { impl:"7 roles: platform_admin → viewer (RBAC + RLS)",             status:"done",   note:"ISSO, ISSM, SCA, System Owner, Auditor, Viewer" },
+    cloud:    { impl:"Role model: ISSO, ISSM, SCA, System Owner, Auditor, Viewer",             status:"planned",   note:"Roadmap. Live today: role + tenant claims, query-level tenant isolation (no RLS)" },
     onprem:   { impl:"Same + ISSM approval workflow for all access grants",        status:"delta",  note:"Classified environments require ISSM/AO to approve all accounts" },
     sap:      { impl:"Same + PSO / SSO roles, compartment indoc tracking",         status:"future", note:"SSO must be able to pull full access report at any time" },
   },
   {
     category:"Audit Trail",
-    cloud:    { impl:"Immutable PostgreSQL append-only tables + CloudWatch logs",  status:"done",   note:"Every access logged — report_access_log, data_access_log" },
+    cloud:    { impl:"Append-only audit_log (hash-chained) + pgaudit to CloudWatch",  status:"partial",   note:"Built: REVOKE UPDATE/DELETE + hash chain. Remaining: live once migrations run Dec 20; report/data access logs" },
     onprem:   { impl:"Same PostgreSQL + local SIEM (Splunk, ArcSight) syslog",    status:"delta",  note:"Syslog format for on-prem SIEM integration" },
     sap:      { impl:"Same + SSO-accessible audit reports on demand",              status:"future", note:"SAP OPSEC requires complete access accounting" },
   },
@@ -148,7 +148,7 @@ const ROADMAP = [
   },
 ];
 const StatusDot = ({ s }) => {
-  const cfg = { done:{c:"#00CC88",l:"BUILT"}, delta:{c:"#FFD700",l:"DELTA"}, future:{c:"#3A5570",l:"FUTURE"} };
+  const cfg = { done:{c:"#00CC88",l:"BUILT"}, partial:{c:"#FF8C00",l:"PARTIAL"}, planned:{c:"#5A8AB0",l:"PLANNED"}, delta:{c:"#FFD700",l:"DELTA"}, future:{c:"#3A5570",l:"FUTURE"} };
   const d = cfg[s]||cfg.future;
   return <span style={{ ...mono, fontSize:11, color:d.c, background:`${d.c}14`, border:`1px solid ${d.c}30`, borderRadius:3, padding:"1px 5px" }}>{d.l}</span>;
 };
@@ -294,7 +294,7 @@ export default function ProductRoadmap() {
             ))}
             {/* Legend */}
             <div style={{ display:"flex", gap:16, padding:"12px 14px", background:C.panel, borderRadius:"0 0 8px 8px", borderTop:`1px solid ${C.border}` }}>
-              {[["BUILT","Built in cloud version, identical in all versions",C.green],["DELTA","Exists in cloud, different implementation needed",C.gold],["FUTURE","Not yet built, planned for that version",C.mute]].map(([l,d,c])=>(
+              {[["BUILT","Built in cloud version, identical in all versions",C.green],["PARTIAL","Partly built in cloud; note says what remains","#FF8C00"],["PLANNED","Cloud version not yet built; on the roadmap","#5A8AB0"],["DELTA","Exists in cloud, different implementation needed",C.gold],["FUTURE","Not yet built, planned for that version",C.mute]].map(([l,d,c])=>(
                 <div key={l} style={{ display:"flex", gap:6, alignItems:"center" }}>
                   <span style={{ ...mono, fontSize:11, color:c, background:`${c}14`, border:`1px solid ${c}30`, borderRadius:3, padding:"1px 5px" }}>{l}</span>
                   <span style={{ fontSize:11, color:C.mute }}>{d}</span>

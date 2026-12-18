@@ -54,13 +54,13 @@ const STEPS = [
     effort:"1–2 weeks (requires MSSP coordination)",
   },
   {
-    id:"s3", step:3, title:"Program Boundary Systems (Collector Agent)",
+    id:"s3", step:3, title:"Program Boundary Systems (Collector Agent — PLANNED)",
     color:"#1A7AFF",
     tools:["ad","windows","juniper","cisco9300"],
     desc:"Systems inside the program boundary — AD, Windows machines, Juniper/Cisco network devices — cannot be reached from GovCloud directly. A lightweight Collector Agent runs inside the boundary, makes read-only queries to these systems, and pushes encrypted results to CSRMFC AI over outbound HTTPS. The ISSO or program admin deploys this via a change request.",
     actions:[
       "Submit Change Request: Deploy CSRMFC AI Collector Agent on a dedicated VM inside the program boundary",
-      "Admin runs ONE command: docker run -e TOKEN=xxx -e ORG=xxx csrmfc-ai/collector:latest",
+      "PLANNED — not yet built: the Collector Agent will ship from GovCloud ECR (no public registry); install steps TBD",
       "Submit Firewall Change Request: Allow collector VM → CSRMFC AI GovCloud IPs on 443/TCP outbound ONLY",
       "Collector polls AD (LDAP), Windows (WMI), Switches (SSH/SNMP) — all READ-ONLY",
       "Data encrypted with AES-256 before leaving boundary, TLS 1.3 in transit",
@@ -204,15 +204,13 @@ export default function DeploymentArch() {
                 note="Systems inside the accredited boundary. Collector Agent deployed here by program admins via change request. Never requires on-site visit from ISSO.">
                 {/* Collector agent box */}
                 <div style={{ background:"rgba(26,122,255,0.08)", border:"2px solid rgba(26,122,255,0.4)", borderRadius:8, padding:12, marginBottom:4 }}>
-                  <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.blue, marginBottom:6 }}>📦 CSRMFC AI COLLECTOR AGENT</div>
+                  <div style={{ ...mono, fontSize:11, fontWeight:700, color:C.blue, marginBottom:6 }}>📦 CSRMFC AI COLLECTOR AGENT (PLANNED)</div>
                   <div style={{ fontSize:11, color:C.dim, lineHeight:1.6, marginBottom:8 }}>
                     Docker container or Windows Service. Deployed by program admin on any VM inside boundary. Outbound HTTPS only — no inbound ports opened.
                   </div>
                   <div style={{ background:C.rowA, borderRadius:5, padding:8 }}>
-                    <div style={{ ...mono, fontSize:11, color:C.teal }}>docker run -d \</div>
-                    <div style={{ ...mono, fontSize:11, color:C.teal, paddingLeft:12 }}>-e TOKEN=&lt;your-token&gt; \</div>
-                    <div style={{ ...mono, fontSize:11, color:C.teal, paddingLeft:12 }}>-e ORG=&lt;org-id&gt; \</div>
-                    <div style={{ ...mono, fontSize:11, color:C.teal, paddingLeft:12 }}>csrmfc-ai/collector</div>
+                    <div style={{ ...mono, fontSize:11, color:C.mute }}>PLANNED — not yet built</div>
+                    <div style={{ ...mono, fontSize:11, color:C.mute }}>&lt;GovCloud ECR&gt;/csrmfc-ai/collector (planned)</div>
                   </div>
                 </div>
                 {["ad","windows","juniper","cisco9300"].map(t => <ToolBox key={t} tool={t} />)}
@@ -326,7 +324,7 @@ export default function DeploymentArch() {
                 { task:"SNMP read community string for Juniper/Cisco", detail:"OR: Read-only SSH key for config collection on routers/switches", urgent:false },
               ]},
               { to:"Program System/Server Admin", color:C.blue, items:[
-                { task:"Deploy CSRMFC AI Collector Agent on dedicated VM", detail:"docker run csrmfc-ai/collector OR Windows Service install — 30 minutes", urgent:true },
+                { task:"Deploy CSRMFC AI Collector Agent on dedicated VM (PLANNED)", detail:"Not yet built — container (GovCloud ECR) or Windows Service; install time TBD", urgent:false },
                 { task:"Create read-only LDAP service account in Active Directory", detail:"For account inventory, privileged group enumeration, password policy audit", urgent:true },
                 { task:"WMI read access for Windows hosts (specific IP range)", detail:"For patch compliance and GPO configuration checks", urgent:false },
               ]},
