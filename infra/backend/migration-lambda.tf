@@ -58,6 +58,8 @@ resource "aws_iam_role" "db_migrate" {
 }
 
 resource "aws_iam_role_policy" "db_migrate" {
+  # checkov:skip=CKV_AWS_290:ENI permissions are an unavoidable AWS requirement for VPC Lambdas. Same pattern on all our other in-VPC Lambda roles. Cannot be narrowed to specific resources per AWS limitation.
+  # checkov:skip=CKV_AWS_355:ENI permissions are an unavoidable AWS requirement for VPC Lambdas. Same pattern on all our other in-VPC Lambda roles. Cannot be narrowed to specific resources per AWS limitation.
   name = "db-migrate"
   role = aws_iam_role.db_migrate.id
   policy = jsonencode({
@@ -114,6 +116,7 @@ resource "aws_iam_role_policy" "db_migrate" {
 }
 
 resource "aws_lambda_function" "db_migrate" {
+  # checkov:skip=CKV_AWS_116:One-shot manual-invoke Lambda deployed and destroyed in a single maintenance window. Synchronous aws lambda invoke returns errors directly to caller. DLQ only catches async failures, which this Lambda never makes.
   function_name = "bis3-defense-db-migrate"
   description   = "Phase A: apply schema migrations, set app-role SCRAM passwords, tag secrets"
   role          = aws_iam_role.db_migrate.arn
