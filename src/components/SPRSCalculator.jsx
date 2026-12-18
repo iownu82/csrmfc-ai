@@ -697,7 +697,7 @@ export default function SPRSCalculator() {
           </div>
           {/* 10 Tenets */}
           <div style={{ fontFamily:"monospace", fontSize:11, color:C.textMute, fontWeight:600, letterSpacing:0.8, marginBottom:10 }}>
-            10 TENETS — SENTINELGRC ALIGNMENT ({CSRMC_TENETS.filter(t=>t.aligned).length}/{CSRMC_TENETS.length})
+            10 TENETS — CSRMFC AI ALIGNMENT ({CSRMC_TENETS.filter(t=>t.aligned).length}/{CSRMC_TENETS.length})
           </div>
           {CSRMC_TENETS.map(t => (
             <div key={t.id} style={{ background:C.panel, border:`1px solid ${t.aligned?C.green:C.border}20`, borderRadius:8, padding:13, marginBottom:8 }}>
