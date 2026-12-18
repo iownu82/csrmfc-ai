@@ -1,0 +1,6 @@
+# secrets-rotation Lambda dependencies (pinned, CM-2/CM-3).
+# psycopg 3 + its binary libpq build: provides pgconn.encrypt_password
+# (libpq PQencryptPasswordConn) for client-side SCRAM-SHA-256 verifiers.
+psycopg==3.3.10
+psycopg-binary==3.3.10
+# boto3 is provided by the python3.12 Lambda runtime.

@@ -87,7 +87,7 @@ jobs:
             # backend-lambdas/<name>/template.yaml. This workflow is for the
             # 18 auth/admin Lambdas only, which don't use SAM.
             case "$lambda_dir_clean" in
-              audit-logs|poam|sprs|threat-intel-feed)
+              audit-logs|poam|sprs|threat-intel-feed|secrets-rotation)
                 echo "Skipping $lambda_dir_clean (SAM-managed, deployed via separate stack)"
                 continue
                 ;;

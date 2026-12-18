@@ -10,6 +10,19 @@
 #
 # Idempotent: if a secret with the same name already exists, we skip
 # (with a warning) rather than overwriting.
+#
+# Secret format (IA-5 rotation): the Secrets Manager single-user rotation
+# function requires engine/host/port/dbname alongside username/password:
+#   {"engine":"postgres","host":"<rds endpoint>","port":5432,
+#    "dbname":"<db>","username":"<role>","password":"<pw>"}
+# db.py reads only username/password, so the extra keys are harmless to it.
+#
+# Usage:
+#   ./02-create-secrets.sh                        create missing secrets (full format)
+#   ./02-create-secrets.sh --add-rotation-fields  add engine/host/port/dbname to the
+#                                                 EXISTING secrets; username/password
+#                                                 are preserved unchanged (Dec 20 step,
+#                                                 required before enabling rotation)
 
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
@@ -18,9 +31,47 @@ load_config
 banner "PHASE 2 — SECRETS MANAGER SETUP (C-3 per-role DB creds)"
 verify_aws_auth
 
+DB_NAME="${DB_NAME:-csrmfc}"   # matches the DbName default in the SAM templates
+secret_name_prefix="bis3-defense/${ENVIRONMENT}/rds"
+
+# Resolve the RDS endpoint once; it is written into each secret for rotation.
+step "Resolving RDS endpoint for ${RDS_INSTANCE_ID}"
+read -r DB_HOST DB_PORT < <(aws rds describe-db-instances \
+    --db-instance-identifier "$RDS_INSTANCE_ID" \
+    --query 'DBInstances[0].Endpoint.[Address,Port]' --output text \
+    --profile "$AWS_PROFILE" --region "$AWS_REGION")
+[[ -n "$DB_HOST" && "$DB_HOST" != "None" && -n "$DB_PORT" ]] || { warn "Could not resolve RDS endpoint"; exit 1; }
+ok "RDS endpoint resolved (port ${DB_PORT}, dbname ${DB_NAME})"
+
+if [[ "${1:-}" == "--add-rotation-fields" ]]; then
+    confirm "Add engine/host/port/dbname to the ${#DB_ROLES[@]} EXISTING secrets for ${ENVIRONMENT} (passwords unchanged)?"
+    for role in "${DB_ROLES[@]}"; do
+        secret_name="${secret_name_prefix}/${role}"
+        step "Updating $secret_name"
+        # Read, merge and write without ever printing the secret value.
+        current=$(aws secretsmanager get-secret-value --secret-id "$secret_name" \
+            --query SecretString --output text \
+            --profile "$AWS_PROFILE" --region "$AWS_REGION")
+        merged=$(jq -c --arg h "$DB_HOST" --argjson port "$DB_PORT" --arg db "$DB_NAME" \
+            'if (.username|type)=="string" and (.password|type)=="string"
+             then . + {engine:"postgres", host:$h, port:$port, dbname:$db}
+             else error("secret is missing username/password") end' <<<"$current")
+        aws secretsmanager put-secret-value --secret-id "$secret_name" \
+            --secret-string "$merged" \
+            --profile "$AWS_PROFILE" --region "$AWS_REGION" --output text --query VersionId >/dev/null
+        unset current merged
+        keys=$(aws secretsmanager get-secret-value --secret-id "$secret_name" \
+            --query SecretString --output text \
+            --profile "$AWS_PROFILE" --region "$AWS_REGION" | jq -c 'keys')
+        ok "$secret_name now has keys: $keys"
+    done
+    banner "ROTATION FIELDS ADDED"
+    info "Next: terraform apply in infra/backend (secrets-rotation.tf), then verify RotationEnabled=true"
+    exit 0
+fi
+
 confirm "Create (or reuse) 3 secrets in Secrets Manager for ${ENVIRONMENT}?"
 
-secret_name_prefix="bis3-defense/${ENVIRONMENT}/rds"
 arns=()
 
 for role in "${DB_ROLES[@]}"; do
@@ -41,7 +92,9 @@ for role in "${DB_ROLES[@]}"; do
     # Generate 32-byte CSPRNG password, URL-safe, no padding
     password=$(openssl rand -base64 48 | tr -d '/=+' | head -c 32)
     secret_json=$(jq -nc --arg u "$role" --arg p "$password" \
-                     '{username: $u, password: $p}')
+                     --arg h "$DB_HOST" --argjson port "$DB_PORT" --arg db "$DB_NAME" \
+                     '{engine: "postgres", host: $h, port: $port, dbname: $db,
+                       username: $u, password: $p}')
 
     step "Creating $secret_name"
     new_arn=$(aws secretsmanager create-secret \

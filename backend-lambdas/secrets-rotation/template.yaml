@@ -1,0 +1,175 @@
+# =============================================================================
+# SAM template: single-user Secrets Manager rotation Lambda for the RDS app
+# roles (audit_app, poam_app, sprs_app). Our own code (replaces the AWS SAR
+# app) for client-side SCRAM-SHA-256 and the DbRoleProvisioned tag guard.
+# See DEPLOY.md. Compliance: IA-5, IA-5(1), AC-6, SC-13, SC-28, AU-9.
+#
+# STANDING RULE: a rotation schedule may only be enabled on a secret that
+# carries DbRoleProvisioned=true (set by the migration Lambda). Rotation
+# schedules are therefore OFF unless EnableRotationSchedules=true is passed.
+# =============================================================================
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CSRMFC AI - DB app-secret rotation Lambda (single-user, SCRAM, tag-guarded)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  VpcSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Private subnets (same as the data Lambdas).
+  VpcSecurityGroupIds:
+    Type: List<AWS::EC2::SecurityGroup::Id>
+    Description: Lambda security group (egress 5432 to RDS SG, 443 for Secrets Manager).
+  PlatformKmsKeyArn:
+    Type: String
+    Description: Platform CMK that encrypts the app secrets and the log group.
+  AuditSecretArn:
+    Type: String
+  PoamSecretArn:
+    Type: String
+  SprsSecretArn:
+    Type: String
+  EnableRotationSchedules:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Create the 30-day rotation schedules. Leave "false" until ALL three
+      secrets carry DbRoleProvisioned=true (verify with describe-secret).
+
+Conditions:
+  RotationOn: !Equals [!Ref EnableRotationSchedules, "true"]
+
+Resources:
+
+  RotationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/bis3-defense-db-secret-rotation
+      RetentionInDays: 365
+      KmsKeyId: !Ref PlatformKmsKeyArn
+
+  RotationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub bis3-defense-db-secret-rotation-${Environment}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: rotate-app-secrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: RotateAppSecretsOnly
+                Effect: Allow
+                Action:
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:PutSecretValue
+                  - secretsmanager:UpdateSecretVersionStage
+                Resource: [!Ref AuditSecretArn, !Ref PoamSecretArn, !Ref SprsSecretArn]
+              - Sid: RandomPassword          # not resource-scopable; returns random bytes only
+                Effect: Allow
+                Action: secretsmanager:GetRandomPassword
+                Resource: "*"
+              - Sid: PlatformKey
+                Effect: Allow
+                Action: [kms:Decrypt, kms:GenerateDataKey]
+                Resource: !Ref PlatformKmsKeyArn
+              - Sid: VpcEni                  # required for VPC Lambdas; not resource-scopable
+                Effect: Allow
+                Action:
+                  - ec2:CreateNetworkInterface
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DeleteNetworkInterface
+                  - ec2:AssignPrivateIpAddresses
+                  - ec2:UnassignPrivateIpAddresses
+                Resource: "*"
+              - Sid: OwnLogsOnly
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${RotationLogGroup.Arn}"
+              - Sid: XRay
+                Effect: Allow
+                Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
+                Resource: "*"
+      Tags:
+        - { Key: Compliance, Value: "IA-5+AC-6" }
+
+  RotationFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: RotationLogGroup
+    Properties:
+      FunctionName: bis3-defense-db-secret-rotation
+      CodeUri: .
+      Handler: handler.lambda_handler
+      Runtime: python3.12
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 30
+      ReservedConcurrentExecutions: 3      # one per secret; SC-5
+      Tracing: Active
+      Role: !GetAtt RotationRole.Arn
+      Description: Single-user RDS app-secret rotation (SCRAM verifier, DbRoleProvisioned guard)
+      Environment:
+        Variables:
+          SECRETS_MANAGER_ENDPOINT: !Sub "https://secretsmanager-fips.${AWS::Region}.amazonaws.com"
+          PASSWORD_LENGTH: "32"
+          LOG_LEVEL: INFO
+      VpcConfig:
+        SubnetIds: !Ref VpcSubnetIds
+        SecurityGroupIds: !Ref VpcSecurityGroupIds
+      Tags:
+        Project: csrmfc-ai
+        Component: secrets-rotation
+        Environment: !Ref Environment
+
+  SecretsManagerInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt RotationFunction.Arn
+      Principal: secretsmanager.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+
+  AuditRotation:
+    Type: AWS::SecretsManager::RotationSchedule
+    Condition: RotationOn
+    DependsOn: SecretsManagerInvokePermission
+    Properties:
+      SecretId: !Ref AuditSecretArn
+      RotationLambdaARN: !GetAtt RotationFunction.Arn
+      RotateImmediatelyOnUpdate: false
+      RotationRules: { AutomaticallyAfterDays: 30 }
+
+  PoamRotation:
+    Type: AWS::SecretsManager::RotationSchedule
+    Condition: RotationOn
+    DependsOn: SecretsManagerInvokePermission
+    Properties:
+      SecretId: !Ref PoamSecretArn
+      RotationLambdaARN: !GetAtt RotationFunction.Arn
+      RotateImmediatelyOnUpdate: false
+      RotationRules: { AutomaticallyAfterDays: 30 }
+
+  SprsRotation:
+    Type: AWS::SecretsManager::RotationSchedule
+    Condition: RotationOn
+    DependsOn: SecretsManagerInvokePermission
+    Properties:
+      SecretId: !Ref SprsSecretArn
+      RotationLambdaARN: !GetAtt RotationFunction.Arn
+      RotateImmediatelyOnUpdate: false
+      RotationRules: { AutomaticallyAfterDays: 30 }
+
+Outputs:
+  RotationFunctionArn:
+    Value: !GetAtt RotationFunction.Arn

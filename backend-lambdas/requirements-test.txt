@@ -13,5 +13,5 @@ authlib==1.3.2     # same version pinned in production Lambda requirements
 cryptography>=42.0 # transitive, pinned loosely
 defusedxml==0.7.1  # same version pinned in threat-intel-feed
 boto3              # in the Lambda runtime; tests need botocore ClientError
-psycopg==3.3.10        # same pin as db-migrate (incl. integration tests)
+psycopg==3.3.10        # same pin as db-migrate and secrets-rotation (incl. integration tests)
 psycopg-binary==3.3.10
