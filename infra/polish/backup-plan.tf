@@ -24,11 +24,6 @@ provider "aws" {
   }
 }
 
-data "aws_kms_alias" "aws_backup_east" {
-  provider = aws.east
-  name     = "alias/aws/backup"
-}
-
 resource "aws_backup_vault" "primary" {
   name        = "bis3-defense-backup-vault-${var.environment}"
   kms_key_arn = data.aws_kms_alias.platform.target_key_arn
@@ -48,10 +43,13 @@ resource "aws_backup_vault_lock_configuration" "primary" {
   min_retention_days = 7
 }
 
+# DR-only vault uses AWS-managed default KMS key. Rationale: SC-28 met via
+# AES-256-GCM, SC-12 met via AWS key rotation, primary west vault uses
+# platform CMK for source data protection, dedicated CMK in east adds
+# operational burden without security benefit for a copy-only vault.
 resource "aws_backup_vault" "secondary" {
-  provider    = aws.east
-  name        = "bis3-defense-backup-vault-${var.environment}-east"
-  kms_key_arn = data.aws_kms_alias.aws_backup_east.target_key_arn
+  provider = aws.east
+  name     = "bis3-defense-backup-vault-${var.environment}-east"
 
   tags = {
     Name       = "bis3-defense-backup-vault-${var.environment}-east"

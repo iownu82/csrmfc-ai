@@ -35,4 +35,4 @@ Rules:
 | Item | When | Notes |
 |---|---|---|
 | KMS alias `alias/alias/csrmfc-cloudtrail-key` has a doubled `alias/` prefix | After Dec 20 | Branch `fix(infra)/cloudtrail-alias-doubled-prefix`. First check whether CloudTrail or anything else references it. If something does: create a correctly named alias, update the references, then delete the old alias. If nothing does: delete it. Delete only the alias, never the key. |
-| `infra/polish` plan fails: `data.aws_kms_alias.aws_backup_east` (`alias/aws/backup`) is empty in us-gov-east-1 | Before the Dec 20 Group E polish apply | Found by the orchestrator's dry run on 2026-12-17. AWS-managed aliases only exist after the service is first used in a region. **Needs a decision.** |
+| ~~`infra/polish` plan fails because `data.aws_kms_alias.aws_backup_east` (`alias/aws/backup`) is empty in us-gov-east-1~~ | **Resolved 2026-12-17 (PR #27)** | Option (c): the lookup is removed, and the DR-only east vault uses the AWS-managed default KMS key. The rationale is in `infra/polish/backup-plan.tf`. The polish plan now gives 11 to add and no errors. |
