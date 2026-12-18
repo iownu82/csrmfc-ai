@@ -17,12 +17,12 @@ sys.path.insert(0, str(_SHARED))
 # Also make each function's package importable, for handler-level tests
 # we'll add later (audit-logs, poam, sprs).
 _BACKEND_LAMBDAS = Path(__file__).resolve().parent.parent
-for pkg in ("audit-logs", "poam", "sprs", "threat-intel-feed"):  # secrets-rotation loads by path (module name clash)
+for pkg in ("audit-logs", "poam", "sprs", "threat-intel-feed"):
     sys.path.insert(0, str(_BACKEND_LAMBDAS / pkg))
 
 
 # ── Throwaway PostgreSQL server for `integration` tests ───────────────────
-# Used by the integration tests (test_db_migrate.py). Starts a private
+# Used by test_db_migrate.py and test_secrets_rotation.py. Starts a private
 # cluster (initdb + pg_ctl, scram-sha-256 auth, log_statement=all) so tests
 # can assert on the server log. Binaries: PG_BIN, /usr/lib/postgresql/*/bin
 # (GitHub ubuntu runners), or `postgres` on PATH. REQUIRE_PG_INTEGRATION=1

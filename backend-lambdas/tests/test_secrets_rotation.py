@@ -346,49 +346,6 @@ def test_scram_verifier_rejects_non_scram(fake_db):
 
 # ── Integration tests (real PostgreSQL) ────────────────────────────────────
 
-def _pg_bin():
-    cand = [os.environ.get("PG_BIN")] + sorted(glob.glob("/usr/lib/postgresql/*/bin"), reverse=True)
-    for d in cand:
-        if d and os.path.exists(os.path.join(d, "postgres")):
-            return d
-    p = shutil.which("postgres")
-    return os.path.dirname(p) if p else None
-
-
-def _free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-@pytest.fixture(scope="module")
-def pg_server():
-    bindir = _pg_bin()
-    if not bindir:
-        if os.environ.get("REQUIRE_PG_INTEGRATION") == "1":
-            pytest.fail("PostgreSQL server binaries not found but REQUIRE_PG_INTEGRATION=1")
-        pytest.skip("PostgreSQL server binaries not available")
-    tmp = tempfile.mkdtemp(prefix="rotpg-")
-    data, sock, log = os.path.join(tmp, "data"), os.path.join(tmp, "sock"), os.path.join(tmp, "pg.log")
-    os.mkdir(sock)
-    pwfile = os.path.join(tmp, "pw")
-    Path(pwfile).write_text("superpw\n")
-    subprocess.run([os.path.join(bindir, "initdb"), "-D", data, "-U", "postgres", "-A", "scram-sha-256",
-                    "--pwfile", pwfile, "-E", "UTF8"], check=True, capture_output=True)
-    port = _free_port()
-    opts = (f"-p {port} -k {sock} -c listen_addresses=127.0.0.1 -c log_statement=all "
-            f"-c password_encryption=scram-sha-256")
-    subprocess.run([os.path.join(bindir, "pg_ctl"), "-D", data, "-l", log, "-o", opts, "-w", "start"],
-                   check=True, capture_output=True)
-    info = {"port": port, "log": log, "bindir": bindir, "data": data}
-    try:
-        yield info
-    finally:
-        subprocess.run([os.path.join(bindir, "pg_ctl"), "-D", data, "-m", "immediate", "stop"],
-                       capture_output=True)
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def _super(pg):
     return rot.psycopg.connect(host="127.0.0.1", port=pg["port"], user="postgres",
                                password="superpw", dbname="postgres", autocommit=True)
