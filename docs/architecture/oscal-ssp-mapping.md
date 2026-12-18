@@ -76,5 +76,11 @@ The product needs new system-profile fields:
 4. **SP 800-60 information types** with C/I/A impacts, and an explicit **FIPS 199 C/I/A** categorization, kept separate from the IL value.
 5. The **ATO grant date** (`date-authorized`) and the **SSP document version**.
 
+### Backlog (product work, approved 2026-12-17)
+**The ATO Generator `system_info` needs FIPS 199 C/I/A ratings, separate from the DoD `impact_level`.**
+- IL4 is a hosting classification, not an impact assessment.
+- Without these ratings, the OSCAL export can't populate `/system-characteristics/security-impact-level/{security-objective-confidentiality, security-objective-integrity, security-objective-availability}`.
+- **Candidate approach:** add 3 enum fields (`low` / `moderate` / `high`, per FIPS 199) to `system_info_fields`, and derive the IL recommendation from the C/I/A profile instead of entering it by hand.
+
 ## 4. Next sections (later stubs)
 `import-profile` (which baseline the profile points at), `system-implementation` (users, components, inventory items, which can feed the existing hardware and software inventory pages), and `back-matter` (diagrams, ATO letter). Control implementation is excluded until explicitly scoped.
