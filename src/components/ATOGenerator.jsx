@@ -206,7 +206,7 @@ export default function ATOGenerator() {
       { id:"poam",    label:"Generating POAM (eMASS format)",              detail:`Formatting ${POSTURE.open_poams} open POAMs with CAT, schedule, milestones, POC...` },
       { id:"sprs",    label:"Calculating SPRS score",                      detail:`Applying DoD Assessment Methodology... Score: ${POSTURE.sprs_score}/110...` },
       { id:"cmmc",    label:"Building CMMC assessment scope",              detail:"Identifying in-scope CUI assets and practices..." },
-      { id:"encrypt", label:"Encrypting packages with org KMS key",       detail:"AES-256-GCM encryption with key alias/sentinelgrc-packages..." },
+      { id:"encrypt", label:"Encrypting packages with org KMS key",       detail:"AES-256-GCM encryption with key alias/csrmfc-ai-packages..." },
       { id:"audit",   label:"Writing to immutable audit log",              detail:"Recording package generation event with EDIPI and timestamp..." },
       { id:"done",    label:"Packages ready for download",                 detail:"All packages generated successfully." },
     ];
