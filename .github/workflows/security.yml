@@ -276,8 +276,20 @@ jobs:
           cache-dependency-path: backend-lambdas/requirements-test.txt
       - name: Install test dependencies
         run: pip install -r backend-lambdas/requirements-test.txt
+      - name: Locate PostgreSQL server binaries (integration tests)
+        # ubuntu runners ship PostgreSQL server binaries under
+        # /usr/lib/postgresql/<ver>/bin; the integration tests start a
+        # throwaway cluster from them. Fail if absent (no silent skips).
+        run: |
+          bin=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)
+          test -x "$bin/postgres" || { echo "::error::PostgreSQL server binaries not found"; exit 1; }
+          echo "PG_BIN=$bin" >> "$GITHUB_ENV"
+          "$bin/postgres" --version
+
       - name: Run pytest
         working-directory: backend-lambdas
+        env:
+          REQUIRE_PG_INTEGRATION: "1"
         # -m "not network": the opt-in live-feed test is deselected, so no
         # test should be skipped in CI. pytest.ini supplies the stub env.
         run: |
