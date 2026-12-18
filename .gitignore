@@ -80,3 +80,6 @@ backend-lambdas/**/.venv/
 __pycache__/
 *.pyc
 backend-lambdas/pytest-report.xml
+
+# Deploy-day audit logs (contain ARNs/emails before redaction review; commit a sanitized summary instead)
+docs/audits/deploy-day-*.log

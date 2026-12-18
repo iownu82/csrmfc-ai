@@ -15,3 +15,24 @@ deploys live in `scripts/deploy/README.md`,
 
 - Use `bis3-defense-db-migrate` (`backend-lambdas/db-migrate/DEPLOY.md`) to deploy it, run it, and **tear it down** afterwards. It holds read access to the RDS master secret.
 - Never edit a migration file after it has been applied. Add a new `NNN_*.sql` instead; the runner refuses sha256 drift.
+
+## Deploy-day smoke tests (`SMOKE_JWT`)
+
+The deploy-day orchestrator (`scripts/deploy/12-dec20-maintenance.sh`, Groups G and J) and future deploy days check authenticated API routes with a real user token. The Cognito pool enforces MFA, so a script can't log in by itself.
+
+1. Log in to the app with MFA, using a dedicated smoke-test user where possible.
+2. Copy the **ID token** from the session. It's valid for about 1 hour.
+3. Paste it when the script prompts `SMOKE_JWT:`. Input is hidden.
+
+Rules:
+- The token lives only in the script's memory for that run. It is never logged, written to disk, put in `config.env`, or exported.
+- The data-API calls go to the `feoc1mj5m2` execute-api `/dev` URL. `api.staging.csrmfc.com` serves the auth API, not the data routes.
+- The unauthenticated login check (`--smoke-login`) sends SRP step 1 only: an email plus a random `srpA`, and no password. It expects `200` plus `ChallengeName=PASSWORD_VERIFIER`. The email is prompted for and never logged.
+- The audit write check POSTs `/audit` with `action=deploy_day.smoke` and reads the row back with `GET /audit`. There is no bastion, so this replaces psql.
+
+## Backlog
+
+| Item | When | Notes |
+|---|---|---|
+| KMS alias `alias/alias/csrmfc-cloudtrail-key` has a doubled `alias/` prefix | After Dec 20 | Branch `fix(infra)/cloudtrail-alias-doubled-prefix`. First check whether CloudTrail or anything else references it. If something does: create a correctly named alias, update the references, then delete the old alias. If nothing does: delete it. Delete only the alias, never the key. |
+| ~~`infra/polish` plan fails because `data.aws_kms_alias.aws_backup_east` (`alias/aws/backup`) is empty in us-gov-east-1~~ | **Resolved 2026-12-17 (PR #27)** | Option (c): the lookup is removed, and the DR-only east vault uses the AWS-managed default KMS key. The rationale is in `infra/polish/backup-plan.tf`. The polish plan now gives 11 to add and no errors. |
