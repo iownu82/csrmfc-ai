@@ -134,8 +134,9 @@ resource "aws_db_parameter_group" "main" {
 
   # --- Enforce TLS on every connection - SC-8(1) ---
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # matches what RDS records; avoids perpetual apply_method drift
   }
 
   # --- pgaudit (AU-2(3), AU-3(1) - FedRAMP High content requirement) ---
@@ -219,15 +220,17 @@ resource "aws_db_parameter_group" "main" {
 
   # Keep the server timezone fixed so every timestamp downstream is UTC.
   parameter {
-    name  = "timezone"
-    value = "UTC"
+    name         = "timezone"
+    value        = "UTC"
+    apply_method = "pending-reboot" # matches what RDS records; avoids perpetual apply_method drift
   }
 
   # Standardize checkpoint logging for IR-4 - incident response wants
   # checkpoint/WAL timing in postmortems.
   parameter {
-    name  = "log_checkpoints"
-    value = "1"
+    name         = "log_checkpoints"
+    value        = "1"
+    apply_method = "pending-reboot" # matches what RDS records; avoids perpetual apply_method drift
   }
 
   # Lock waits > 1 second are worth investigating. AU-2.

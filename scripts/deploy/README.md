@@ -63,6 +63,23 @@ then prints the exact command for you to run.
 ./08-verify.sh            # final verification
 ```
 
+## Dec 20 maintenance orchestrator (`12-dec20-maintenance.sh`)
+
+This is a single interactive run of the Dec 20 work, organized as groups A through J. There is no Group H: the KMS alias it would have renamed never existed. Every Terraform plan and CloudFormation changeset is shown and needs a confirm before it is applied. Nothing is auto-applied.
+
+```bash
+./12-dec20-maintenance.sh --dry-run          # plans + read-only checks; prints every write
+./12-dec20-maintenance.sh                    # A, B, C ... then STOPS after C (see below)
+./12-dec20-maintenance.sh --smoke-login      # auth-login smoke test only
+./12-dec20-maintenance.sh --resume-from D    # after PR #25 is merged and CI-deployed
+./12-dec20-maintenance.sh --only J           # re-run a single group
+```
+
+- **Stop after Group C.** Once the migrations are done and the secrets are tagged, the script exits with instructions. You admin-merge PR #25, wait for the CI backend deploy, run `--smoke-login`, then `git pull` and `--resume-from D`. The script never merges PRs.
+- **Migrations.** `04-apply-migrations.sh` (psql) is superseded for Dec 20. There is no network path from a workstation to RDS. Group C uses the in-VPC `bis3-defense-db-migrate` Lambda instead (see its `DEPLOY.md`).
+- **Audit log.** `docs/audits/deploy-day-dec20-<timestamp>.log` is mode 600 and gitignored. The account ID and email addresses are redacted as the log is written. Secret values are never read into it: checks print key names only. For authenticated smoke tests, see `SMOKE_JWT` in `docs/operations/runbook.md`.
+- **Exits.** On any failure, the script prints `RESUME WITH: --resume-from <group>`.
+
 ## Rollback
 
 Each phase has rollback notes in `docs/operations/DEPLOY-DAY-CHECKLIST.md`.
