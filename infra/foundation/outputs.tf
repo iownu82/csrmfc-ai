@@ -88,16 +88,6 @@ output "lambda_admin_role_arn" {
 # SECRETS MANAGER OUTPUTS
 # ============================================================================
 
-output "secret_rds_master_arn" {
-  description = "ARN of the RDS master credentials secret"
-  value       = aws_secretsmanager_secret.rds_master.arn
-}
-
-output "secret_rds_master_name" {
-  description = "Name of the RDS master credentials secret"
-  value       = aws_secretsmanager_secret.rds_master.name
-}
-
 output "secret_anthropic_api_key_arn" {
   description = "ARN of the Anthropic API key secret"
   value       = aws_secretsmanager_secret.anthropic_api_key.arn

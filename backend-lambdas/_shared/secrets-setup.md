@@ -1,5 +1,7 @@
 # CSRMFC AI — Per-Role RDS Secrets Setup
 
+> **Superseded (2026-12-17).** This describes the old manual psql flow against `csrmfc-db-prod` (since deleted), using `bis3-defense/staging/rds/master`, which is no longer managed and is scheduled for deletion. The current flow uses the `bis3-defense/<env>/rds/{audit_app,poam_app,sprs_app}` secrets (`scripts/deploy/02-create-secrets.sh`), and the in-VPC migration Lambda (`backend-lambdas/db-migrate/DEPLOY.md`) sets the role passwords as SCRAM verifiers. Kept for history only.
+
 This document is the one-time setup to enable **AU-9** (append-only audit log),
 **AC-6** (least privilege), and **SC-3** (security function isolation)
 controls at the database layer, not just at the Lambda layer.
