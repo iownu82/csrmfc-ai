@@ -1,4 +1,4 @@
-# SentinelGRC — Security Notes
+# CSRMFC AI — Security Notes
 
 ## Supply Chain Attack Mitigations
 
@@ -9,7 +9,7 @@ The Axios npm supply chain attack (March 31, 2026) worked by:
 2. Publishing a malicious version with a postinstall hook
 3. The hook ran arbitrary code during `npm install`
 
-**SentinelGRC's protections:**
+**CSRMFC AI's protections:**
 
 **1. Zero Axios dependency**
 We use native `fetch()` throughout. Axios is not in our

@@ -1,4 +1,4 @@
-# SentinelGRC — Demo Deployment
+# CSRMFC AI — Demo Deployment
 
 ## Deploy to Vercel in 3 steps
 
@@ -20,7 +20,7 @@ Option B — Drag and drop:
 2. Go to vercel.com → New Project → drag the /dist folder
 
 ### Step 3 — Done
-Vercel gives you a URL like: https://sentinelgrc-xyz.vercel.app
+Vercel gives you a URL like: https://your-project.vercel.app
 Share with anyone. Fully interactive demo.
 
 ## What's included

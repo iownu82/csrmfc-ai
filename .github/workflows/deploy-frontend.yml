@@ -127,6 +127,18 @@ jobs:
               exit 1
             fi
           done
+          # Retired product name: SentinelGRC (any case, optional space/-/_)
+          # must never ship. TEMPORARY EXEMPTION: the exact string
+          # 'alias/sentinelgrc-packages' (ATOGenerator KMS alias text) is
+          # allowed until the Dec 20 KMS alias rename; remove the
+          # `grep -vxF` line in that PR. Any other occurrence still fails.
+          leaked_names=$(cat dist/*.html dist/assets/*.js 2>/dev/null \
+            | grep -oiE '(alias/)?sentinel[ _-]?grc(-packages)?' \
+            | grep -vxF 'alias/sentinelgrc-packages' || true)
+          if [ -n "$leaked_names" ]; then
+            echo "ERROR: retired product name present in production bundle: $(echo "$leaked_names" | sort -u | tr '\n' ' ')" >&2
+            exit 1
+          fi
           # Browser code may only reach our own API and Cognito. Fail if a
           # commercial-hosted API or third-party fetch proxy appears in the
           # bundle (SC-7 / AC-4 boundary; CSP connect-src is the runtime layer).
@@ -138,7 +150,7 @@ jobs:
               exit 1
             fi
           done
-          echo "Build verified: CSP present, no demo credential, demo fixture, banned-reference or commercial-egress leaks."
+          echo "Build verified: CSP present, no demo credential, demo fixture, banned-reference, retired-name or commercial-egress leaks."
 
       - name: Sync built assets to S3
         run: |
