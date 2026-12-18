@@ -62,8 +62,9 @@ explicitly re-enable scripts for that specific package:
 npm install <package> --ignore-scripts=false
 ```
 
-## Vercel deployment note
+## CI build note
 
-Vercel runs `npm install` in their build environment.
-The .npmrc file is respected by Vercel's build system,
-so `ignore-scripts=true` applies during the Vercel build too.
+Production bundles are built only in GitHub Actions (`deploy-frontend.yml`,
+`npm ci`) and deployed to GovCloud S3. That build respects `.npmrc`, so
+`ignore-scripts=true` applies there too. Commercial hosts (Vercel etc.) are
+not permitted; see `docs/hosting-policy.md`.

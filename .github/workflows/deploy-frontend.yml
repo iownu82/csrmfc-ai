@@ -150,7 +150,18 @@ jobs:
               exit 1
             fi
           done
-          echo "Build verified: CSP present, no demo credential, demo fixture, banned-reference, retired-name or commercial-egress leaks."
+          # Commercial hosting is out of the GovCloud / FedRAMP boundary
+          # (docs/hosting-policy.md, 2026-12-12 Vercel incident). Fail if the
+          # bundle references Vercel, or a Vercel config is back in the repo.
+          if grep -qi 'vercel' dist/*.html dist/assets/*.js 2>/dev/null; then
+            echo "ERROR: commercial host reference 'vercel' present in production bundle" >&2
+            exit 1
+          fi
+          if [ -e vercel.json ] || [ -e .vercel ]; then
+            echo "ERROR: Vercel config (vercel.json or .vercel/) present in repository" >&2
+            exit 1
+          fi
+          echo "Build verified: CSP present, no demo credential, demo fixture, banned-reference, retired-name, commercial-egress or commercial-hosting leaks."
 
       - name: Sync built assets to S3
         run: |
