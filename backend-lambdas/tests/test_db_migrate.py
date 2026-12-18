@@ -114,13 +114,16 @@ def _pw(role):
 def env(pg_server, monkeypatch):
     import psycopg
     dbname = "csrmfc_" + uuid.uuid4().hex[:8]
-    with psycopg.connect(host="127.0.0.1", port=pg_server["port"], user="postgres",
-                         password="superpw", dbname="postgres", autocommit=True) as c:
-        c.execute(f'CREATE DATABASE "{dbname}"')
-        for r in mig.APP_ROLES:                       # roles are cluster-global
-            c.execute(f"DROP OWNED BY {r} CASCADE" if c.execute(
-                "SELECT 1 FROM pg_roles WHERE rolname=%s", (r,)).fetchone() else "SELECT 1")
+    def admin():
+        return psycopg.connect(host="127.0.0.1", port=pg_server["port"], user="postgres",
+                               password="superpw", dbname="postgres", autocommit=True)
+
+    with admin() as c:
+        # Roles are cluster-global; each test drops its own database on
+        # teardown, so leftover roles have no dependents and can be dropped.
+        for r in mig.APP_ROLES:
             c.execute(f"DROP ROLE IF EXISTS {r}")
+        c.execute(f'CREATE DATABASE "{dbname}"')
     secrets = {"master": {"username": "postgres", "password": "superpw"}}
     passwords = {}
     for r in mig.APP_ROLES:
@@ -135,7 +138,9 @@ def env(pg_server, monkeypatch):
     monkeypatch.setattr(mig, "MIGRATIONS_DIR", str(REAL_MIGRATIONS))
     monkeypatch.setattr(mig, "APP_SECRET_ARNS", json.dumps(
         {r: f"bis3-defense/dev/rds/{r}" for r in mig.APP_ROLES}))
-    return {"pg": pg_server, "db": dbname, "secrets": secrets, "passwords": passwords}
+    yield {"pg": pg_server, "db": dbname, "secrets": secrets, "passwords": passwords}
+    with admin() as c:
+        c.execute(f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE)')
 
 
 def _super_db(env):
