@@ -10,6 +10,7 @@ deploys live in `scripts/deploy/README.md`,
 |---|---|---|
 | A Secrets Manager rotation schedule may only be enabled on an app DB secret that carries `DbRoleProvisioned=true` (plus `DbRoleProvisionedAt`, `DbRoleName`). | Postgres can't tell a single-user rotator "role missing" apart from "wrong password". Rotating before the role exists would fail or diverge. | The migration Lambda (`backend-lambdas/db-migrate`) sets the tags. The rotation Lambda checks them; it ships separately. |
 | No plaintext password in any `ALTER ROLE` / `CREATE ROLE`. Send client-computed SCRAM-SHA-256 verifiers only. | pgaudit `log=all` and `log_statement=ddl` write statement text to CloudWatch (IA-5, AU-9). | The migration Lambda, covered by an integration test that checks the server log. |
+| Terraform 1.7+ `removed {}` blocks don't parse in tfsec. Use direct resource deletion plus `terraform state rm` instead. Example: PR #30. | tfsec 1.28.x (pinned in `security.yml`) fails with "Unsupported block type". The SARIF stays empty, so the required security gate fails. | The tfsec job in `security.yml`. |
 
 ## Schema migrations
 
