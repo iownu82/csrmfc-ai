@@ -17,34 +17,21 @@
 #   CM-3    Configuration Change Control - secret existence is declarative
 
 # ============================================================================
-# RDS MASTER CREDENTIALS - removed from management (orphan)
+# RDS MASTER CREDENTIALS - removed (orphan)
 # ============================================================================
-# 'bis3-defense/staging/rds/master' was a placeholder for the deleted
-# csrmfc-db-prod instance. The RDS master credential is now RDS-managed
-# (manage_master_user_password on csrmfc-<env>, infra/backend/rds.tf), and
-# the app roles use bis3-defense/<env>/rds/{audit_app,poam_app,sprs_app}.
-# CloudTrail (2026-12-10..17): no Lambda or service role read it; only
-# Access Analyzer scans and one admin read during the 2026-12-17 audit.
+# 'bis3-defense/staging/rds/master' (aws_secretsmanager_secret.rds_master
+# + rds_master_placeholder) was a placeholder for the deleted
+# csrmfc-db-prod. The RDS master credential is now RDS-managed
+# (manage_master_user_password, infra/backend/rds.tf) and the app roles use
+# bis3-defense/<env>/rds/{audit_app,poam_app,sprs_app}. CloudTrail
+# (2026-12-10..17): no Lambda or service role read it.
 #
-# These blocks make Terraform FORGET the secret without deleting it. On
-# Dec 20 the forget is done with `terraform state rm` (state-only), NOT a
-# foundation apply: a full apply would also push an unrelated provider
-# no-op diff to the Cognito user pool (UpdateUserPool, production auth).
-# The AWS secret itself is then deleted MANUALLY (30-day recovery window);
-# see docs/operations/runbook.md backlog. After that, these blocks can go.
-removed {
-  from = aws_secretsmanager_secret_version.rds_master_placeholder
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = aws_secretsmanager_secret.rds_master
-  lifecycle {
-    destroy = false
-  }
-}
+# Dec 20, manual (docs/operations/runbook.md backlog):
+#   1. terraform state rm  (forget the two objects; no AWS call)
+#   2. aws secretsmanager delete-secret ... --recovery-window-in-days 30
+# Do NOT run a full foundation apply for this: it would also push an
+# unrelated provider no-op diff to the Cognito user pool (UpdateUserPool).
+# (A `removed {}` block is not used: the tfsec scanner cannot parse it.)
 
 # ============================================================================
 # ANTHROPIC API KEY

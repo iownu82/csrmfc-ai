@@ -7,7 +7,7 @@
 # This keeps Stage 1 and Stage 2 state independent.
 
 terraform {
-  required_version = ">= 1.7.0, < 2.0.0" # removed {} blocks (secrets.tf)
+  required_version = ">= 1.5.0, < 2.0.0"
 
   required_providers {
     aws = {
