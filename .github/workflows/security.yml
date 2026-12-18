@@ -10,7 +10,8 @@ name: security
 #                         100-200 findings day one; pre-merge triage is not feasible.
 #                         False positives captured in .checkov.yaml.
 #
-# Unit tests (npm test) hard-fail and feed the security gate.
+# Unit tests (npm test, pytest) and the hosting-config check (no vercel.json /
+# .vercel/) hard-fail and feed the security gate.
 #
 # Scans run on PRs to main, every push to main, and weekly cron (Monday 05:00 CT).
 
@@ -418,9 +419,32 @@ jobs:
           PY
 
   # ===== Summary job for branch protection =====
+  # ===== Commercial hosting config — ALWAYS hard-fail =====
+  # docs/hosting-policy.md: hosting is GovCloud only. A Vercel project config
+  # in the repo can re-enable commercial preview deploys (2026-12-12 incident).
+  # NIST SA-9 / CM-3 / SC-7. The frontend deploy guard repeats this check at
+  # deploy time; this job blocks it at PR time.
+  hosting-config:
+    name: hosting config (no vercel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail on vercel.json or .vercel/ anywhere in the tree
+        run: |
+          hits=$(git ls-files | grep -E '(^|/)vercel\.json$|(^|/)\.vercel(/|$)' || true)
+          # Also catch untracked-but-present paths (defence in depth).
+          found=$(find . -path ./.git -prune -o \( -name vercel.json -o -name .vercel \) -print)
+          if [ -n "$hits$found" ]; then
+            echo "::error::Commercial hosting config present (GovCloud only, see docs/hosting-policy.md):"
+            printf '%s\n' $hits $found | sort -u
+            exit 1
+          fi
+          echo "No vercel.json or .vercel/ in the repository."
+
   security-gate:
     name: security gate (required check)
-    needs: [gitleaks, pip-audit, npm-audit, npm-test, pytest, tfsec]  # Checkov deliberately excluded
+    needs: [gitleaks, pip-audit, npm-audit, npm-test, pytest, tfsec, hosting-config]  # Checkov deliberately excluded
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -432,6 +456,7 @@ jobs:
           echo "npm-test:  ${{ needs.npm-test.result }}"
           echo "pytest:    ${{ needs.pytest.result }}"
           echo "tfsec:     ${{ needs.tfsec.result }}"
+          echo "hosting:   ${{ needs.hosting-config.result }}"
 
           failed=0
           for r in "${{ needs.gitleaks.result }}" \
@@ -444,6 +469,8 @@ jobs:
           # Unit tests must actually succeed: cancelled/skipped also blocks.
           if [[ "${{ needs.npm-test.result }}" != "success" ]]; then failed=1; fi
           if [[ "${{ needs.pytest.result }}" != "success" ]]; then failed=1; fi
+          # Hosting-scope control must actually succeed as well.
+          if [[ "${{ needs.hosting-config.result }}" != "success" ]]; then failed=1; fi
 
           if [[ $failed -eq 1 ]]; then
             echo "::error::One or more gates failed (CRITICAL finding or unit tests) — block merge"
