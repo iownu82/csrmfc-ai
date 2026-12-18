@@ -17,33 +17,21 @@
 #   CM-3    Configuration Change Control - secret existence is declarative
 
 # ============================================================================
-# RDS MASTER CREDENTIALS
+# RDS MASTER CREDENTIALS - removed (orphan)
 # ============================================================================
-
-resource "aws_secretsmanager_secret" "rds_master" {
-  name                    = "bis3-defense/staging/rds/master"
-  description             = "RDS master credentials and connection details for csrmfc-db-prod"
-  kms_key_id              = aws_kms_key.platform.arn
-  recovery_window_in_days = 30
-
-  tags = {
-    Name        = "bis3-defense-staging-rds-master"
-    SecretType  = "rds-credentials"
-    Environment = "staging"
-  }
-}
-
-resource "aws_secretsmanager_secret_version" "rds_master_placeholder" {
-  secret_id = aws_secretsmanager_secret.rds_master.id
-  secret_string = jsonencode({
-    placeholder = true
-    note        = "Populate with RDS connection details: host, port, dbname, username, password"
-  })
-
-  lifecycle {
-    ignore_changes = [secret_string]
-  }
-}
+# 'bis3-defense/staging/rds/master' (aws_secretsmanager_secret.rds_master
+# + rds_master_placeholder) was a placeholder for the deleted
+# csrmfc-db-prod. The RDS master credential is now RDS-managed
+# (manage_master_user_password, infra/backend/rds.tf) and the app roles use
+# bis3-defense/<env>/rds/{audit_app,poam_app,sprs_app}. CloudTrail
+# (2026-12-10..17): no Lambda or service role read it.
+#
+# Dec 20, manual (docs/operations/runbook.md backlog):
+#   1. terraform state rm  (forget the two objects; no AWS call)
+#   2. aws secretsmanager delete-secret ... --recovery-window-in-days 30
+# Do NOT run a full foundation apply for this: it would also push an
+# unrelated provider no-op diff to the Cognito user pool (UpdateUserPool).
+# (A `removed {}` block is not used: the tfsec scanner cannot parse it.)
 
 # ============================================================================
 # ANTHROPIC API KEY
